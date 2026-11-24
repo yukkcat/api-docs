@@ -3,10 +3,9 @@
 ## Image API
 
 - [GPT Image series: OpenAI generation and editing](/en/docs/image/gpt-image-2)
-- [Nano series: shared OpenAI calls](/en/docs/image/nano-banana)
-- [Grok: OpenAI generation and editing](/en/docs/image/grok)
-- [Gemini protocol: requests and response parsing](/en/docs/image/gemini)
-- [Shared parameters: dimensions and output formats](/en/docs/image/openai-parameters)
+- [Banana group: Gemini protocol](/en/docs/image/gemini)
+- [Drawing group: OpenAI Images calls](/en/docs/image/nano-banana)
+- [Image dimensions, delivery, and file encoding](/en/docs/image/openai-parameters)
 - [Chat / Responses image generation](/en/docs/image/openai-chat-responses)
 
 ## Administrator setup

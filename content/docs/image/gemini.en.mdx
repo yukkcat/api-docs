@@ -1,13 +1,13 @@
 ---
-title: Gemini Protocol
-description: Gemini generation, image editing, URL and Base64 selectors, and SSE response shapes
+title: Banana group (Gemini protocol)
+description: Gemini image requests, URL and Base64 selectors, and SSE response shapes for the Banana group
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. This page covers the platform's `gemini-3.1-flash-image-preview` and `gemini-3-pro-image-preview`; use the complete model name supplied by your group.
+Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists `gemini-2.5-flash-image`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-nano-banana-2.1` in the Banana group. Use the model and protocol enabled for your group in the Console; see the [pricing page](https://api.klong.lat/pricing). This guide shows Gemini requests and does not imply that every model in the group exposes the same route.
 
-Your API key must belong to a Gemini protocol group. Nano models use [OpenAI Images](/en/docs/image/nano-banana) and do not need Gemini requests. A model name does not imply access across groups or identical capabilities across channels.
+Use this request format for models enabled for Gemini protocol in the Banana group. A model name can appear under more than one group or protocol route; do not infer cross-group access or identical channel capabilities from its name. For OpenAI Images examples, see the [Drawing group (Nano Banana)](/en/docs/image/nano-banana).
 
 This page describes Klong's Gemini-compatible endpoint. Using `responseModalities` to select URL/Base64 is this platform's compatibility convention, not a rule to apply to every Google Gemini service.
 

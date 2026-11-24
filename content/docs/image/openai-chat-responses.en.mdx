@@ -3,9 +3,9 @@ title: Chat / Responses Images
 description: Message inputs, image tools, response formats, and SSE for OpenAI image models
 ---
 
-This page describes the platform's `/v1/chat/completions` and `/v1/responses` image endpoints. Tests on September 24, 2026 covered `nano-banana2` Chat text-to-image SSE and non-streaming editing, plus `gpt-image-2-vip` Responses generation with non-streaming URL and SSE Base64 output. Other model and endpoint combinations require channel support; replacing the model name does not establish compatibility.
+This page describes the platform's `/v1/chat/completions` and `/v1/responses` image endpoints. Historical tests on September 24, 2026 covered only a limited set of model and endpoint combinations; they do not guarantee that every current group exposes these routes. Check the [pricing page](https://api.klong.lat/pricing) for models and protocols, then verify the route enabled for your assigned channel. Replacing the model name does not establish compatibility.
 
-See [GPT Image series](/en/docs/image/gpt-image-2) for basic Images generation and editing, and [OpenAI image parameters](/en/docs/image/openai-parameters) for dimensions, exact resizing, and encodings. All requests use `Authorization: Bearer <API_KEY>`. There is no separate `/chat` endpoint.
+See [GPT Image series](/en/docs/image/gpt-image-2) for Images generation and editing, and [Image Dimensions, Delivery, and Encoding](/en/docs/image/openai-parameters) for dimensions, exact resizing, and encoding. All requests use `Authorization: Bearer <API_KEY>`. There is no separate `/chat` endpoint.
 
 ## Chat Completions
 
@@ -117,14 +117,14 @@ The standard Chat SSE test initially returned 400 and succeeded on retry. These 
 
 ## Responses
 
-Supply `input` and select image generation with `image_generation` in `tools`. The platform's Responses endpoint currently returns one image per request; `n` does not increase the image count. This example uses the tested `gpt-image-2-vip` model:
+Supply `input` and select image generation with `image_generation` in `tools`. The platform's Responses endpoint currently returns one image per request; `n` does not increase the image count. This example uses `gpt-image-2`, which is currently listed on the pricing page; it is usable here only if the assigned channel exposes Responses:
 
 ```bash
 curl https://api.klong.lat/v1/responses \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-image-2-vip",
+    "model": "gpt-image-2",
     "input": "Draw a tree in a minimal illustration style",
     "tools": [{
       "type": "image_generation",
@@ -145,7 +145,7 @@ Use a message array for reference-image input, with `input_image` image blocks a
 
 ```json
 {
-  "model": "gpt-image-2-vip",
+  "model": "gpt-image-2",
   "input": [
     {
       "role": "user",
@@ -188,7 +188,7 @@ from openai import OpenAI
 
 client = OpenAI(api_key="<API_KEY>", base_url="https://api.klong.lat/v1")
 result = client.responses.create(
-    model="gpt-image-2-vip",
+    model="gpt-image-2",
     input="Draw a tree",
     extra_body={
         "tools": [{
@@ -225,6 +225,6 @@ The tested stream did not include `data: [DONE]`. Do not keep waiting for that m
 
 ## Failures and parsing
 
-Chat and Responses image generation can fail before SSE starts and return a normal unsuccessful HTTP JSON response. Check the status and `Content-Type` before choosing JSON or SSE parsing. See [GPT Image error handling](/en/docs/image/gpt-image-2#error-handling) for the error envelope and Python SDK handling.
+Chat and Responses image generation can fail before SSE starts and return a normal unsuccessful HTTP JSON response. Check the status and `Content-Type` before choosing JSON or SSE parsing. For GPT Image parameter limits and error-checking guidance, see [Limits at a glance](/en/docs/image/gpt-image-2#limits-at-a-glance).
 
 A stream parser should ignore SSE comments, recognize `[DONE]`, and handle error objects in responses. A connection ending without a successful image or completed result must not be treated as successful generation.

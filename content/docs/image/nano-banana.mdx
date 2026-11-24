@@ -1,15 +1,15 @@
 ---
-title: Nano Banana 系列
-description: Nano Banana 系列的 OpenAI Images 生成、编辑与图片返回方式
+title: 画图分组（Nano Banana）
+description: 画图分组中 Nano Banana 模型的 OpenAI Images 生成、编辑与图片返回方式
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana 插画" width="220" />
 
-`nano-banana2` 和 `nano-banana-pro` 使用与 [GPT Image 系列](/docs/image/gpt-image-2)相同的 OpenAI Images 请求与响应结构。保留完整模型名，具体可用尺寸、数量及扩展参数以当前模型和渠道为准。
+定价页当前列出的画图分组模型包括 `nano-banana`、`nano-banana2`、`nano-banana-pro`、`nano-banana-2.1`、`nano-banana-2-lite` 和 `nana-banana-2.1`。本页示例说明 OpenAI Images 调用；模型可用性、完整名称和协议路由以控制台实际分组及[定价页](https://api.klong.lat/pricing)为准。
 
-本页的 Nano 模型使用 OpenAI Images 调用。需要 `contents`、`generationConfig` 请求时，使用 [Gemini 协议](/docs/image/gemini)页面列出的 Gemini 图片模型；不要把 Nano 名称直接替换到 Gemini 路径中。模型可用性以密钥所属分组为准。
+本页示例使用 OpenAI Images 调用。若要使用 `contents`、`generationConfig`，请在控制台确认当前分组开放 Gemini 路由，再按[香蕉分组（Gemini 协议）](/docs/image/gemini)的格式调用；不要仅凭模型名推断可用协议。模型可用性以密钥所属分组为准。
 
 ## 接口与认证
 
@@ -20,7 +20,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 认证 | `Authorization: Bearer <API_KEY>` |
 | 文生图 | `POST /v1/images/generations` |
 | 图片编辑 | `POST /v1/images/edits` |
-| 模型 | `nano-banana2`、`nano-banana-pro` |
+| 常见示例模型 | `nano-banana2`、`nano-banana-pro` |
 
 ## 文生图
 

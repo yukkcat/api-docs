@@ -1,11 +1,11 @@
 ---
-title: Dimensions and Output Formats
-description: Dimension precedence, delivery formats, file encodings, and exact-size rules for OpenAI image requests
+title: Image Dimensions, Delivery, and Encoding
+description: Dimension precedence, image delivery, file encoding, and exact-size rules for OpenAI image requests
 ---
 
-The [GPT Image series](/en/docs/image/gpt-image-2), [Nano Banana series](/en/docs/image/nano-banana), and [Grok](/en/docs/image/grok) share the basic OpenAI Images request and response structure: `model`, `prompt`, edit references, and `data[].url` / `data[].b64_json`.
+The [GPT Image series](/en/docs/image/gpt-image-2) and the [Drawing group (Nano Banana)](/en/docs/image/nano-banana) share the basic OpenAI Images request and response structure: `model`, `prompt`, edit references, and `data[].url` / `data[].b64_json`. Check the pricing page and Console for current model and channel capabilities.
 
-This page covers Klong's image API parameters, checked against the September 24, 2026 platform API tests. `aspect_ratio` and `image_size` are platform extensions, not fields every upstream accepts natively. Tiers, counts, and exact sizing depend on the channel. See [Gemini protocol](/en/docs/image/gemini) for its selectors.
+Test counts and examples on this page come from historical platform tests run on September 24, 2026; they are not guarantees for every current model or channel. `aspect_ratio` and `image_size` are platform extensions, not fields every upstream accepts natively. For current models and capabilities, check the [pricing page](https://api.klong.lat/pricing) and Console. See [Banana group (Gemini protocol)](/en/docs/image/gemini) for Gemini selectors.
 
 ## Field reference
 
@@ -49,7 +49,7 @@ For example, this request uses `2048x2048`, overriding `16:9` and `4K`:
 
 ```json
 {
-  "model": "gpt-image-2-high",
+  "model": "gpt-image-2",
   "prompt": "Draw a tree",
   "size": "2048x2048",
   "aspect_ratio": "16:9",
@@ -125,7 +125,7 @@ Use Python SDK `extra_body` for aspect ratio, resolution tier, and server fields
 
 ```python
 result = client.images.generate(
-    model="gpt-image-2-high",
+    model="gpt-image-2",
     prompt="Draw a tree",
     response_format="b64_json",
     extra_body={
@@ -142,10 +142,11 @@ result = client.images.generate(
 
 | Feature | Current boundary |
 | --- | --- |
-| `mask`, `output_compression` | These parameter controls are not currently supported by the API |
+| `mask` | Support depends on the model and channel: GPT Image's editing endpoint supports mask-guided editing; see [GPT Image limits](/en/docs/image/gpt-image-2#limits-at-a-glance). Nano Banana currently does not; check each other model's guide instead of inferring support from the OpenAI Images protocol |
+| `output_compression` | This parameter is not listed as a supported control in the endpoints covered here; check the selected model and channel for actual capabilities |
 | `background` | Does not currently provide transparent-background control |
 | `partial_images` | No real intermediate generation frames; SSE mainly delivers completed images |
-| Multiple images with `n` | GPT VIP non-streaming `n=2` returned one image; GPT High SSE returned two. This does not establish every channel's behavior |
+| Multiple images with `n` | The requested count is not guaranteed across all models and channels; inspect the actual image items in the response |
 | 4K and every model / encoding combination | Not exhaustively tested; one successful case is not a universal capability guarantee |
 
 Check HTTP status, errors, and actual image items. An SSE response can carry an error even after HTTP 200. If an image download fails, retry the original URL first instead of regenerating. A generation timeout does not prove the upstream did not execute; resubmitting may consume additional credits.

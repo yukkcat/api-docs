@@ -1,260 +1,246 @@
 ---
 title: GPT Image Series
-description: OpenAI Images generation, editing, responses, and streaming for the GPT Image series
+description: GPT Image generation, image editing, GIF, SVG, and request parameters
 ---
 
-import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+<img src="/gpt-avatar.svg" alt="GPT Image illustration" width="220" />
 
-The GPT Image series uses OpenAI-compatible endpoints. Examples use the tested `gpt-image-2-high` and `gpt-image-2-vip` identifiers. Use a model available to your key's group and preserve its complete name; do not split or replace suffixes. Existing names such as `gpt-image-2`, `gpt-image-2.5`, and `-exact` or `-1k` variants are not renamed by these examples. See [Models](/en/docs/models/overview) for groups and channel differences.
+This page covers GPT Image endpoints, model names, parameters, and common requests. The API is compatible with OpenAI Images request formats. The API root is <code>https://api.klong.lat</code>; use <code>https://api.klong.lat/v1</code> as the SDK <code>base_url</code>. Authenticate with <code>Authorization: Bearer &lt;API_KEY&gt;</code>.
 
-The [Nano Banana series](/en/docs/image/nano-banana) shares the Images request and response structure; the [Gemini protocol](/en/docs/image/gemini) uses a different body. Dimensions, delivery, and file encodings are described in [OpenAI image parameters](/en/docs/image/openai-parameters). A shared format does not mean every model channel supports every extension.
+## Endpoints and models
 
-## Endpoints and authentication
-
-Use `https://api.klong.lat/v1` as the SDK `base_url`. The API root is `https://api.klong.lat`.
-
-| POST path | Purpose | Image location |
+| Method and path | Purpose | Request format |
 | --- | --- | --- |
-| `/v1/images/generations` | JSON text-to-image | `data[].url` or `data[].b64_json` |
-| `/v1/images/edits` | JSON or multipart editing | `data[].url` or `data[].b64_json` |
-| `/v1/chat/completions` | Messages for a GPT image model | Markdown images in `choices[].message.content` |
-| `/v1/responses` | `input` with the `image_generation` tool | Image tool `result` in `output[]` |
+| <code>POST /v1/images/generations</code> | Text-to-image; also accepts references for editing | JSON; multipart/form-data is also accepted for reference-image editing |
+| <code>POST /v1/images/edits</code> | Image editing and mask-guided editing | JSON or multipart/form-data |
 
-All requests use `Authorization: Bearer <API_KEY>`. The following examples target the GPT image channel; full Chat and Responses formats are in [Chat and Responses images](/en/docs/image/openai-chat-responses).
+GPT Image is also available through <code>/v1/chat/completions</code> and <code>/v1/responses</code>. Those endpoints use their own message and tool schemas; see [Chat and Responses images](/en/docs/image/openai-chat-responses).
+
+| Series | Available model IDs |
+| --- | --- |
+| GPT Image 2.6 | <code>gpt-image-2.6</code>, <code>gpt-image-2.6-1k</code>, <code>gpt-image-2.6-exact</code>, <code>gpt-image-2.6-flare</code>, <code>gpt-image-2.6-sunburst</code> |
+| GPT Image 2.5 | <code>gpt-image-2.5</code>, <code>gpt-image-2.5-1k</code>, <code>gpt-image-2.5-exact</code>, <code>gpt-image-2.5-flare</code>, <code>gpt-image-2.5-sunburst</code> |
+| GPT Image 2 | <code>gpt-image-2</code>, <code>gpt-image-2-1k</code>, <code>gpt-image-2-exact</code> |
+
+If <code>model</code> is omitted, the default is <code>gpt-image-2</code>. Model availability depends on the account channel associated with the API key.
+
+All of these IDs ultimately use the same official-web reverse-proxy image-generation capability; they are not separate underlying models. The suffixes select an entry point and local processing policy. <code>-1k</code> uses the 1K generation tier without local upscaling or exact-size resampling; <code>-exact</code> uses Lanczos resizing for an explicit pixel <code>size</code>; <code>-flare</code> and <code>-sunburst</code> are entry-point suffixes that use the same web reverse-proxy capability. Results still depend on the upstream channel and current configuration.
+
+## Parameters
+
+These parameters apply to the GPT Image Images endpoints.
+
+| Parameter | Type | Values / default | Description |
+| --- | --- | --- | --- |
+| <code>model</code> | string | A model from the table above; default <code>gpt-image-2</code> | Pass the complete model ID. |
+| <code>prompt</code> | string | Default: <code>生成图片</code> | Generation or editing instructions. An omitted or blank prompt uses the default text. |
+| <code>n</code> | integer | Defaults to <code>1</code> when omitted; default per-request maximum <code>10</code> | Number of requested images. Text-to-image requests are capped at the limit; edit or reference-image requests reject values above it. With <code>n=1</code>, all images returned by that upstream generation are preserved. |
+| <code>size</code> | string | Pixels such as <code>1024x1024</code>; a ratio such as <code>16:9</code>; <code>1K</code>/<code>2K</code>/<code>4K</code>; or <code>auto</code>/<code>default</code> | An explicit pixel size takes precedence over ratio and resolution tier. |
+| <code>aspect_ratio</code> | string | Positive ratio such as <code>16:9</code>; or <code>auto</code>/<code>default</code> | Alias: <code>aspectRatio</code>. Ignored when pixel dimensions are supplied in <code>size</code>. |
+| <code>image_size</code> | string | <code>1K</code>, <code>2K</code>, <code>4K</code>; or <code>auto</code>/<code>default</code> | Resolution tier. Aliases: <code>resolution</code> and <code>imageSize</code>. |
+| <code>quality</code> | string | <code>auto</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>, <code>standard</code>, <code>hd</code>; default <code>auto</code> | Whether a channel applies a requested quality tier depends on the upstream. Unknown values are treated as <code>auto</code>. |
+| <code>background</code> | string | Common values: <code>auto</code>, <code>transparent</code>, <code>opaque</code> | The field is accepted, but the current API does not guarantee transparent output. |
+| <code>output_format</code> | string | <code>png</code>, <code>jpeg</code>, <code>webp</code>, <code>gif</code>, <code>svg</code>; <code>jpg</code> is an alias for <code>jpeg</code> | Selects the image format. Static non-streaming output preserves the upstream format if omitted; static streaming output defaults to PNG. |
+| <code>response_format</code> | string | <code>url</code> or <code>b64_json</code>; default <code>url</code> | The current deployment returns URLs and may fall back to Base64 if storage fails. Check each item for <code>url</code> or <code>b64_json</code>; requesting <code>b64_json</code> does not guarantee it overrides the current URL policy. |
+| <code>stream</code> | boolean | Default <code>false</code> | Enables Images SSE. GIF and SVG do not support streaming. |
+| <code>partial_images</code> | integer | <code>0</code>–<code>3</code>; default <code>0</code> | Streaming preview parameter. The current stream sends completed images and does not guarantee intermediate previews. |
+| <code>frame_count</code> | any | Optional; recommended 2–64; no default or range validation | Appended to the internal prompt only for GIF requests. |
+| <code>frame_duration_ms</code> | any | Optional; recommended 20–2000 ms; no default or range validation | Appended to the internal prompt only for GIF requests. |
+| <code>gif_only</code> | boolean | Default <code>false</code> | Returns only actual GIF files and filters out additional static PNG/JPEG frame images from the same request. Requires <code>output_format: "gif"</code>. |
+| <code>image</code> / <code>image_url</code> / <code>images</code> | string or array | Optional | Reference images can be Base64/Data URLs, HTTPS URLs accessible to the server, or uploaded files in multipart requests. |
+| <code>mask</code> | string or file | Optional | For mask-guided editing; requires a source image. JSON accepts an image Data URL; multipart accepts an uploaded file. |
+| <code>markup</code> | string or file | Optional | Transparent PNG annotation layer. Supported only by GPT Image 2.5 models and cannot be combined with <code>mask</code>. |
+
+Pixel <code>size</code> uses <code>widthxheight</code>. For <code>-exact</code> models, each edge must be 64–4096 pixels and the total pixel count must not exceed 4096×4096. Ratio and resolution-tier values do not trigger exact-size resizing.
+
+If <code>output_format</code> is omitted, a standalone GIF or SVG format term in the prompt may trigger format inference. Set <code>output_format</code> explicitly when you need a specific format; the explicit field takes precedence.
+
+## Size details
+
+`size` accepts official pixel sizes plus project-compatible aspect-ratio, resolution-tier, and automatic forms. Explicit pixel dimensions take precedence; `aspect_ratio`, `image_size`, and `resolution` are used when no pixel `size` is supplied.
+
+Common standard pixel sizes include <code>1024x1024</code>, <code>1536x1024</code>, and <code>1024x1536</code>; the ratio matrix below lists other common 1K / 2K / 4K examples. Use <code>auto</code> or <code>default</code> to let the upstream choose.
+
+The official Flare / Sunburst channels also support custom pixel sizes: both edges must be divisible by 16, the aspect ratio must be roughly between 1:3 and 3:1, and the longest edge cannot exceed 3840. Sizes larger than 2560×1440 are experimental. Prefer the standard sizes above for other models and channels. `-exact` performs final local resizing, with each edge limited to 64–4096 pixels and total pixels limited to 4096×4096; this does not mean every target is a native upstream generation size.
+
+The official API also retains the legacy compatibility values `256x256`, `512x512`, `1792x1024`, and `1024x1792`. Some models mark these values as deprecated; new requests should prefer the standard or custom sizes above.
+
+**Common aspect ratios and 1K / 2K / 4K sizes**
+
+The pixel dimensions below are common request examples that can be passed directly as `size`; actual output dimensions are determined by the returned image metadata.
+
+| Aspect ratio | 1K | 2K | 4K |
+| --- | ---: | ---: | ---: |
+| 3:1 | <code>1536x512</code> | <code>3072x1024</code> | <code>3840x1280</code> |
+| 21:9 | <code>1344x576</code> | <code>2688x1152</code> | <code>3840x1648</code> |
+| 16:9 | <code>1280x720</code> | <code>2048x1152</code> | <code>3840x2160</code> |
+| 3:2 | <code>1152x768</code> | <code>2304x1536</code> | <code>3520x2352</code> |
+| 4:3 | <code>1024x768</code> | <code>2048x1536</code> | <code>3312x2480</code> |
+| 1:1 | <code>1024x1024</code> | <code>2048x2048</code> | <code>2880x2880</code> |
+| 3:4 | <code>768x1024</code> | <code>1536x2048</code> | <code>2480x3312</code> |
+| 2:3 | <code>768x1152</code> | <code>1536x2304</code> | <code>2352x3520</code> |
+| 9:16 | <code>720x1280</code> | <code>1152x2048</code> | <code>2160x3840</code> |
+| 1:3 | <code>512x1536</code> | <code>1024x3072</code> | <code>1280x3840</code> |
+
+**Project-compatible forms**
+
+| Form | Examples | Behavior |
+| --- | --- | --- |
+| Custom pixels | <code>1536x864</code>, <code>1200x1600</code>, <code>2048x1024</code> | Sends explicit dimensions; ordinary models try to follow the long edge, while `-exact` resizes to the final target. |
+| Ratio in `size` | <code>1:1</code>, <code>3:2</code>, <code>2:3</code>, <code>4:3</code>, <code>3:4</code>, <code>16:9</code>, <code>9:16</code> | Sends a ratio request without promising final pixels. You can also use the separate `aspect_ratio` field. |
+| Resolution tier | <code>1K</code>, <code>2K</code>, <code>4K</code> | Selects a generation tier, not an exact pixel size; aliases are `image_size` and `resolution`. |
+| Automatic aliases | <code>auto</code>, <code>default</code> | Does not request a target size. |
+| Compatibility aliases | <code>1024</code>, <code>2048</code>, <code>4096</code>, <code>1024px</code>, <code>2K</code> | Parsed as 1K, 2K, or 4K tiers; new requests should prefer `1K`/`2K`/`4K`. |
+
+**Common request forms**
+
+```json
+{"size":"2048x1152"}
+{"size":"2160x3840"}
+{"aspect_ratio":"16:9","image_size":"2K"}
+{"aspect_ratio":"9:16","resolution":"4K"}
+```
+
+When pixel `size`, a ratio, and a tier are sent together, pixel `size` wins. For example, `size: "1536x1024"` overrides `aspect_ratio: "9:16"` and `image_size: "4K"`.
+
+Official parameter reference: [Image generation: Size and quality options](https://developers.openai.com/api/docs/guides/image-generation#size-and-quality-options). The ratio, tier, and alias forms accepted by this project are compatibility behavior and do not mean that the official `size` field accepts every form natively.
+
+An ordinary model may proportionally upscale a smaller result toward the requested long edge, but does not guarantee exact pixel dimensions. `-1k` uses the 1K generation tier without local upscaling or resizing, so either a 1024×1024 or 2048×2048 request may produce an image around 1254×1254. `-exact` applies Lanczos resizing to explicit pixel dimensions, so `1024x1024` produces exactly 1024×1024; a mismatched target ratio may stretch the image. Ordinary-model upscaling also depends on the current service configuration.
+
+Typical comparison (the upstream channel and settings still control the actual result):
+
+| Requested <code>size</code> | Ordinary model | <code>-1k</code> | <code>-exact</code> |
+| --- | --- | --- | --- |
+| <code>1024x1024</code> | Around 1254×1254 | Around 1254×1254 | Exact 1024×1024 |
+| <code>1536x1024</code> | Landscape upscaling; final pixels are not guaranteed | Landscape generation on the 1K tier | Exact 1536×1024 |
+| <code>1024x1536</code> | Portrait upscaling; final pixels are not guaranteed | Portrait generation on the 1K tier | Exact 1024×1536 |
+| <code>2048x2048</code> | Around 2048×2048 | Around 1254×1254 | Exact 2048×2048 |
+| <code>16:9</code> | Ratio-based, pixels chosen upstream | Ratio-based 1K generation | Ratio alone does not trigger exact pixels |
+| <code>1K</code> / <code>2K</code> / <code>4K</code> | Tier generation, possibly followed by local upscaling | Native tier, no local upscaling | A tier alone does not trigger exact pixels |
+
 
 ## Generate an image
 
-At minimum, supply `model` and `prompt`. For an initial integration, use `n: 1`, an explicit pixel size, and an explicit delivery format to verify that one image can be read correctly.
-
-<Tabs items={['cURL', 'Python']}>
-<Tab>
-
-```bash
+~~~bash
 curl https://api.klong.lat/v1/images/generations \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-image-2-high",
-    "prompt": "A misty mountain valley at dawn, cool blue palette, minimal illustration",
-    "size": "1024x1024",
-    "response_format": "url",
-    "output_format": "webp",
-    "n": 1
-  }'
-```
-
-</Tab>
-<Tab>
-
-```bash
-pip install openai
-```
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="<API_KEY>",
-    base_url="https://api.klong.lat/v1",
-)
-result = client.images.generate(
-    model="gpt-image-2-high",
-    prompt="A misty mountain valley at dawn, cool blue palette, minimal illustration",
-    response_format="url",
-    size="1024x1024",
-    n=1,
-    extra_body={
-        "output_format": "webp",
-    },
-)
-print(result.data[0].url)
-```
-
-Use `extra_body` for extension fields that your SDK does not expose as named arguments.
-
-</Tab>
-</Tabs>
-
-`n` defaults to `1`. Multiple-image behavior depends on the model and execution mode: in testing on September 24, 2026, a non-streaming `gpt-image-2-vip` Images request with `n: 2` returned only one image. `gpt-image-2-high` Images SSE returned two different images, generated sequentially. Prefer `n: 1` in production integrations; when requesting more, check the actual output count rather than treating HTTP 200 as proof that every image was delivered.
-
-### Aspect ratio and resolution tier
-
-When exact pixels are not required, replace `size` with:
-
-```json
-{
-  "aspect_ratio": "16:9",
-  "image_size": "2K"
-}
-```
-
-An explicit pixel `size` takes precedence over these fields. A ratio and tier do not guarantee fixed pixels: the tested GPT `16:9 + 2K` output was `2560x1440`; `image_size: "2K"` alone produced `2048x2048`. Final dimensions also depend on channel processing.
-
-One request using only `aspect_ratio: "16:9"` was translated to `1024x576` and rejected by the upstream minimum-pixel constraint. Success on an identical retry does not establish that the combination is reliable. For initial integrations, prefer tested explicit dimensions such as `1024x1024` or `1536x1024`. See [OpenAI image parameters](/en/docs/image/openai-parameters) for the complete rules.
-
-## Edit an image
-
-Provide `prompt` and at least one reference image. You can also set `aspect_ratio`, `image_size`, `size`, `response_format`, and `output_format`. Omitted dimensions are left to the upstream service; the reference image's exact pixels are not guaranteed.
-
-### JSON: URL or Data URL
-
-```bash
-curl https://api.klong.lat/v1/images/edits \
-  -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-image-2-vip",
-    "prompt": "Put a beret on the otter, preserving the original lighting",
-    "reference_images": ["data:image/png;base64,<PNG_BASE64>"],
+    "model": "gpt-image-2.6",
+    "prompt": "A cat on a windowsill in soft afternoon light, minimal illustration",
     "size": "1024x1024",
     "n": 1,
-    "response_format": "b64_json",
-    "output_format": "png"
+    "output_format": "png",
+    "response_format": "url",
+    "stream": false
   }'
-```
+~~~
 
-Replace `<PNG_BASE64>` with real image data, or supply an HTTPS image URL accessible to the server in the `reference_images` array. The platform also accepts reference fields such as `image`, `image_url`, and `images`; use one form per request. Multiple-reference support and results depend on the channel; not every combination has been tested.
+Each image is an item in the <code>data</code> array. The current service normally returns a <code>url</code>:
 
-GPT `/generations` also enters the edit flow when references are supplied. New integrations should explicitly use `/edits`.
-
-### multipart: local files
-
-```bash
-curl https://api.klong.lat/v1/images/edits \
-  -H "Authorization: Bearer <API_KEY>" \
-  -F "model=gpt-image-2-vip" \
-  -F "image=@input.png" \
-  -F "prompt=Change the blue circle to red, preserving the other elements" \
-  -F "size=1024x1024" \
-  -F "n=1" \
-  -F "response_format=url" \
-  -F "output_format=jpeg"
-```
-
-Use one `image` file field for a single reference. Repeat `image[]` for multiple references; upstream acceptance still depends on the channel. Let the client create the multipart boundary instead of manually setting `Content-Type`.
-
-```python
-with open("input.png", "rb") as reference:
-    result = client.images.edit(
-        model="gpt-image-2-vip",
-        image=reference,
-        prompt="Change the blue circle to red, preserving the other elements",
-        size="1024x1024",
-        n=1,
-        response_format="url",
-        extra_body={"output_format": "jpeg"},
-    )
-print(result.data[0].url)
-```
-
-## Read the result
-
-Delivery precedence is **the group's forced policy > the request's `response_format` > the group's default policy**. A group can default to URL or Base64, or force either format. The following examples assume no forced override. Omitting the selector does not mean every group returns URLs.
-
-### URL
-
-With `response_format: "url"`, images are in `data[].url`. This response omits some fields:
-
-```json
+~~~json
 {
   "created": 1790120000,
   "data": [
     {
-      "url": "https://api.klong.lat/images/example.webp",
-      "revised_prompt": "A misty mountain valley at dawn, cool blue palette, minimal illustration"
+      "url": "https://api.klong.lat/images/example.png",
+      "revised_prompt": "A cat on a windowsill in soft afternoon light, minimal illustration"
     }
-  ],
-  "usage": {"estimated": true}
+  ]
 }
-```
+~~~
 
-`usage` may also contain input, output, and total tokens; `estimated: true` identifies an estimated usage value. Use the URL from the actual response and copy images to your own storage when long-term retention is needed.
+## Edit an image
 
-### Base64
+Use <code>/v1/images/edits</code> to edit one or more reference images. Upload files with multipart, or provide Base64/Data URLs or HTTPS image URLs in JSON.
 
-Set `response_format: "b64_json"` to receive image items in this form:
+### Mask-guided editing
 
-```json
-{
-  "b64_json": "<WEBP_BASE64>",
-  "revised_prompt": "A misty mountain valley at dawn, cool blue palette, minimal illustration"
-}
-```
+Transparent mask areas are editable; opaque areas preserve the source. The service creates a region guide from the mask and composites the final image; it does not pass the original mask field directly to the upstream model. Masks work with ordinary image formats, but not GIF or SVG output.
 
-`b64_json` encodes image bytes without a `data:` prefix. Specify `output_format` and save with the matching extension:
+~~~bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=gpt-image-2.6" \
+  -F "image=@source.png" \
+  -F "mask=@mask.png" \
+  -F "prompt=Change only the bat to red; keep everything else unchanged" \
+  -F "size=1024x1024" \
+  -F "output_format=png" \
+  -F "response_format=url"
+~~~
 
-```python
-import base64
-from pathlib import Path
+### JSON image editing
 
-result = client.images.generate(
-    model="gpt-image-2-high",
-    prompt="A misty mountain valley at dawn, cool blue palette, minimal illustration",
-    response_format="b64_json",
-    size="1024x1024",
-    n=1,
-    extra_body={"output_format": "webp"},
-)
-Path("result.webp").write_bytes(base64.b64decode(result.data[0].b64_json))
-```
+~~~bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-image-2.6",
+    "prompt": "Change the vase on the table to blue; preserve the lighting and other objects",
+    "image": "data:image/png;base64,<IMAGE_BASE64>",
+    "mask": "data:image/png;base64,<MASK_BASE64>",
+    "size": "1024x1024",
+    "response_format": "url"
+  }'
+~~~
 
-## Images streaming
+A request accepts up to 10 image inputs. The source, reference images, mask, and markup all count toward the limit; additional images are ignored. Each image can be up to 50 MiB, with a 100 MiB combined limit.
 
-Add `"stream": true` to JSON, or `-F "stream=true"` to multipart. With cURL, use `-N` to disable output buffering.
+## GIF
 
-```bash
+GIF is available by default for GPT Image 2.6 models. GIF requests preserve the upstream image bytes and skip local upscaling and exact-size resampling. <code>frame_count</code> and <code>frame_duration_ms</code> are appended to the internal prompt only for GIF requests; their values are not validated and no defaults are added.
+
+~~~bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-image-2.6",
+    "prompt": "A cat naturally blinking on a windowsill in a smooth continuous animation",
+    "output_format": "gif",
+    "frame_count": 20,
+    "frame_duration_ms": 200,
+    "gif_only": true,
+    "response_format": "url"
+  }'
+~~~
+
+GIF does not support <code>stream: true</code>. With <code>gif_only: true</code>, static frame images in the same response are filtered out; the request fails if the upstream does not return a GIF.
+
+## SVG
+
+SVG is supported only for non-streaming text-to-image requests using GPT Image 2.6 models. SVG edits are not supported. The original SVG bytes are preserved without local upscaling or pixel resizing. Use <code>size</code> or <code>aspect_ratio</code> to request an SVG canvas size or ratio.
+
+~~~bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-image-2.6-flare",
+    "prompt": "A minimal blue circle vector icon on a transparent background",
+    "size": "512x512",
+    "output_format": "svg",
+    "response_format": "url",
+    "stream": false
+  }'
+~~~
+
+## Streaming
+
+Static images can use <code>stream: true</code> for SSE. A completion event is sent for each finished image. Streaming sends complete images; it does not provide GIF animation frames or intermediate GIF/SVG output. Use non-streaming mode for GIF and SVG.
+
+~~~bash
 curl -N https://api.klong.lat/v1/images/generations \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
-  -d '{"model":"gpt-image-2-high","prompt":"Draw a tree","size":"1024x1024","n":1,"stream":true,"response_format":"url","output_format":"png"}'
-```
+  -d '{"model":"gpt-image-2.6","prompt":"A simple illustration of a tree","size":"1024x1024","stream":true,"partial_images":0}'
+~~~
 
-```text
-event: image_generation.completed
-data: {"type":"image_generation.completed","url":"https://example.com/result.png","output_format":"png","size":"1024x1024"}
-```
+## Limits at a glance
 
-This shows selected event fields. Edits return `image_edit.completed`, including references submitted to `/generations`. Each completed image produces a completion event; `size` contains that image's actual pixels.
-
-Images SSE follows the effective delivery policy: completion events contain `url` in URL mode or `b64_json` in Base64 mode. URL completion events are a platform compatibility extension; do not assume every official SDK can consume them directly. Streaming sends complete images, without intermediate frames or live progress percentages. Ignore SSE comments such as `: keep-alive`.
-
-## Verified scope and limitations
-
-Live testing on September 24, 2026 covered high generation, vip editing, URL/Base64, selected pixel sizes, PNG/JPEG/WebP, and Images SSE. This is not certification of every model and parameter combination.
-
-- The API does not currently support `mask` or `output_compression`. `background` does not provide transparent-background control.
-- `output_format` controls file encoding; JPEG, PNG, and WebP are separate from delivery format. The `jpg` alias for JPEG was tested.
-- Chat and Responses have separate limitations. Do not copy Images parameters unchanged; in particular, NewAPI Chat rejects the string image-delivery `response_format`. See [Chat and Responses images](/en/docs/image/openai-chat-responses).
-
-## Error handling
-
-Check the HTTP status before reading `error.message`. An edit without a reference image, for example, returns:
-
-```json
-{
-  "error": {
-    "message": "image file or image_url is required",
-    "type": "invalid_request_error",
-    "param": "image",
-    "code": "request_invalid"
-  }
-}
-```
-
-The SDK raises `APIStatusError` for unsuccessful HTTP responses:
-
-```python
-from openai import APIStatusError
-
-try:
-    result = client.images.generate(
-        model="gpt-image-2-high", prompt="Draw a tree",
-        size="1024x1024", n=1, response_format="url",
-    )
-except APIStatusError as exc:
-    body = exc.response.json()
-    error = body.get("error", {})
-    print(exc.status_code, error.get("code"), error.get("message"))
-```
-
-`type`, `param`, and `code` can vary or be absent. Correct invalid parameters; handle rate limits and upstream failures according to the HTTP status and error code, avoiding unconditional regeneration. After an Images SSE connection starts, it can emit `event: error` with the same error object in `data.error`; treat it as a failed request.
+- GIF and SVG are available by default only for GPT Image 2.6 models.
+- GIF and SVG do not support streaming; SVG is generation-only.
+- Masks cannot be combined with GIF/SVG output. Markup is supported only by GPT Image 2.5 models and cannot be combined with a mask.
+- Unsupported parameters or model/channel combinations return an error object. Check the HTTP status and <code>error.message</code>.

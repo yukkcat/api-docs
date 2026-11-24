@@ -3,7 +3,7 @@ title: Channel parameter overrides
 description: NewAPI channel overrides, URL/Base64 selection, and request-body passthrough caveats
 ---
 
-This page is for NewAPI administrators. API callers can use [GPT Image](/en/docs/image/gpt-image-2), [Nano series](/en/docs/image/nano-banana), [Grok](/en/docs/image/grok), or [Gemini protocol](/en/docs/image/gemini) directly.
+This page is for NewAPI administrators. API callers can use [GPT Image](/en/docs/image/gpt-image-2), the [Drawing group (Nano Banana)](/en/docs/image/nano-banana), or the [Banana group (Gemini protocol)](/en/docs/image/gemini) directly.
 
 **Request parameters** express a caller's choice, and **NewAPI overrides** modify the body sent downstream. Modifying a request body is not the same as directly rewriting a response: the result also depends on the target endpoint's supported parameters and the selected group's delivery behavior.
 
@@ -16,7 +16,9 @@ Choose the override field for the protocol being used:
 - Responses: this platform supports top-level `response_format` for image delivery.
 - Chat: do not copy the Images string `response_format` into NewAPI Chat. The tested path rejects it during request parsing. Use the group default/force policy or the Images endpoint.
 
-A group that defaults to URL still allows Base64 requests. A group restricted to URL cannot be changed by a request override. Delivery is separate from image encoding; see [Dimensions and Output Formats](/en/docs/image/openai-parameters) for full precedence rules.
+Parameter support varies by model and channel. For example, the GPT Image editing endpoint supports the documented mask workflow, while Nano Banana currently does not support masks. Follow the relevant [GPT Image guide](/en/docs/image/gpt-image-2) and [Nano guide](/en/docs/image/nano-banana); do not infer feature availability from the request protocol or override rules alone.
+
+A group that defaults to URL still allows Base64 requests. A group restricted to URL cannot be changed by a request override. Image delivery is separate from file encoding; see [Image Dimensions, Delivery, and Encoding](/en/docs/image/openai-parameters) for full precedence rules.
 
 ## NewAPI override: request Base64
 

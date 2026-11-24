@@ -1,260 +1,246 @@
 ---
 title: GPT Image 系列
-description: GPT Image 系列的 OpenAI Images 生成、编辑、返回格式与流式调用
+description: GPT Image 文生图、图像编辑、GIF、SVG 与请求参数说明
 ---
 
-import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+<img src="/gpt-avatar.svg" alt="GPT Image 插画" width="220" />
 
-GPT Image 系列使用 OpenAI 兼容接口。本页示例使用已实测的 `gpt-image-2-high` 和 `gpt-image-2-vip`；请以密钥所属分组提供的模型为准，保留完整模型名，不要自行拆分或替换后缀。已有的 `gpt-image-2`、`gpt-image-2.5`、`-exact`、`-1k` 等名称不因本页示例而改名；模型分组和渠道差异见[模型介绍](/docs/models/overview)。
+本页介绍 GPT Image 系列的接口、可用模型、参数和常见调用方式。接口兼容 OpenAI Images 请求格式，API 根地址为 <code>https://api.klong.lat</code>，SDK 的 <code>base_url</code> 为 <code>https://api.klong.lat/v1</code>。所有请求使用 <code>Authorization: Bearer &lt;API_KEY&gt;</code>。
 
-[Nano Banana 系列](/docs/image/nano-banana)共用 Images 请求与响应结构；[Gemini 协议](/docs/image/gemini)使用另一套请求体。尺寸、返回方式和文件编码统一在[OpenAI 图片参数](/docs/image/openai-parameters)中说明，共用格式不代表所有模型渠道都支持每个扩展字段。
+## 接口与模型
 
-## 接口与认证
-
-SDK 的 `base_url` 使用 `https://api.klong.lat/v1`，API 根地址为 `https://api.klong.lat`。
-
-| POST 路径 | 用途 | 图片位置 |
+| 方法与路径 | 用途 | 请求格式 |
 | --- | --- | --- |
-| `/v1/images/generations` | JSON 文生图 | `data[].url` 或 `data[].b64_json` |
-| `/v1/images/edits` | JSON 或 multipart 编辑 | `data[].url` 或 `data[].b64_json` |
-| `/v1/chat/completions` | GPT 图片模型的消息输入 | `choices[].message.content` 中的 Markdown 图片 |
-| `/v1/responses` | `input` 与 `image_generation` 工具 | `output[]` 中图片工具的 `result` |
+| <code>POST /v1/images/generations</code> | 文生图；也兼容带参考图的编辑请求 | JSON；参考图编辑兼容 multipart/form-data |
+| <code>POST /v1/images/edits</code> | 图生图、蒙版编辑 | JSON 或 multipart/form-data |
 
-请求均使用 `Authorization: Bearer <API_KEY>`。下面以 GPT 图片渠道为例；Chat 与 Responses 的完整格式见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
+GPT Image 也可通过 <code>/v1/chat/completions</code> 和 <code>/v1/responses</code> 调用；这两种接口使用各自的消息/工具结构，详见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
+
+| 系列 | 可用模型名 |
+| --- | --- |
+| GPT Image 2.6 | <code>gpt-image-2.6</code>、<code>gpt-image-2.6-1k</code>、<code>gpt-image-2.6-exact</code>、<code>gpt-image-2.6-flare</code>、<code>gpt-image-2.6-sunburst</code> |
+| GPT Image 2.5 | <code>gpt-image-2.5</code>、<code>gpt-image-2.5-1k</code>、<code>gpt-image-2.5-exact</code>、<code>gpt-image-2.5-flare</code>、<code>gpt-image-2.5-sunburst</code> |
+| GPT Image 2 | <code>gpt-image-2</code>、<code>gpt-image-2-1k</code>、<code>gpt-image-2-exact</code> |
+
+未传 <code>model</code> 时默认使用 <code>gpt-image-2</code>。模型是否可用仍取决于 API 密钥对应的账号渠道。
+
+这些模型名称最终都使用同一套官网网页反代生图能力，并不是多个完全独立的底层模型；模型 ID 主要用于选择请求入口和本地处理策略。<code>-1k</code> 使用 1K 生成档，不执行本地超分或精确尺寸重采样；<code>-exact</code> 在提供像素 <code>size</code> 时会用 Lanczos 缩放到指定像素尺寸；<code>-flare</code> 和 <code>-sunburst</code> 是对应的入口后缀，仍使用同一套网页反代能力。具体结果还取决于官网渠道和当前配置。
+
+## 参数
+
+以下参数用于 GPT Image Images 接口。标为“可选”的参数可省略。
+
+| 参数 | 类型 | 可用值 / 默认值 | 说明 |
+| --- | --- | --- | --- |
+| <code>model</code> | string | 上表中的模型；默认 <code>gpt-image-2</code> | 模型名须完整传入。 |
+| <code>prompt</code> | string | 默认 <code>生成图片</code> | 绘图或编辑要求；未传或为空白时使用默认文本。 |
+| <code>n</code> | integer | 未传时默认 <code>1</code>；单次请求上限默认 <code>10</code> | 请求图片数量。普通文生图超出上限时截到上限；编辑或带参考图请求超出上限时拒绝。<code>n=1</code> 仍会保留上游本次生成返回的全部图片。 |
+| <code>size</code> | string | 像素尺寸，如 <code>1024x1024</code>；宽高比，如 <code>16:9</code>；分辨率档位 <code>1K</code>/<code>2K</code>/<code>4K</code>；或 <code>auto</code>/<code>default</code> | 明确的像素尺寸优先于比例和分辨率档位。 |
+| <code>aspect_ratio</code> | string | 正数比例，如 <code>16:9</code>；或 <code>auto</code>/<code>default</code> | 兼容别名 <code>aspectRatio</code>。设置像素 <code>size</code> 时此项不生效。 |
+| <code>image_size</code> | string | <code>1K</code>、<code>2K</code>、<code>4K</code>；或 <code>auto</code>/<code>default</code> | 分辨率档位；兼容别名 <code>resolution</code> 和 <code>imageSize</code>。 |
+| <code>quality</code> | string | <code>auto</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>、<code>standard</code>、<code>hd</code>；默认 <code>auto</code> | 上游是否应用具体质量档位取决于渠道。未知值按 <code>auto</code> 处理。 |
+| <code>background</code> | string | 常见值 <code>auto</code>、<code>transparent</code>、<code>opaque</code> | 字段会被接收；当前接口不保证上游按此值生成透明背景。 |
+| <code>output_format</code> | string | <code>png</code>、<code>jpeg</code>、<code>webp</code>、<code>gif</code>、<code>svg</code>；<code>jpg</code> 等同于 <code>jpeg</code> | 指定图片格式。普通静态图未指定时保留上游格式；流式静态图默认为 PNG。 |
+| <code>response_format</code> | string | <code>url</code> 或 <code>b64_json</code>；默认 <code>url</code> | 当前部署返回 URL；存储失败时可能回退为 Base64。请检查每项中的 <code>url</code> 或 <code>b64_json</code>；请求 <code>b64_json</code> 不保证覆盖当前部署的 URL 策略。 |
+| <code>stream</code> | boolean | 默认 <code>false</code> | Images SSE 流式响应。GIF 和 SVG 暂不支持流式。 |
+| <code>partial_images</code> | integer | <code>0</code>–<code>3</code>；默认 <code>0</code> | 流式预览参数；当前流式接口只发送完成的图片，不保证提供中间预览。 |
+| <code>frame_count</code> | any | 可选；建议 2–64；无默认值、无范围校验 | 仅 GIF 请求时追加到内部提示词。 |
+| <code>frame_duration_ms</code> | any | 可选；建议 20–2000 毫秒；无默认值、无范围校验 | 仅 GIF 请求时追加到内部提示词。 |
+| <code>gif_only</code> | boolean | 默认 <code>false</code> | 只返回实际 GIF 文件，不返回同一请求额外的静态 PNG/JPEG 帧图；需同时设置 <code>output_format: "gif"</code>。 |
+| <code>image</code> / <code>image_url</code> / <code>images</code> | string 或 array | 可选 | 参考图可传 Base64/Data URL、可访问的 HTTPS URL，或在 multipart 中上传文件。 |
+| <code>mask</code> | string 或 file | 可选 | 蒙版编辑使用；必须同时提供原图。JSON 可传图片 Data URL，multipart 可上传文件。 |
+| <code>markup</code> | string 或 file | 可选 | 透明 PNG 标注层；仅支持 GPT Image 2.5 系列，不能与 <code>mask</code> 同时使用。 |
+
+像素尺寸 <code>size</code> 使用 <code>宽x高</code> 格式。<code>-exact</code> 的每条边须为 64–4096 像素，且总像素不超过 4096×4096；比例档位不触发精确尺寸缩放。
+
+如果没有显式传 <code>output_format</code>，提示词中单独出现 GIF 或 SVG 格式词时可能触发对应格式推断。需要确定格式时请显式传入 <code>output_format</code>；显式参数优先。
+
+## size 说明
+
+`size` 可以传官方像素尺寸，也可以传本项目兼容的比例、分辨率档位和自动值。像素尺寸优先级最高；没有传 `size` 时才使用 `aspect_ratio`、`image_size` 或 `resolution`。
+
+常用标准像素尺寸包括 <code>1024x1024</code>、<code>1536x1024</code> 和 <code>1024x1536</code>；下面的比例矩阵列出其他常用的 1K / 2K / 4K 尺寸。<code>auto</code> 或 <code>default</code> 表示交由上游选择尺寸。
+
+官方 Flare / Sunburst 渠道还支持自定义像素尺寸：宽、高都须为 16 的倍数，比例约在 1:3 到 3:1 之间，最长边不超过 3840；大于 2560×1440 的尺寸属于实验范围。其他模型和渠道应优先使用上表标准尺寸。<code>-exact</code> 会在本地按请求尺寸做最终缩放，其本地输出范围是每边 64–4096 像素、总像素不超过 4096×4096；这不代表同尺寸都能作为官网原生尺寸生成。
+
+官方接口还保留旧版兼容尺寸：<code>256x256</code>、<code>512x512</code>、<code>1792x1024</code>、<code>1024x1792</code>。部分模型已将这些值标记为 deprecated，新请求建议优先使用上面的标准或自定义尺寸。
+
+**常用比例与 1K / 2K / 4K 尺寸**
+
+下面列出常用比例对应的像素尺寸示例，可直接用于 `size`；实际出图尺寸仍以响应中的图片元数据为准。
+
+| 比例 | 1K | 2K | 4K |
+| --- | ---: | ---: | ---: |
+| 3:1 | <code>1536x512</code> | <code>3072x1024</code> | <code>3840x1280</code> |
+| 21:9 | <code>1344x576</code> | <code>2688x1152</code> | <code>3840x1648</code> |
+| 16:9 | <code>1280x720</code> | <code>2048x1152</code> | <code>3840x2160</code> |
+| 3:2 | <code>1152x768</code> | <code>2304x1536</code> | <code>3520x2352</code> |
+| 4:3 | <code>1024x768</code> | <code>2048x1536</code> | <code>3312x2480</code> |
+| 1:1 | <code>1024x1024</code> | <code>2048x2048</code> | <code>2880x2880</code> |
+| 3:4 | <code>768x1024</code> | <code>1536x2048</code> | <code>2480x3312</code> |
+| 2:3 | <code>768x1152</code> | <code>1536x2304</code> | <code>2352x3520</code> |
+| 9:16 | <code>720x1280</code> | <code>1152x2048</code> | <code>2160x3840</code> |
+| 1:3 | <code>512x1536</code> | <code>1024x3072</code> | <code>1280x3840</code> |
+
+**本项目兼容写法**
+
+| 写法 | 示例 | 实际作用 |
+| --- | --- | --- |
+| 自定义像素 | <code>1536x864</code>、<code>1200x1600</code>、<code>2048x1024</code> | 传入明确宽高；普通模型尽量按长边处理，<code>-exact</code> 最终严格缩放。 |
+| 宽高比写在 <code>size</code> | <code>1:1</code>、<code>3:2</code>、<code>2:3</code>、<code>4:3</code>、<code>3:4</code>、<code>16:9</code>、<code>9:16</code> | 转换为比例请求，不承诺最终像素。也可以改用独立字段 <code>aspect_ratio</code>。 |
+| 分辨率档位 | <code>1K</code>、<code>2K</code>、<code>4K</code> | 选择生成档位，不等同于精确像素；也支持 <code>image_size</code>、<code>resolution</code>。 |
+| 自动别名 | <code>auto</code>、<code>default</code> | 不指定目标尺寸。 |
+| 兼容别名 | <code>1024</code>、<code>2048</code>、<code>4096</code>、<code>1024px</code>、<code>2K</code> | 作为 1K、2K、4K 档位解析；建议新请求使用标准的 <code>1K</code>/<code>2K</code>/<code>4K</code>。 |
+
+**常用请求写法**
+
+```json
+{"size":"2048x1152"}
+{"size":"2160x3840"}
+{"aspect_ratio":"16:9","image_size":"2K"}
+{"aspect_ratio":"9:16","resolution":"4K"}
+```
+
+同一请求同时传入像素 <code>size</code>、比例和档位时，以像素 <code>size</code> 为准；例如 <code>size: "1536x1024"</code> 会覆盖 <code>aspect_ratio: "9:16"</code> 和 <code>image_size: "4K"</code>。
+
+官方参数说明：[Image generation：Size and quality options](https://developers.openai.com/api/docs/guides/image-generation#size-and-quality-options)。本项目接受的比例、档位和别名是服务端兼容能力，不代表官网原生 `size` 字段都接受这些写法。
+
+普通模型可对较小结果做按比例超分，尽量达到请求的长边，但不保证像素尺寸完全一致。`-1k` 使用 1K 生成档，不做本地超分或尺寸重采样，因此示例中的 1024×1024、2048×2048 请求都可能得到约 1254×1254。`-exact` 则会按显式像素尺寸做 Lanczos 缩放，例如 `1024x1024` 严格输出 1024×1024；目标比例不一致时可能拉伸。普通模型的超分还受当前服务配置影响。
+
+常见对比（实际结果仍以上游渠道和后台设置为准）：
+
+| 请求的 <code>size</code> | 普通模型 | <code>-1k</code> | <code>-exact</code> |
+| --- | --- | --- | --- |
+| <code>1024x1024</code> | 约 1254×1254 | 约 1254×1254 | 严格 1024×1024 |
+| <code>1536x1024</code> | 按横向比例超分，像素不保证完全一致 | 使用 1K 档生成横图 | 严格 1536×1024 |
+| <code>1024x1536</code> | 按竖向比例超分，像素不保证完全一致 | 使用 1K 档生成竖图 | 严格 1024×1536 |
+| <code>2048x2048</code> | 约 2048×2048 | 约 1254×1254 | 严格 2048×2048 |
+| <code>16:9</code> | 按比例生成，像素由上游决定 | 按 1K 档和比例生成 | 仅有比例时不做精确像素缩放 |
+| <code>1K</code> / <code>2K</code> / <code>4K</code> | 按档位生成，可能再做本地超分 | 对应原生档位，不做本地超分 | 仅档位时不做精确像素缩放 |
+
 
 ## 文生图
 
-最少提供 `model` 和 `prompt`。首次接入建议使用 `n: 1`、明确的像素尺寸和返回方式，先验证能正确读取一张图片。
-
-<Tabs items={['cURL', 'Python']}>
-<Tab>
-
-```bash
+~~~bash
 curl https://api.klong.lat/v1/images/generations \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-image-2-high",
-    "prompt": "湖蓝色调的山谷，清晨薄雾，极简插画风",
-    "size": "1024x1024",
-    "response_format": "url",
-    "output_format": "webp",
-    "n": 1
-  }'
-```
-
-</Tab>
-<Tab>
-
-```bash
-pip install openai
-```
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="<API_KEY>",
-    base_url="https://api.klong.lat/v1",
-)
-result = client.images.generate(
-    model="gpt-image-2-high",
-    prompt="湖蓝色调的山谷，清晨薄雾，极简插画风",
-    response_format="url",
-    size="1024x1024",
-    n=1,
-    extra_body={
-        "output_format": "webp",
-    },
-)
-print(result.data[0].url)
-```
-
-`extra_body` 用于传入 SDK 尚未暴露为命名参数的扩展字段。
-
-</Tab>
-</Tabs>
-
-`n` 默认为 `1`。多图能力取决于具体模型和执行方式：2026-09-24 复测中，`gpt-image-2-vip` 普通 Images 请求 `n: 2` 只返回了 1 张；`gpt-image-2-high` 的 Images SSE 返回了 2 张不同图片，但为顺序执行。生产接入优先使用 `n: 1`；请求多张时务必检查实际返回数量，不能只凭 HTTP 200 判断全部完成。
-
-### 比例与分辨率档位
-
-不需要精确像素时，可以用下面的字段替代 `size`：
-
-```json
-{
-  "aspect_ratio": "16:9",
-  "image_size": "2K"
-}
-```
-
-明确的像素 `size` 优先于这两个字段。比例和档位并不保证固定像素：本次 GPT 的 `16:9 + 2K` 实际为 `2560x1440`，仅传 `image_size: "2K"` 实际为 `2048x2048`。最终尺寸还取决于渠道处理方式。
-
-仅传 `aspect_ratio: "16:9"` 的一次请求被转换成 `1024x576`，触发上游最小像素限制；同体重试成功不代表该组合稳定。需要稳定接入时，优先明确使用已验证的 `1024x1024` 或 `1536x1024` 等尺寸。详细规则见[OpenAI 图片参数](/docs/image/openai-parameters)。
-
-## 图像编辑
-
-编辑请求提供 `prompt` 和至少一张参考图。可以继续使用 `aspect_ratio`、`image_size`、`size`、`response_format` 和 `output_format`；省略尺寸时交由上游决定，不保证沿用参考图的精确像素。
-
-### JSON：URL 或 Data URL
-
-```bash
-curl https://api.klong.lat/v1/images/edits \
-  -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-image-2-vip",
-    "prompt": "给这只海獭戴上一顶贝雷帽，保留原来的光线",
-    "reference_images": ["data:image/png;base64,<PNG_BASE64>"],
+    "model": "gpt-image-2.6",
+    "prompt": "一只猫坐在窗台上，柔和的午后阳光，简洁插画风",
     "size": "1024x1024",
     "n": 1,
-    "response_format": "b64_json",
-    "output_format": "png"
+    "output_format": "png",
+    "response_format": "url",
+    "stream": false
   }'
-```
+~~~
 
-将 `<PNG_BASE64>` 替换为实际图片编码；也可以在 `reference_images` 数组中传服务端可访问的 HTTPS 图片 URL。平台也兼容 `image`、`image_url`、`images` 等参考图字段；一次请求选择一种写法即可。多张参考图的支持范围和效果取决于渠道，本页不承诺所有组合都已实测。
+响应中的每张图片位于 <code>data</code> 数组。当前服务通常返回 <code>url</code>：
 
-GPT 的 `/generations` 在携带参考图时也会进入编辑流程。新接入建议明确使用 `/edits`。
-
-### multipart：本地文件
-
-```bash
-curl https://api.klong.lat/v1/images/edits \
-  -H "Authorization: Bearer <API_KEY>" \
-  -F "model=gpt-image-2-vip" \
-  -F "image=@input.png" \
-  -F "prompt=将图中的蓝色圆形改成红色，保留其他元素" \
-  -F "size=1024x1024" \
-  -F "n=1" \
-  -F "response_format=url" \
-  -F "output_format=jpeg"
-```
-
-单张上传使用一个 `image` 文件字段；多张参考图可重复使用 `image[]`，是否被上游接受仍取决于渠道。由客户端生成 multipart boundary，不要手动设置 `Content-Type`。
-
-```python
-with open("input.png", "rb") as reference:
-    result = client.images.edit(
-        model="gpt-image-2-vip",
-        image=reference,
-        prompt="将图中的蓝色圆形改成红色，保留其他元素",
-        size="1024x1024",
-        n=1,
-        response_format="url",
-        extra_body={"output_format": "jpeg"},
-    )
-print(result.data[0].url)
-```
-
-## 读取结果
-
-返回方式优先级是：**分组强制策略 > 请求中的 `response_format` > 分组默认策略**。分组可配置默认 URL、默认 Base64、强制 URL、强制 Base64。以下示例以分组没有强制覆盖为前提；省略参数不等于所有分组都返回 URL。
-
-### URL
-
-设置 `response_format: "url"` 后，图片位于 `data[].url`。以下响应省略了部分字段：
-
-```json
+~~~json
 {
   "created": 1790120000,
   "data": [
     {
-      "url": "https://api.klong.lat/images/example.webp",
-      "revised_prompt": "湖蓝色调的山谷，清晨薄雾，极简插画风"
+      "url": "https://api.klong.lat/images/example.png",
+      "revised_prompt": "一只猫坐在窗台上，柔和的午后阳光，简洁插画风"
     }
-  ],
-  "usage": {"estimated": true}
+  ]
 }
-```
+~~~
 
-`usage` 还可能包含输入、输出和总 token 数；出现 `estimated: true` 时表示该用量是估算值。URL 以实际响应为准，需要长期保存的图片请及时转存。
+## 图像编辑
 
-### Base64
+可用 <code>/v1/images/edits</code> 编辑一张或多张参考图。支持 multipart 上传文件，也支持 JSON 中的 Base64/Data URL 或 HTTPS 图片 URL。
 
-设置 `response_format: "b64_json"`，图片项变为：
+### 蒙版编辑
 
-```json
-{
-  "b64_json": "<WEBP_BASE64>",
-  "revised_prompt": "湖蓝色调的山谷，清晨薄雾，极简插画风"
-}
-```
+蒙版透明区域表示可编辑区域，不透明区域表示保留原图。服务会根据蒙版生成区域提示并合成最终结果；它不是把原始 mask 字段直接透传给上游模型。普通图片格式可使用蒙版，GIF/SVG 输出不支持蒙版。
 
-`b64_json` 是图片字节的 Base64，不含 `data:` 前缀。用 `output_format` 明确编码后按对应后缀保存：
+~~~bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=gpt-image-2.6" \
+  -F "image=@source.png" \
+  -F "mask=@mask.png" \
+  -F "prompt=只把蝙蝠改成红色，其他内容保持不变" \
+  -F "size=1024x1024" \
+  -F "output_format=png" \
+  -F "response_format=url"
+~~~
 
-```python
-import base64
-from pathlib import Path
+### JSON 图片编辑
 
-result = client.images.generate(
-    model="gpt-image-2-high",
-    prompt="湖蓝色调的山谷，清晨薄雾，极简插画风",
-    response_format="b64_json",
-    size="1024x1024",
-    n=1,
-    extra_body={"output_format": "webp"},
-)
-Path("result.webp").write_bytes(base64.b64decode(result.data[0].b64_json))
-```
+~~~bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-image-2.6",
+    "prompt": "把桌上的花瓶换成蓝色，保持光线和其他物体不变",
+    "image": "data:image/png;base64,<IMAGE_BASE64>",
+    "mask": "data:image/png;base64,<MASK_BASE64>",
+    "size": "1024x1024",
+    "response_format": "url"
+  }'
+~~~
 
-## Images 流式响应
+一次请求最多读取 10 个输入图像；主图、参考图、蒙版和标注图都计入数量，超过部分会忽略。单张最大 50 MiB，全部输入合计最大 100 MiB。
 
-在 JSON 中增加 `"stream": true`，multipart 使用 `-F "stream=true"`。cURL 使用 `-N` 关闭输出缓冲。
+## GIF
 
-```bash
+GIF 默认可用于 GPT Image 2.6 系列模型。GIF 请求保留上游返回的原始图片字节，不执行本地超分或精确尺寸重采样。<code>frame_count</code> 和 <code>frame_duration_ms</code> 只会在 GIF 请求中追加到内部提示词；服务不校验值，也不提供默认值。
+
+~~~bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-image-2.6",
+    "prompt": "小猫在窗台上自然眨眼，连续平滑的动画",
+    "output_format": "gif",
+    "frame_count": 20,
+    "frame_duration_ms": 200,
+    "gif_only": true,
+    "response_format": "url"
+  }'
+~~~
+
+GIF 不支持 <code>stream: true</code>。使用 <code>gif_only: true</code> 时，只保留 GIF 文件；同一响应中的静态帧图会被过滤。如果上游没有返回 GIF，请求会失败。
+
+## SVG
+
+SVG 仅用于 GPT Image 2.6 系列的非流式文生图；编辑接口不支持 SVG 输出。SVG 原始字节会被保留，不执行本地超分或像素重采样。可通过 <code>size</code> 或 <code>aspect_ratio</code> 指定 SVG 画布尺寸或比例。
+
+~~~bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-image-2.6-flare",
+    "prompt": "极简蓝色圆形矢量图标，透明背景",
+    "size": "512x512",
+    "output_format": "svg",
+    "response_format": "url",
+    "stream": false
+  }'
+~~~
+
+## 流式响应
+
+静态图片可用 <code>stream: true</code> 请求 SSE。每张图片完成后会收到一个完成事件；当前流式响应发送完整图片，不提供逐帧 GIF 动画或 GIF/SVG 中间状态。GIF 与 SVG 请求应使用非流式模式。
+
+~~~bash
 curl -N https://api.klong.lat/v1/images/generations \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
-  -d '{"model":"gpt-image-2-high","prompt":"画一棵树","size":"1024x1024","n":1,"stream":true,"response_format":"url","output_format":"png"}'
-```
+  -d '{"model":"gpt-image-2.6","prompt":"一棵树的简洁插画","size":"1024x1024","stream":true,"partial_images":0}'
+~~~
 
-```text
-event: image_generation.completed
-data: {"type":"image_generation.completed","url":"https://example.com/result.png","output_format":"png","size":"1024x1024"}
-```
+## 限制速查
 
-以上为事件字段节选。编辑返回 `image_edit.completed`；在 `/generations` 提交参考图时也属于编辑事件。每张完成图片对应一个完成事件，`size` 表示该图片的实际像素。
-
-Images SSE 也遵循最终交付策略：URL 模式的完成事件携带 `url`，Base64 模式携带 `b64_json`。URL 完成事件是本平台的兼容扩展，不能假设所有官方 SDK 都能直接处理。流式接口发送完整图片，不提供生成中间帧或实时进度百分比；`: keep-alive` 等 SSE 注释应忽略。
-
-## 已验证范围与限制
-
-2026-09-24 的真实调用覆盖了 high 文生图、vip 图生图、URL/Base64、部分像素尺寸、PNG/JPEG/WebP 和 Images SSE，并非每个模型与参数的全组合认证。
-
-- 当前接口不支持 `mask` 和 `output_compression`；`background` 不提供透明背景控制。
-- `output_format` 控制文件编码；JPEG、PNG 或 WebP 不等于图片交付方式。`jpg` 作为 JPEG 别名已有实测。
-- Chat 和 Responses 有独立限制，不应把 Images 参数原样照搬；特别是 NewAPI Chat 不接受字符串图片参数 `response_format`。见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
-
-## 错误处理
-
-先检查 HTTP 状态码，再读取 `error.message`。例如编辑缺少参考图：
-
-```json
-{
-  "error": {
-    "message": "image file or image_url is required",
-    "type": "invalid_request_error",
-    "param": "image",
-    "code": "request_invalid"
-  }
-}
-```
-
-SDK 会为非成功 HTTP 响应抛出 `APIStatusError`：
-
-```python
-from openai import APIStatusError
-
-try:
-    result = client.images.generate(
-        model="gpt-image-2-high", prompt="画一棵树",
-        size="1024x1024", n=1, response_format="url",
-    )
-except APIStatusError as exc:
-    body = exc.response.json()
-    error = body.get("error", {})
-    print(exc.status_code, error.get("code"), error.get("message"))
-```
-
-`type`、`param` 和 `code` 可能随错误而变化或省略。参数错误应修正请求；限流和上游故障根据 HTTP 状态与错误码处理，避免无条件重复生图。Images SSE 已开始后还可能收到 `event: error`，其 `data.error` 使用相同的错误对象，应按失败结束当前请求。
+- GIF 默认仅限 GPT Image 2.6 系列；SVG 仅限 GPT Image 2.6 系列。
+- GIF 和 SVG 暂不支持流式；SVG 仅支持文生图。
+- 蒙版不能与 GIF/SVG 输出组合；标注图仅支持 GPT Image 2.5 系列，且不能与蒙版组合。
+- 请求参数或模型渠道不支持时，接口会返回错误对象；请以响应中的 HTTP 状态码和 <code>error.message</code> 为准。

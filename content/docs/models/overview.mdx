@@ -3,48 +3,18 @@ title: 模型介绍
 description: Klong API 模型分组、调用协议与渠道能力
 ---
 
-模型能力、渠道和价格可能调整，当前价格请查看 [API 定价页](https://api.klong.lat/pricing)。接口地址、参数和请求示例请分别查看 [GPT Image API](/docs/image/gpt-image-2)、[Nano Banana](/docs/image/nano-banana) 和 [对话接口](/docs/chat/chat-completions)。
+模型分组、价格和可用能力可能调整。当前模型与价格以 [API 定价页](https://api.klong.lat/pricing) 为准；先确认密钥所属分组，再使用完整模型名。相同模型名可能出现在不同分组或协议路由中，不能只根据模型名推断支持的接口。GPT Image 的接口文档目前最完整；其他分组请结合定价页中的模型与渠道说明使用。
 
-> **先看分组，再看模型名。** 同一个名称在不同渠道可能对应不同能力，请以 API 控制台实际分配的渠道为准。
+## 图像模型分组
 
-## GPT-Image 分组
-
-| 子组 | 模型 | 说明 |
+| 定价页分组 | 当前列出的图像模型 | 文档与调用方式 |
 | --- | --- | --- |
-| 普通 | `gpt-image-2`、`gpt-image-2.5`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst` | 四个名称在本分组按同一模型处理；支持 1K / 2K / 4K 目标档位，实际生成和放大方式取决于渠道配置 |
-| 精确尺寸 | `gpt-image-2-exact`、`gpt-image-2.5-exact` | 两个名称是同一个模型；按 `size` 校正最终像素，支持 1K / 2K / 4K |
-| 1K 直出 | `gpt-image-2-1k`、`gpt-image-2.5-1k` | 官网 1K 直出，不做超分、缩放或其他后处理 |
+| `gpt-image` | `gpt-image-2`、`gpt-image-2-exact`、`gpt-image-2-1k`、`gpt-image-2.5`、`gpt-image-2.5-exact`、`gpt-image-2.5-1k`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6`、`gpt-image-2.6-exact`、`gpt-image-2.6-1k`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst` | OpenAI Images；请求、尺寸和返回细节见 [GPT Image 系列](/docs/image/gpt-image-2)。 |
+| `香蕉分组` | `gemini-2.5-flash-image`、`gemini-3-pro-image-preview`、`gemini-3.1-flash-image-preview`、`gemini-3.1-flash-lite-image`、`gemini-nano-banana-2.1` | Gemini 请求格式见 [香蕉分组（Gemini 协议）](/docs/image/gemini)。调用前按定价页对应模型行确认可用协议与渠道。 |
+| `画图分组` | `nano-banana`、`nano-banana2`、`nano-banana-pro`、`nano-banana-2.1`、`nano-banana-2-lite`、`nana-banana-2.1` | OpenAI Images 请求示例见 [画图分组（Nano Banana）](/docs/image/nano-banana)。使用控制台提供的模型名，并核对所属分组开放的协议。 |
 
-GPT-Image 分组（普通、精确尺寸和 1K 直出）价格均为 ¥0.02/张；预充或累计消费达到 ¥100 后，可联系申请调整为 ¥0.01/张。支持高并发，最高约 20,000 并发；实际稳定性取决于官网上游状态。
+上表是当前公开定价页的模型名快照；分组内容可能变化，定价页和控制台显示的可用模型优先。模型的请求参数、尺寸处理、输出格式和编辑能力也可能因渠道而异，不能把某个模型或渠道的测试结果当作整个分组的保证。
 
-普通子组的 `size` 是目标尺寸，不保证最终像素完全一致。需要精确像素时，使用 `-exact` 模型并显式传入 `size: "宽x高"`：最终采用 Lanczos 整图缩放到指定尺寸，不裁剪；原图比例不同时可能拉伸。只传 `aspect_ratio` 或 `image_size` 不触发精确尺寸处理，详见 [尺寸与返回格式](/docs/image/openai-parameters)。
+## 对话与图像工具接口
 
-## 画图分组
-
-| 模型 | 协议 | 说明 |
-| --- | --- | --- |
-| `gpt-image-2-vip` | OpenAI Images API | `quality` 固定为 `medium`，支持原生最高 4K |
-| `gpt-image-2-high` | OpenAI Images API | `quality` 支持 `medium` / `high`，支持原生最高 4K |
-| `nano-banana2` | OpenAI Images API（NewAPI 中转） | 与 GPT Image 共用生成、编辑和 URL / Base64 返回结构 |
-| `nano-banana-pro` | OpenAI Images API（NewAPI 中转） | 与 GPT Image 共用生成、编辑和 URL / Base64 返回结构 |
-| `grok-imagine-image-2.0` | OpenAI Images API（NewAPI 中转） | 已验证单图生成与 multipart 编辑，见 [Grok 接口](/docs/image/grok) |
-
-以上渠道能力说明不等同于逐参数验收。2026-09-24 实测覆盖 GPT High / VIP、Nano2 / Pro 与 Grok 的主要生成、编辑场景，未穷举 4K 或所有参数组合。`n` 返回不足、GPT 仅比例尺寸及 Chat 格式选择的当前边界，见[公共参数](/docs/image/openai-parameters#当前限制与错误处理)。
-
-## image2.5 官方渠道
-
-| 模型 | 说明 |
-| --- | --- |
-| `gpt-image-2.5-flare` | 官方渠道，支持完整参数 |
-| `gpt-image-2.5-sunburst` | 官方渠道，支持完整参数 |
-
-两个官方模型支持原生 1K / 2K / 4K，`quality` 支持 `low`、`medium`、`high`、`xhigh`、`max` 五档。注意：这两个名称在 GPT-Image 普通分组中仍按普通模型处理。
-
-## 香蕉分组
-
-| 模型 | 协议 | 请求入口 |
-| --- | --- | --- |
-| `gemini-3.1-flash-image-preview` | Gemini 兼容协议 | `POST /v1beta/models/{model}:generateContent` |
-| `gemini-3-pro-image-preview` | Gemini 兼容协议 | `POST /v1beta/models/{model}:generateContent` |
-
-香蕉分组的 Gemini 调用方式见 [Gemini 协议](/docs/image/gemini)。需要 OpenAI Images 调用时，先看 [Nano 系列](/docs/image/nano-banana)，选择控制台已开放 OpenAI 路由的模型。模型名本身不决定协议，实际支持范围以分组和渠道为准。
+Chat Completions、Responses 和 Claude Messages 使用各自的请求结构。图像生成也可以通过 OpenAI Chat / Responses 中的图像能力调用；具体请求和响应示例见 [Chat / Responses 生图](/docs/image/openai-chat-responses)。接口是否对当前密钥开放，以实际分组和渠道为准。

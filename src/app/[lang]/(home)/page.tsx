@@ -18,7 +18,7 @@ const copy = {
     console: 'API 控制台',
     shop: '购买额度',
     sections: [
-      ['图像接口', 'GPT Image、Nano 与 Grok 共用 OpenAI Images，Gemini 协议单独查阅'],
+      ['图像接口', 'GPT Image、香蕉分组与画图分组的接口说明'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
       ['NewAPI 配置', '管理员渠道参数覆盖：默认值与图片返回参数'],
     ],
@@ -29,7 +29,7 @@ const copy = {
     console: 'API Console',
     shop: 'Buy Credits',
     sections: [
-      ['Image API', 'Shared OpenAI Images for GPT Image, Nano, and Grok, plus a dedicated Gemini guide'],
+      ['Image API', 'API guides for the GPT Image, Banana, and Drawing groups'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
       ['NewAPI Setup', 'Channel overrides for administrators: defaults and image response parameters'],
     ],
@@ -88,7 +88,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </div>
       </section>
 
-      <section className="grid gap-3 pt-8 sm:grid-cols-2" aria-label={locale === 'zh-CN' ? '文档分类' : 'Documentation sections'}>
+      <section className="grid gap-3 pt-8 sm:grid-cols-2 lg:grid-cols-3" aria-label={locale === 'zh-CN' ? '文档分类' : 'Documentation sections'}>
         {sections.map((section, index) => {
           const Icon = section.icon;
           const [title, description] = text.sections[index];

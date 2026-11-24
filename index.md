@@ -1,12 +1,11 @@
 # Klong API 文档索引
 
-## 画图接口
+## 图像接口
 
 - [GPT Image 系列：OpenAI 生成与编辑](/docs/image/gpt-image-2)
-- [Nano 系列：共用 OpenAI 调用方式](/docs/image/nano-banana)
-- [Grok：OpenAI 文生图与图生图](/docs/image/grok)
-- [Gemini 协议：请求与返回解析](/docs/image/gemini)
-- [公共参数：尺寸与返回格式](/docs/image/openai-parameters)
+- [香蕉分组：Gemini 协议](/docs/image/gemini)
+- [画图分组：OpenAI Images 调用方式](/docs/image/nano-banana)
+- [图片尺寸、返回方式与文件编码](/docs/image/openai-parameters)
 - [Chat / Responses 生图](/docs/image/openai-chat-responses)
 
 ## 管理员配置

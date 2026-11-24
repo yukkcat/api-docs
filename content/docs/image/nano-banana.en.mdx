@@ -1,15 +1,15 @@
 ---
-title: Nano Banana series
-description: OpenAI Images generation, editing, and image delivery for the Nano Banana series
+title: Drawing group (Nano Banana)
+description: OpenAI Images generation, editing, and image delivery for Nano Banana models in the Drawing group
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana illustration" width="220" />
 
-`nano-banana2` and `nano-banana-pro` use the same OpenAI Images request and response structure as the [GPT Image series](/en/docs/image/gpt-image-2). Keep model names intact. Available dimensions, image counts, and extensions depend on the selected model and channel.
+The pricing page currently lists `nano-banana`, `nano-banana2`, `nano-banana-pro`, `nano-banana-2.1`, `nano-banana-2-lite`, and `nana-banana-2.1` in the Drawing group. This guide shows OpenAI Images requests. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
 
-The Nano models on this page use OpenAI Images. For requests using `contents` and `generationConfig`, use the Gemini image models listed in the [Gemini protocol](/en/docs/image/gemini) guide; do not substitute a Nano identifier into a Gemini path. Model availability depends on your key's group.
+The examples on this page use OpenAI Images. To use `contents` and `generationConfig`, first confirm that the assigned group enables a Gemini route, then follow the [Banana group (Gemini protocol)](/en/docs/image/gemini) guide. Do not infer protocol availability from the model name alone. Availability depends on your key's group.
 
 ## Endpoints and authentication
 
@@ -20,7 +20,7 @@ The Nano models on this page use OpenAI Images. For requests using `contents` an
 | Authentication | `Authorization: Bearer <API_KEY>` |
 | Image generation | `POST /v1/images/generations` |
 | Image editing | `POST /v1/images/edits` |
-| Models | `nano-banana2`, `nano-banana-pro` |
+| Example models | `nano-banana2`, `nano-banana-pro` |
 
 ## Generate an image
 
