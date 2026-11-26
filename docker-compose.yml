@@ -1,9 +1,7 @@
 services:
   api-docs:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: klong-api-docs:local
+    image: ${API_DOCS_IMAGE:-ghcr.io/yukkcat/api-docs:latest}
+    pull_policy: always
     container_name: klong-api-docs
     restart: unless-stopped
     ports:
