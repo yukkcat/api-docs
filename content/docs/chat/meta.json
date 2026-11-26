@@ -2,5 +2,5 @@
   "title": "对话接口",
   "root": true,
   "defaultOpen": true,
-  "pages": ["chat-completions", "responses", "claude-messages", "models"]
+  "pages": ["chat-completions", "responses", "claude-messages"]
 }

@@ -8,13 +8,12 @@
 - [Image dimensions, delivery, and file encoding](/en/docs/image/openai-parameters)
 - [Chat / Responses image generation](/en/docs/image/openai-chat-responses)
 
-## Administrator setup
+## Video API
 
-- [NewAPI channel parameter overrides](/en/docs/admin/newapi-overrides)
+- [MiniMax H3 video API](/en/docs/video/h3)
 
-## Models and chat
+## Chat API
 
-- [Model groups and channel capabilities](/en/docs/models/overview)
 - [Chat API](/en/docs/chat/chat-completions)
 
 ## Endpoints

@@ -26,7 +26,7 @@ curl https://api.klong.lat/v1/chat/completions \
 
 当前 NewAPI 入口不能接收 Chat 中的字符串 `response_format: "url"` 或 `"b64_json"`：它会在转发前返回 HTTP 400，提示 `GeneralOpenAIRequest.response_format` 无法解析字符串。Chat 标准的同名字段用于[结构化文本输出](https://developers.openai.com/api/docs/guides/structured-outputs)，与 Images 的图片交付参数不同；放入 SDK 的 `extra_body` 也不能绕过这个解析。
 
-因此本页 Chat 示例不传 `response_format`，图片交付方式由分组策略决定。如果需要每次请求明确选择 URL 或 Base64，请使用 [Images 接口](/docs/image/gpt-image-2)。NewAPI 配置注意事项见[渠道参数覆盖](/docs/admin/newapi-overrides)。
+因此本页 Chat 示例不传 `response_format`，图片交付方式由分组策略决定。如果需要每次请求明确选择 URL 或 Base64，请使用 [Images 接口](/docs/image/gpt-image-2)。自行部署 NewAPI 时，请按实例和渠道的实际配置处理。
 
 多图能力取决于渠道。若返回多张图片，它们位于同一条助手消息，而不是多条 Chat choices；本轮 Chat 只验证单图，不保证 `n > 1` 能按数量交付。
 

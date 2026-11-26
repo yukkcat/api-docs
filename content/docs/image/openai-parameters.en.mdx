@@ -93,7 +93,7 @@ In the GPT-Image group, exact resizing requires both an **`-exact` model and an 
 | Force URL | URL | Still URL |
 | Force Base64 | Base64 | Still Base64 |
 
-Images and this platform's Responses use `response_format`; Gemini uses `generationConfig.responseModalities`. Current NewAPI Chat rejects a string image `response_format`: handle the selected group's delivery format or use the Images endpoint. Omitting the selector does not permanently mean URL or Base64. If you connect through your own NewAPI instance, see [NewAPI setup](/en/docs/admin/newapi-overrides) for parameter overrides.
+Images and this platform's Responses use `response_format`; Gemini uses `generationConfig.responseModalities`. Current NewAPI Chat rejects a string image `response_format`: handle the selected group's delivery format or use the Images endpoint. Omitting the selector does not permanently mean URL or Base64. If you connect through your own NewAPI instance, follow the configuration of your instance and channel.
 
 ### File encoding
 
@@ -136,7 +136,7 @@ result = client.images.generate(
 )
 ```
 
-`extra_body` only adds request fields; it does not make the endpoint support them automatically. Support still depends on the selected model channel. The same applies to `quality`: accepting a field does not promise every upstream applies it. See [Models](/en/docs/models/overview) for channel details.
+`extra_body` only adds request fields; it does not make the endpoint support them automatically. Support still depends on the selected model channel. The same applies to `quality`: accepting a field does not promise every upstream applies it. Check the actual capabilities of the selected model and channel.
 
 ## Current limits and failure handling
 

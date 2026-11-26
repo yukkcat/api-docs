@@ -121,7 +121,7 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
 
 优先级是：**分组强制策略 > 本次请求的 modalities > 分组默认策略**。例如“强制 URL”分组即使收到 `["IMAGE"]`，仍返回 URL。2026 年 9 月 24 日的线上抽样中，省略 modalities 返回 URL；这只是当时分组的默认值，不表示每个部署都相同。
 
-Gemini 路由忽略顶层 `response_format` 和 `responseFormat`，不要用它们控制返回。当前没有 `both` 交付模式。管理员配置见[渠道参数覆盖](/docs/admin/newapi-overrides)。
+Gemini 路由忽略顶层 `response_format` 和 `responseFormat`，不要用它们控制返回。当前没有 `both` 交付模式。返回方式以当前实例和分组配置为准。
 
 ## 比例、分辨率与编码
 

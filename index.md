@@ -8,13 +8,12 @@
 - [图片尺寸、返回方式与文件编码](/docs/image/openai-parameters)
 - [Chat / Responses 生图](/docs/image/openai-chat-responses)
 
-## 管理员配置
+## 视频接口
 
-- [NewAPI 渠道参数覆盖](/docs/admin/newapi-overrides)
+- [MiniMax H3 视频接口](/docs/video/h3)
 
-## 模型与对话
+## 对话接口
 
-- [模型分组与渠道能力](/docs/models/overview)
 - [对话接口](/docs/chat/chat-completions)
 
 ## 接口地址

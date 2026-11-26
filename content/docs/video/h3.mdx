@@ -1,0 +1,106 @@
+---
+title: MiniMax H3 视频接口
+description: 使用 OpenAI 兼容的视频任务接口生成 MiniMax H3 视频
+---
+
+MiniMax H3 通过 OpenAI 兼容的视频任务接口调用。接口是异步的：先提交任务，再轮询状态，任务完成后下载视频。
+
+## 接口地址
+
+| 操作 | 方法 | 地址 |
+| --- | --- | --- |
+| 提交任务 | `POST` | `https://api.klong.lat/v1/videos` |
+| 查询任务 | `GET` | `https://api.klong.lat/v1/videos/{task_id}` |
+| 下载内容 | `GET` | `https://api.klong.lat/v1/videos/{task_id}/content` |
+
+所有请求都使用 `Authorization: Bearer <API_KEY>`。提交任务使用 JSON 请求体，查询和下载不需要请求体。
+
+## 可用模型
+
+| 模型 | 说明 |
+| --- | --- |
+| `minimax-h3-hq-fast` | 画质增强快速档，速度更快、价格更低。 |
+| `minimax-h3-hq` | 画质增强高质档。 |
+| `minimax-h3-mm-fast` | 多模式快速档，支持 `metadata.style` 1–6。 |
+| `minimax-h3-mm` | 多模式高质档，支持真人与漫剧风格；5 为漫剧文戏，6 为漫剧武戏。 |
+| `minimax-h3-hq-audio-fast` | 画质增强快速档，最多 3 段参考音频；`metadata.style` 1–4。 |
+| `minimax-h3-hq-audio` | 画质增强高质档，最多 3 段参考音频；`metadata.style` 1–4。 |
+| `minimax-h3-mm-audio-fast` | 多模式快速档，最多 3 段参考音频；`metadata.style` 1–6。 |
+| `minimax-h3-mm-audio` | 多模式高质档，最多 3 段参考音频；`metadata.style` 1–6。 |
+| `minimax-h3-nosub` | 无字幕版本，其他能力按标准 H3 视频接口处理。 |
+| `minimax-h3-x` | T8、24fps、原生音画，支持文生、首帧、首尾帧和多参考素材。 |
+| `minimax-h3-xs` | 24fps、原生音画，支持文生、首帧、首尾帧和多参考素材。 |
+
+标准 H3 模型通常支持 3–15 秒、9:16 或 16:9、480P/768P/1088P/1440P，以及最多 9 张参考图；HQ/MM 系列不支持首尾帧和参考视频。X/XS 的素材能力以实际模型和账号配置为准。模型可用性、分辨率和计费以控制台当前配置为准。
+
+## 提交视频任务
+
+最小请求只需要模型、提示词、时长和尺寸。`seconds` 使用数字，`size` 使用 `宽x高`；也可以使用 `resolution` 传入 `480p`、`768p`、`1088p` 或 `1440p`。
+
+```bash
+curl https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "minimax-h3-hq-fast",
+    "prompt": "一只白色恐龙在海边奔跑，电影感镜头",
+    "seconds": 5,
+    "size": "1024x576"
+  }'
+```
+
+常用字段如下：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `model` | string | H3 模型名，使用上表中的完整名称。 |
+| `prompt` | string | 视频内容描述。 |
+| `seconds` | number | 视频时长；标准 H3 通常为 3–15 秒。 |
+| `size` | string | 输出宽高，例如 `1024x576` 或 `576x1024`。 |
+| `resolution` | string | 分辨率档位，例如 `480p`、`768p`、`1088p`、`1440p`。 |
+| `input_reference` / `images` | array | 参考图输入；最多 9 张，具体限制以模型为准。 |
+| `metadata.style` | number | 多模式模型的风格编号；范围由模型决定。 |
+| `metadata.media` | object | X/XS 等模型的媒体输入扩展。 |
+
+同一个请求中优先使用 `size` 或 `resolution` 之一。参考图可按插件支持的 URL 或文件字段提交；如果客户端只支持 JSON，请先传可访问的图片地址。
+
+## 查询任务
+
+提交成功后保存响应中的 `id`，然后按固定间隔查询：
+
+```bash
+curl https://api.klong.lat/v1/videos/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+典型响应：
+
+```json
+{
+  "id": "video_xxx",
+  "status": "in_progress",
+  "model": "minimax-h3-hq-fast"
+}
+```
+
+继续轮询，直到 `status` 为 `completed` 或 `failed`。不要在任务仍为 `queued` 或 `in_progress` 时重复提交相同请求。
+
+## 下载视频
+
+任务完成后，使用同一个任务 ID 下载内容：
+
+```bash
+curl -L https://api.klong.lat/v1/videos/<TASK_ID>/content \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o result.mp4
+```
+
+部分客户端会在完成响应中返回 `url`。如果返回的是本站 `/v1/videos/...` 地址，仍建议使用上面的带鉴权 `content` 接口获取文件。
+
+## 错误处理
+
+- `400`：检查模型名、提示词、时长、尺寸和参考素材格式。
+- `401`：检查 API Key 和 `Authorization` 请求头。
+- `404`：检查任务 ID，或确认任务仍在当前账号下。
+- `429`：降低并发并稍后重试查询。
+- `5xx`：上游或任务服务暂时不可用；不要立即重复创建任务，先查询原任务状态。

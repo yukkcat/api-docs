@@ -6,10 +6,9 @@ import { localizePath, type Locale } from '@/lib/i18n';
 import { SidebarTabsDropdown } from 'fumadocs-ui/components/sidebar/tabs/dropdown';
 import type { LayoutTab } from 'fumadocs-ui/layouts/shared';
 import {
-  Cpu,
   ImageIcon,
   MessageSquareText,
-  SlidersHorizontal,
+  Video,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -23,14 +22,6 @@ type DocsSection = {
 };
 
 const tabs: DocsSection[] = [
-  {
-    title: { 'zh-CN': '模型介绍', en: 'Models' },
-    description: { 'zh-CN': '模型分组、协议与渠道能力', en: 'Model groups, protocols, and channels' },
-    href: '/docs/models/overview',
-    prefix: '/docs/models',
-    paths: ['/docs/models/overview'],
-    icon: Cpu,
-  },
   {
     title: { 'zh-CN': '图像接口', en: 'Image API' },
     description: { 'zh-CN': 'GPT Image、香蕉与画图分组', en: 'GPT Image, Banana, and Drawing groups' },
@@ -46,6 +37,14 @@ const tabs: DocsSection[] = [
     icon: ImageIcon,
   },
   {
+    title: { 'zh-CN': '视频接口', en: 'Video API' },
+    description: { 'zh-CN': 'MiniMax H3 视频生成', en: 'MiniMax H3 video generation' },
+    href: '/docs/video/h3',
+    prefix: '/docs/video',
+    paths: ['/docs/video/h3'],
+    icon: Video,
+  },
+  {
     title: { 'zh-CN': '对话接口', en: 'Chat API' },
     description: { 'zh-CN': 'OpenAI 与 Claude 对话', en: 'OpenAI and Claude chat' },
     href: '/docs/chat/chat-completions',
@@ -54,17 +53,8 @@ const tabs: DocsSection[] = [
       '/docs/chat/chat-completions',
       '/docs/chat/responses',
       '/docs/chat/claude-messages',
-      '/docs/chat/models',
     ],
     icon: MessageSquareText,
-  },
-  {
-    title: { 'zh-CN': 'NewAPI 配置', en: 'NewAPI Setup' },
-    description: { 'zh-CN': '管理员渠道参数覆盖', en: 'Channel parameter overrides for administrators' },
-    href: '/docs/admin/newapi-overrides',
-    prefix: '/docs/admin',
-    paths: ['/docs/admin/newapi-overrides'],
-    icon: SlidersHorizontal,
   },
 ];
 

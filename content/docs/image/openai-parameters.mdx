@@ -93,7 +93,7 @@ GPT-Image 分组只有 **`-exact` 模型 + 明确像素 `size`** 同时满足才
 | 强制 URL | URL | 仍为 URL |
 | 强制 Base64 | Base64 | 仍为 Base64 |
 
-Images 与本平台 Responses 用 `response_format`；Gemini 用 `generationConfig.responseModalities`；当前 NewAPI Chat 不接受字符串图片 `response_format`，请按所选分组的返回方式处理，或改用 Images。省略参数不是永久固定 URL 或 Base64。自行通过 NewAPI 接入时，参数覆盖方法见[NewAPI 配置](/docs/admin/newapi-overrides)。
+Images 与本平台 Responses 用 `response_format`；Gemini 用 `generationConfig.responseModalities`；当前 NewAPI Chat 不接受字符串图片 `response_format`，请按所选分组的返回方式处理，或改用 Images。省略参数不是永久固定 URL 或 Base64。自行通过 NewAPI 接入时，请以你的实例和渠道配置为准。
 
 ### 文件编码
 
@@ -136,7 +136,7 @@ result = client.images.generate(
 )
 ```
 
-`extra_body` 只负责发送额外请求字段，不会让接口自动支持这些参数。实际支持范围仍由选中的模型渠道决定。`quality` 也遵循这一原则：接收字段不表示所有上游都会按该档位生成，渠道说明见[模型介绍](/docs/models/overview)。
+`extra_body` 只负责发送额外请求字段，不会让接口自动支持这些参数。实际支持范围仍由选中的模型渠道决定。`quality` 也遵循这一原则：接收字段不表示所有上游都会按该档位生成，请以当前模型和渠道的实际能力为准。
 
 ## 当前限制与错误处理
 

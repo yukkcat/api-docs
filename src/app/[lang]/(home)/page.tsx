@@ -6,7 +6,7 @@ import {
   ImageIcon,
   MessageSquareText,
   ShoppingBag,
-  SlidersHorizontal,
+  Video,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -19,8 +19,8 @@ const copy = {
     shop: '购买额度',
     sections: [
       ['图像接口', 'GPT Image、香蕉分组与画图分组的接口说明'],
+      ['视频接口', 'MiniMax H3 文生视频、参考图与原生音画接口'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
-      ['NewAPI 配置', '管理员渠道参数覆盖：默认值与图片返回参数'],
     ],
   },
   en: {
@@ -30,8 +30,8 @@ const copy = {
     shop: 'Buy Credits',
     sections: [
       ['Image API', 'API guides for the GPT Image, Banana, and Drawing groups'],
+      ['Video API', 'MiniMax H3 text-to-video, reference media, and native audio'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
-      ['NewAPI Setup', 'Channel overrides for administrators: defaults and image response parameters'],
     ],
   },
 } satisfies Record<Locale, {
@@ -44,8 +44,8 @@ const copy = {
 
 const sections = [
   { href: '/docs/image/gpt-image-2', icon: ImageIcon },
+  { href: '/docs/video/h3', icon: Video },
   { href: '/docs/chat/chat-completions', icon: MessageSquareText },
-  { href: '/docs/admin/newapi-overrides', icon: SlidersHorizontal },
 ] as const;
 
 export default async function HomePage({ params }: PageProps<'/[lang]'>) {

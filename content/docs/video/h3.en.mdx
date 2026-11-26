@@ -1,0 +1,106 @@
+---
+title: MiniMax H3 Video API
+description: Generate MiniMax H3 videos through the OpenAI-compatible video task API
+---
+
+MiniMax H3 uses an OpenAI-compatible video task API. The API is asynchronous: submit a task, poll its status, then download the completed video.
+
+## Endpoints
+
+| Operation | Method | URL |
+| --- | --- | --- |
+| Create a task | `POST` | `https://api.klong.lat/v1/videos` |
+| Retrieve a task | `GET` | `https://api.klong.lat/v1/videos/{task_id}` |
+| Download content | `GET` | `https://api.klong.lat/v1/videos/{task_id}/content` |
+
+Use `Authorization: Bearer <API_KEY>` for every request. The create request uses JSON; retrieval and download requests have no body.
+
+## Available models
+
+| Model | Description |
+| --- | --- |
+| `minimax-h3-hq-fast` | Fast quality-enhanced tier with lower latency and price. |
+| `minimax-h3-hq` | Quality-enhanced high-quality tier. |
+| `minimax-h3-mm-fast` | Fast multi-mode tier with `metadata.style` 1–6. |
+| `minimax-h3-mm` | High-quality multi-mode tier for live-action and manhua styles; 5 is manhua dialogue and 6 is manhua action. |
+| `minimax-h3-hq-audio-fast` | Fast quality-enhanced tier with up to 3 reference audio clips; `metadata.style` 1–4. |
+| `minimax-h3-hq-audio` | High-quality quality-enhanced tier with up to 3 reference audio clips; `metadata.style` 1–4. |
+| `minimax-h3-mm-audio-fast` | Fast multi-mode tier with up to 3 reference audio clips; `metadata.style` 1–6. |
+| `minimax-h3-mm-audio` | High-quality multi-mode tier with up to 3 reference audio clips; `metadata.style` 1–6. |
+| `minimax-h3-nosub` | No-subtitle variant; other capabilities follow the standard H3 video contract. |
+| `minimax-h3-x` | T8, 24 fps, native audio-video; supports text-to-video, first-frame, first/last-frame, and multiple references. |
+| `minimax-h3-xs` | 24 fps and native audio-video; supports text-to-video, first-frame, first/last-frame, and multiple references. |
+
+Standard H3 models generally support 3–15 seconds, 9:16 or 16:9, 480P/768P/1088P/1440P, and up to 9 reference images. HQ/MM models do not support first/last-frame controls or reference video. X/XS media capabilities depend on the selected model and account. Confirm current model availability, resolution, and billing in the Console.
+
+## Create a video task
+
+The smallest request needs a model, prompt, duration, and size. Use a numeric `seconds` value and `size` as `widthxheight`; you can also provide a `resolution` tier such as `480p`, `768p`, `1088p`, or `1440p`.
+
+```bash
+curl https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "minimax-h3-hq-fast",
+    "prompt": "A white dinosaur running along the coast, cinematic camera movement",
+    "seconds": 5,
+    "size": "1024x576"
+  }'
+```
+
+Common fields:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `model` | string | Full H3 model name from the table above. |
+| `prompt` | string | Description of the video content. |
+| `seconds` | number | Video duration; standard H3 models usually accept 3–15 seconds. |
+| `size` | string | Output dimensions, such as `1024x576` or `576x1024`. |
+| `resolution` | string | Resolution tier, such as `480p`, `768p`, `1088p`, or `1440p`. |
+| `input_reference` / `images` | array | Reference images; up to 9, subject to the model. |
+| `metadata.style` | number | Style selector for multi-mode models; the range depends on the model. |
+| `metadata.media` | object | Media input extension used by models such as X/XS. |
+
+Prefer either `size` or `resolution` in one request. Reference images may be sent using the URL or file form supported by the plugin; when using JSON, provide reachable image URLs.
+
+## Retrieve a task
+
+Save the `id` from the create response and poll it at a reasonable interval:
+
+```bash
+curl https://api.klong.lat/v1/videos/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+Typical response:
+
+```json
+{
+  "id": "video_xxx",
+  "status": "in_progress",
+  "model": "minimax-h3-hq-fast"
+}
+```
+
+Continue until `status` is `completed` or `failed`. Do not create another task while the original request is still `queued` or `in_progress`.
+
+## Download the video
+
+When the task is complete, download it with the same task ID:
+
+```bash
+curl -L https://api.klong.lat/v1/videos/<TASK_ID>/content \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o result.mp4
+```
+
+Some clients return a `url` in the completed response. If it points to a `/v1/videos/...` URL on this service, the authenticated `content` endpoint remains the reliable download path.
+
+## Error handling
+
+- `400`: Check the model, prompt, duration, size, and reference media.
+- `401`: Check the API key and `Authorization` header.
+- `404`: Check the task ID and account scope.
+- `429`: Reduce concurrency and retry polling later.
+- `5xx`: The upstream or task service is temporarily unavailable; query the original task before creating another one.

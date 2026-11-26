@@ -26,7 +26,7 @@ curl https://api.klong.lat/v1/chat/completions \
 
 The current NewAPI endpoint rejects string values such as `response_format: "url"` or `"b64_json"` in Chat requests before forwarding them. It returns HTTP 400 because `GeneralOpenAIRequest.response_format` cannot decode a string. Standard Chat uses this field for [structured text output](https://developers.openai.com/api/docs/guides/structured-outputs), unlike the Images delivery selector. Putting it in the SDK's `extra_body` does not bypass that parsing.
 
-The Chat examples therefore omit `response_format` and use the group's delivery policy. Use the [Images API](/en/docs/image/gpt-image-2) to explicitly select URL or Base64 per request. See [channel parameter overrides](/en/docs/admin/newapi-overrides) for NewAPI setup caveats.
+The Chat examples therefore omit `response_format` and use the group's delivery policy. Use the [Images API](/en/docs/image/gpt-image-2) to explicitly select URL or Base64 per request. If you deploy NewAPI yourself, follow the actual configuration of that instance and channel.
 
 Multiple-image support depends on the channel. If several images are returned, they appear in one assistant message rather than separate Chat choices. This test run covered one image only; delivery of the requested count for `n > 1` is not guaranteed.
 

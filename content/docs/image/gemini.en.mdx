@@ -121,7 +121,7 @@ Example response:
 
 Priority: **group force policy > request modalities > group default**. For example, a force-URL group returns a URL even for `["IMAGE"]`. In the September 24, 2026 live sample, omitting modalities returned a URL; that was the tested group's default, not a universal deployment default.
 
-Gemini routes ignore top-level `response_format` and `responseFormat`; do not use them to select delivery. There is no current `both` mode. See [channel parameter overrides](/en/docs/admin/newapi-overrides) for administrator configuration.
+Gemini routes ignore top-level `response_format` and `responseFormat`; do not use them to select delivery. There is no current `both` mode. Delivery follows the configuration of the current instance and group.
 
 ## Ratio, resolution, and encoding
 
