@@ -1,0 +1,146 @@
+---
+title: Muse Video API
+description: Submit Muse text-to-video jobs through New API, poll their status, and download the result
+---
+
+Muse video generation is asynchronous: submit once, retain the returned task ID, query its status, then download the completed video. This page covers the New API gateway first and the separate direct Muse interface below.
+
+## New API connection
+
+| Setting | Value |
+| --- | --- |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| Authentication | `Authorization: Bearer <NEW_API_KEY>` |
+| Token | A New API user token with access to the `muse` group |
+| Model | `muse-video` |
+| Submit | `POST /v1/videos` |
+| Query | `GET /v1/videos/{id}` |
+| Download | `GET /v1/videos/{id}/content` |
+
+Use the New API token for all three requests. A direct Muse key cannot replace it. The configured New API account's `GET /v1/models` response includes `muse-video`; visibility and access depend on the token's group and model permissions.
+
+## Submit, query, and download
+
+### 1. Submit one task
+
+```bash
+export NEW_API_KEY='replace-with-a-dedicated-New-API-user-token'
+
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "Sunset by the sea, slow camera push-in, cinematic look",
+    "seconds": "6",
+    "size": "1280x720"
+  }'
+```
+
+Save the response's `id`. If submission times out, first check the task records in New API or ask the administrator to confirm whether it was accepted. A client timeout does not prove that generation failed; sending another POST can create another job.
+
+### 2. Query the existing task
+
+```bash
+export TASK_ID='replace-with-the-id-from-the-submit-response'
+
+curl --fail-with-body --connect-timeout 15 --max-time 30 \
+  "https://api.klong.lat/v1/videos/$TASK_ID" \
+  -H "Authorization: Bearer $NEW_API_KEY"
+```
+
+Repeat this GET every **5-10 seconds**. Keep the task ID and never resubmit the generation request as part of polling.
+
+| Response | Action |
+| --- | --- |
+| `status: queued` | Continue polling the same task. |
+| `status: in_progress` | Generation or media delivery is still running. Continue polling. |
+| `status: completed` | Download the result. The response includes top-level `url` and, when available, `expires_at` (Unix seconds). |
+| `status: failed` | Stop polling and inspect `error`. |
+| `muse_status: unknown` or `needs_review` | Stop automatic polling and have the administrator confirm the upstream task in Muse. These can appear under `in_progress`; do not blindly resubmit or poll indefinitely. |
+
+Apply the `muse_status` check before the ordinary `in_progress` rule. Set a bounded wait period in your client; reaching that limit should trigger task inspection, not a new POST.
+
+### 3. Download after completion
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 300 \
+  "https://api.klong.lat/v1/videos/$TASK_ID/content" \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -o result.mp4
+```
+
+Check curl's exit status before using the file. The `/content` endpoint requires the New API token and proxies the signed media URL retained with the task. It **does not renew an expired signature**. Download promptly; do not treat a task ID as permanent video storage.
+
+Alternatively, fetch the completed response's top-level `url` directly without a Bearer header. Preserve its complete signature query string. The URL grants temporary access to the video, so keep it private.
+
+## Accepted generation parameters
+
+These fields match the Muse Video plugin **1.0.1**. The plugin supports **text-to-video only** and rejects unknown fields.
+
+| Field | Type | Behavior |
+| --- | --- | --- |
+| `model` | string | `muse-video` |
+| `prompt` | string | Required, nonempty text describing the video. |
+| `seconds` | integer or numeric string | Positive integer; defaults to `6`. |
+| `duration` | integer or numeric string | Alias for `seconds`; if both are present, their values must agree. |
+| `size` | string | One of the four supported sizes below. |
+| `ratio` | string | `16:9` or `9:16`. |
+| `aspect_ratio` | string | Alias for `ratio`; if both are present, they must agree. |
+| `resolution` | string | `720p` or `1080p`. |
+
+| `size` | Ratio | Resolution |
+| --- | --- | --- |
+| `1280x720` | `16:9` | `720p` |
+| `720x1280` | `9:16` | `720p` |
+| `1920x1080` | `16:9` | `1080p` |
+| `1080x1920` | `9:16` | `1080p` |
+
+If `size` is combined with an explicit ratio or resolution, the values must match. Duration, ratio, and resolution are generation hints; the actual output duration and dimensions are not guaranteed to match them exactly.
+
+Uploads, reference images or videos, remix, webhooks, cancellation, batch submission, and streaming are not supported by this plugin.
+
+## Direct Muse interface
+
+Direct Muse uses a **dedicated Muse user key**, created under **Settings > User Keys** in the Muse console, and a different task response structure. Keep the keys and task IDs for the two services separate.
+
+| Setting | Direct Muse |
+| --- | --- |
+| SDK Base URL | `https://muse2api.klong.lat/v1` |
+| Authentication | `Authorization: Bearer <MUSE_KEY>` |
+| Submit | `POST /v1/videos/generations` (alias: `/v1/videos`) |
+| Query | `GET /v1/tasks/{id}` (alias: `/v1/videos/{id}`) |
+| Completed media URL | `result.data[0].url` |
+| Download | Fetch the signed URL; there is no direct Muse `/content` route. |
+
+```bash
+export MUSE_KEY='replace-with-a-dedicated-Muse-user-key'
+
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://muse2api.klong.lat/v1/videos/generations \
+  -H "Authorization: Bearer $MUSE_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"muse-video","prompt":"Sunset by the sea","duration":6,"ratio":"16:9","resolution":"720p"}'
+```
+
+Successful submission returns **HTTP 202** with an `id`. Query that ID with the same Muse key every 5-10 seconds and read `result.data[0].url` after completion. Direct Muse `/v1/models` lists image models only; this differs from New API's model listing. For synchronous image generation, see [Muse Images (Direct)](/en/docs/image/muse).
+
+Direct task states are `queued`, `in_progress`, `delivering`, `completed`, `failed`, `cancelled`, `unknown`, and `needs_review`. The terminal states are `completed`, `failed`, and `cancelled`. For `unknown` or `needs_review`, verify the original task through further queries or administrator review before taking action. Stopping the client does not cancel the upstream generation, and Muse does not expose an API to cancel an already submitted upstream generation.
+
+Only a failed task with `error_code: delivery_failed` can use `POST /v1/tasks/{id}/retry-delivery`, authenticated with the same Muse key, to retry media download and storage without generating again. This endpoint cannot refresh an expired URL on a completed task; there is currently no completed-task URL refresh endpoint.
+
+## Troubleshooting and verification
+
+- **Authentication or model access:** Use the key issued by the service you are calling, include the Bearer prefix, and confirm that the New API token can access the `muse` group and `muse-video`.
+- **Task completed but download fails:** Check signature expiry and public media reachability before generating again. Fixing a download path does not require another generation request.
+- **Incorrect media host:** The deployed public media URL should use reachable HTTPS. Administrators must write the following values into the deployment's `.env`, then recreate the platform container with `docker compose up -d --no-deps --force-recreate platform`:
+
+```dotenv
+CHATGPT2API_BASE_URL=https://muse2api.klong.lat
+MEDIA_PUBLIC_BASE=https://muse2api.klong.lat
+```
+
+Assigning these values only in an interactive shell or restarting the existing container does not update its configured environment. Completed tasks retain the URLs already stored with them. Keep New API's SSRF protection enabled and correct the media host or its approved network configuration when delivery is blocked.
+
+On **November 30, 2026**, a real New API video task completed in **88 seconds**. A partial Range request through `/content` returned **HTTP 206**, `video/mp4`, and a valid MP4 header. This verified partial media delivery, not full-file decoding or browser playback, and is not a latency guarantee.

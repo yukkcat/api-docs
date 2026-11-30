@@ -1,0 +1,99 @@
+---
+title: Muse 图片（直连）
+description: 使用 Muse 用户 Key 同步生成图片，读取 URL 或 Base64 结果并检查交付状态
+---
+
+Muse 图片目前通过 Muse 服务直连接入，使用 `muse-image` 模型。当前 New API 的 Muse 接入提供 `muse-video`；本页图片示例不能直接替换为 New API 地址或令牌。视频接入见 [Muse 视频](/docs/video/muse)。
+
+## 接口与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://muse2api.klong.lat` |
+| SDK Base URL | `https://muse2api.klong.lat/v1` |
+| 认证 | `Authorization: Bearer <MUSE_KEY>` |
+| 模型 | `muse-image` |
+| 图片生成 | `POST /v1/images/generations` |
+| 查看可用图片模型 | `GET /v1/models` |
+
+在 Muse 控制台「设置 → 用户密钥」创建用户 Key，给每个对接方单独分配。对外调用使用用户 Key，不使用管理员 Key、内部 `MUSE2API_KEY` 或 New API 用户令牌。
+
+## 生成图片
+
+这是同步接口，请求会等待生成和交付完成后返回图片结果，不需要轮询视频任务接口。平台默认同步预算为 300 秒，调用方建议设置至少 360 秒超时，并检查中间代理是否会提前断开。
+
+```bash
+export MUSE_KEY='替换成 Muse 用户 Key'
+
+curl --fail-with-body --connect-timeout 15 --max-time 360 \
+  https://muse2api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer $MUSE_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-image",
+    "prompt": "木桌上的红苹果，柔和棚拍光线，极简背景",
+    "n": 1,
+    "ratio": "1:1",
+    "response_format": "url"
+  }'
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `model` | 填 `muse-image`，或服务方配置的图片公开模型名 |
+| `prompt` | 必填，图片提示词 |
+| `n` | 图片数量，默认 1；上限以启用模型及服务配置为准 |
+| `ratio` | 可选画幅，例如 `1:1`、`16:9`、`9:16` |
+| `response_format` | `url` 或 `b64_json` |
+
+Muse 直连当前不开放 `POST /v1/images/edits`。不要把其他图片渠道的编辑、流式或尺寸参数直接套用到本接口。
+
+## 读取图片结果
+
+URL 模式下，图片地址位于 `data[].url`。示例结构如下，地址仅用于展示字段：
+
+```json
+{
+  "data": [
+    {
+      "url": "https://example.com/generated-image.jpg",
+      "content_type": "image/jpeg",
+      "delivery": "mirrored"
+    }
+  ],
+  "delivery": "ok"
+}
+```
+
+平台正常交付时会返回带签名的媒体 URL，`data[].expires_at` 为过期时间的 Unix 秒时间戳。请保留完整 URL 及查询参数；有效期内访问签名媒体不需要 Bearer，并支持 HEAD 与单段 Range。需要长期使用的图片应及时保存到自己的存储。
+
+请求 `response_format: "b64_json"` 时，正常结果位于 `data[].b64_json`，内容是不带 Data URL 前缀的 Base64。若媒体交付降级，可能返回 `b64_json: null`、`format_degraded: true` 和可用 `url`；客户端需处理这种格式降级，不能直接解码空值。
+
+### 检查交付状态
+
+不要只根据 HTTP 200 判断所有图片都可用，同时读取顶层 `delivery` 和每条结果的 `delivery`：
+
+| 字段与值 | 含义 |
+| --- | --- |
+| 顶层 `delivery: ok` | 正常交付 |
+| 顶层 `delivery: partial` | 部分图片交付失败，检查每条结果及 `failed_delivery_count` |
+| 顶层 `delivery: degraded` / `format_degraded` | 使用备用地址或返回格式发生降级 |
+| 单条 `delivery: mirrored` | 已保存到平台，返回平台签名 URL 或 Base64 |
+| 单条 `delivery: degraded` | 使用上游备用地址，检查 `media_fallback` 与 `media_error` |
+| 单条 `delivery: failed` | 该条没有可用图片结果，读取 `media_error` |
+
+全部结果交付失败时，接口返回 HTTP 502，错误码为 `media_delivery_failed`。这可能发生在图片已经生成之后，应先排查交付问题，避免直接重试产生新的生成请求。
+
+## 超时与重试
+
+提交时可加 `Idempotency-Key`。成功响应默认缓存 10 分钟，可由服务方配置；同一 Muse 用户 Key 以相同幂等键和相同生成参数重试，可回放有效缓存。同键不同生成参数返回 `400 idempotency_conflict`，处理中返回 `400 request_in_progress`。为每次新生成使用唯一值，只在重试同一请求时复用。
+
+未完成请求的占位超过 330 秒或缓存窗口到期后，同键请求也可能重新生成。客户端超时不代表上游没有生成，因此超时或状态不明时应先核实原请求，不要持续重试或自动换键提交。
+
+| 现象 | 检查方式 |
+| --- | --- |
+| 401 | 确认使用 Muse 用户 Key 和正确的 Bearer 头 |
+| 模型不可用 | 用同一 Key 查询 Muse 的 `/v1/models`，确认图片模型已启用 |
+| 429 / 503 | 检查额度、并发或账号池状态，并按响应中的 `Retry-After` 等待 |
+| HTTP 200 但缺少部分图片 | 检查 `delivery` 和每条 `media_error` |
+| URL 过期或读取失败 | 检查完整签名链接、有效期和服务方媒体存储 |

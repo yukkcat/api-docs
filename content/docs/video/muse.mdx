@@ -1,0 +1,158 @@
+---
+title: Muse 视频
+description: 通过 New API 提交 Muse 文生视频任务、查询状态与下载结果，并说明 Muse 直连接口差异
+---
+
+Muse 视频采用异步接口：提交后保存任务 ID，轮询状态，完成后下载视频。New API 已配置 Muse Video 插件，对接方使用 New API 用户令牌即可调用，无需自行安装插件。
+
+图片生成使用另一套地址和密钥，见 [Muse 图片（直连）](/docs/image/muse)。
+
+## 接口与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| 模型 | `muse-video` |
+| 认证 | `Authorization: Bearer <NEW_API_KEY>` |
+| 提交任务 | `POST /v1/videos` |
+| 查询任务 | `GET /v1/videos/{id}` |
+| 下载视频 | `GET /v1/videos/{id}/content` |
+
+在 New API 创建可访问 `muse` 分组及 `muse-video` 模型的用户令牌。可以用同一令牌请求 `GET /v1/models` 确认模型是否可见；实际可用性以该令牌的分组与权限为准。Muse 用户 Key 不能用于这些 New API 接口。
+
+## 1. 提交视频任务
+
+```bash
+export NEW_API_KEY='替换成 New API 用户令牌'
+
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "海边日落，镜头缓慢向前移动，电影质感",
+    "seconds": "6",
+    "size": "1280x720"
+  }'
+```
+
+成功受理后，保存响应中的 `id`。它是 New API 对外的任务 ID，后续查询和下载都使用此 ID。受理成功不代表视频已经生成。
+
+若提交超时且未收到任务 ID，先查看 New API 任务记录或联系管理员确认是否已受理。客户端超时不代表上游未生成，再次 POST 可能创建另一个任务。
+
+### 支持的参数
+
+| 参数 | 类型与范围 | 说明 |
+| --- | --- | --- |
+| `model` | string | 填 `muse-video` |
+| `prompt` | 非空 string | 视频提示词 |
+| `seconds` / `duration` | 正整数或数字字符串 | 默认 6；同时提供时必须相等 |
+| `size` | string | `1280x720`、`720x1280`、`1920x1080`、`1080x1920` |
+| `ratio` / `aspect_ratio` | string | `16:9` 或 `9:16`；同时提供时必须一致 |
+| `resolution` | string | `720p` 或 `1080p` |
+
+可以使用 `size`，也可以使用 `ratio` 与 `resolution`；同时传入时必须一致。例如 `1280x720` 对应 `16:9` 与 `720p`。这些值是生成提示，实际输出时长和尺寸取决于上游，不能保证与请求完全一致。
+
+当前插件只支持单个文生视频任务。以上列表以外的字段会被拒绝，不支持参考图、文件上传、批量输出、remix、webhook、取消或流式视频生成。
+
+## 2. 查询任务状态
+
+```bash
+export TASK_ID='替换成提交响应中的 id'
+
+curl --fail-with-body --connect-timeout 15 --max-time 30 \
+  "https://api.klong.lat/v1/videos/$TASK_ID" \
+  -H "Authorization: Bearer $NEW_API_KEY"
+```
+
+建议每隔 5–10 秒查询一次，并为调用方自己的等待过程设置上限。查询接口返回 HTTP 200 只表示查询成功，还需读取响应中的任务状态。
+
+| 返回状态 | 处理方式 |
+| --- | --- |
+| `status: queued` | 已排队，继续查询原任务 |
+| `status: in_progress` | 正在处理；同时检查 `muse_status` |
+| `status: completed` | 已完成，可以下载 |
+| `status: failed` | 读取 `error.code` 与 `error.message`，按原因处理 |
+| `muse_status: unknown` / `needs_review` | 上游受理或结果尚未确认；网关可能仍显示 `in_progress`，需联系服务方核实原任务 |
+
+先检查 `muse_status`，再处理普通的 `in_progress`。`unknown` 与 `needs_review` 不等于未生成，不要据此自动重提或无限轮询。客户端中断等待不会取消上游任务；已有任务 ID 时应核实原任务，避免重复生成和扣费。
+
+完成响应的关键字段示例（其余字段省略）：
+
+```json
+{
+  "id": "task_example",
+  "model": "muse-video",
+  "status": "completed",
+  "progress": 100,
+  "muse_status": "completed"
+}
+```
+
+完成后还会返回顶层 `url`，并可能附带 Unix 秒时间戳 `expires_at`。这是 New API 的返回结构，不能按 Muse 直连的 `result.data[0].url` 取值。
+
+## 3. 下载视频
+
+任务完成后，用同一个 New API 令牌下载：
+
+```bash
+curl --fail-with-body --location --connect-timeout 15 --max-time 300 \
+  "https://api.klong.lat/v1/videos/$TASK_ID/content" \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -o result.mp4
+```
+
+先检查 curl 退出状态，再使用下载文件。下载入口支持 HEAD 与单段 Range，可用于检查文件大小或分段读取。返回的签名 `url` 在有效期内也可直接访问，不需要 Bearer；需要长期保存的结果应及时下载到自己的存储。
+
+`/content` 读取的是任务保存的媒体地址，不会延长签名有效期。`completed` 但下载失败时，先检查链接过期、媒体地址和文件交付情况，不要直接重新生成。2026-11-30 已验证一次真实视频生成完成，以及带鉴权的 New API Range 下载返回 `206` 和 MP4 文件头；此记录不代表每次输出均经过完整解码或浏览器播放检查。
+
+## Muse 直连的差异
+
+需要直连 Muse 时，在 Muse 控制台「设置 → 用户密钥」创建用户 Key。两套服务的 Key 和任务 ID 不能互换。
+
+| 项目 | Muse 直连 |
+| --- | --- |
+| API 根地址 | `https://muse2api.klong.lat` |
+| SDK Base URL | `https://muse2api.klong.lat/v1` |
+| 认证 | `Authorization: Bearer <MUSE_KEY>` |
+| 提交 | `POST /v1/videos/generations`，也支持 `/v1/videos` |
+| 受理响应 | HTTP 202，保存返回的 `id` |
+| 查询 | `GET /v1/tasks/{id}`，也支持 `/v1/videos/{id}` |
+| 成功 URL | `result.data[0].url` |
+| 下载 | 请求完整签名 URL；直连没有 `/v1/videos/{id}/content` |
+
+```bash
+export MUSE_KEY='替换成 Muse 用户 Key'
+
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://muse2api.klong.lat/v1/videos/generations \
+  -H "Authorization: Bearer $MUSE_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "海边日落，镜头缓慢向前移动，电影质感",
+    "duration": 6,
+    "ratio": "16:9",
+    "resolution": "720p"
+  }'
+```
+
+直连状态包括 `queued`、`in_progress`、`delivering`、`completed`、`failed`、`cancelled`、`unknown`、`needs_review`。`completed`、`failed`、`cancelled` 为终态；`unknown` 与 `needs_review` 需要继续查询或人工核实。Muse 没有取消已提交上游生成的接口。
+
+只有 `error_code: delivery_failed` 的失败任务可以调用 `POST /v1/tasks/{id}/retry-delivery` 重试下载与存储，无需重新生成。该接口不能刷新已完成任务的过期 URL；目前没有已完成任务的 URL 刷新入口。
+
+Muse 直连的 `/v1/models` 只列出已启用的图片模型，因此未列出 `muse-video` 不代表视频不可用。这一限制不适用于 New API 的 `/v1/models`。
+
+## 常见问题
+
+| 现象 | 检查方式 |
+| --- | --- |
+| 401 | 检查地址、Bearer 前缀和 Key 来源；New API 令牌与 Muse 用户 Key 不通用 |
+| 模型不可用或无渠道 | 检查 New API 令牌分组、模型权限，以及服务方渠道配置 |
+| 参数错误 | 只发送参数表中支持的字段，检查别名和尺寸是否冲突 |
+| 长时间处理中 | 查询原任务并检查 `muse_status`；待核实时联系服务方 |
+| 已完成但无法预览或下载 | 检查媒体有效期及下载入口；New API 服务器必须能够访问结果 URL |
+
+服务方应将媒体对外地址配置为可访问的 HTTPS 地址。修改媒体域名不会自动更新已完成任务保存的旧 URL，排查时需区分新任务和历史任务。

@@ -24,13 +24,14 @@ type DocsSection = {
 const tabs: DocsSection[] = [
   {
     title: { 'zh-CN': '图像接口', en: 'Image API' },
-    description: { 'zh-CN': 'GPT Image、香蕉与画图分组', en: 'GPT Image, Banana, and Drawing groups' },
+    description: { 'zh-CN': 'GPT Image、香蕉、画图分组与 Muse', en: 'GPT Image, Banana, Drawing groups, and Muse' },
     href: '/docs/image/gpt-image-2',
     prefix: '/docs/image',
     paths: [
       '/docs/image/gpt-image-2',
       '/docs/image/nano-banana',
       '/docs/image/gemini',
+      '/docs/image/muse',
       '/docs/image/openai-parameters',
       '/docs/image/openai-chat-responses',
     ],
@@ -38,10 +39,10 @@ const tabs: DocsSection[] = [
   },
   {
     title: { 'zh-CN': '视频接口', en: 'Video API' },
-    description: { 'zh-CN': 'MiniMax H3 视频生成', en: 'MiniMax H3 video generation' },
+    description: { 'zh-CN': 'MiniMax H3 与 Muse 视频生成', en: 'MiniMax H3 and Muse video generation' },
     href: '/docs/video/h3',
     prefix: '/docs/video',
-    paths: ['/docs/video/h3'],
+    paths: ['/docs/video/h3', '/docs/video/muse'],
     icon: Video,
   },
   {
