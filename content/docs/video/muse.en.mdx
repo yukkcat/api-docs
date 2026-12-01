@@ -77,7 +77,7 @@ Alternatively, fetch the completed response's top-level `url` directly without a
 
 ## Accepted generation parameters
 
-These fields match the Muse Video plugin **1.0.1**. The plugin supports **text-to-video only** and rejects unknown fields.
+These fields match the Muse Video plugin **1.0.2**. It supports asynchronous video generation with optional reference images and rejects unknown fields.
 
 | Field | Type | Behavior |
 | --- | --- | --- |
@@ -99,7 +99,40 @@ These fields match the Muse Video plugin **1.0.1**. The plugin supports **text-t
 
 If `size` is combined with an explicit ratio or resolution, the values must match. Duration, ratio, and resolution are generation hints; the actual output duration and dimensions are not guaranteed to match them exactly.
 
-Uploads, reference images or videos, remix, webhooks, cancellation, batch submission, and streaming are not supported by this plugin.
+### Add reference images
+
+For a JSON request, provide an array in `images`, `filePaths`, or `file_paths`, or use the single-image `input_reference`, `image`, `image_url`, or `reference_image` field. Each reference can be a publicly reachable HTTP(S) image URL, a complete Data URL, or a raw Base64 string. You can also use an object such as `{ "url": "..." }`, `{ "image_url": "..." }`, `{ "b64_json": "..." }`, or `{ "data": "..." }`. Choose one JSON reference form per request; do not combine an image array with a single-image field.
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "Start the motion in the scene shown in the reference image",
+    "seconds": 6,
+    "filePaths": ["https://example.com/start.png"]
+  }'
+```
+
+You can attach up to 10 reference images per request. Each image must be at most 40 MiB, with a 100 MiB total limit. Supported formats are JPEG, PNG, GIF, WebP, HEIC, HEIF, and AVIF. Muse must be able to fetch remote URLs; local server file paths are disabled by default. JSON image references cannot be mixed with multipart file uploads.
+
+The OpenAI video API multipart form accepts uploaded image files in `input_reference`. Repeat this field to attach multiple images; their field order is preserved:
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -F 'model=muse-video' \
+  -F 'prompt=Move the subject from the first scene into the second scene' \
+  -F 'seconds=6' \
+  -F 'size=1280x720' \
+  -F 'input_reference=@start.png;type=image/png' \
+  -F 'input_reference=@style.jpg;type=image/jpeg'
+```
+
+Multipart `input_reference` accepts image files only. The same limits apply: at most 10 files, 40 MiB per file, and 100 MiB total. `input_reference` is the OpenAI video form's file field; do not mix JSON references with multipart uploads in one request. Video references, remix, webhooks, cancellation, batch submission, and streaming are not supported by this plugin.
 
 ## Direct Muse interface
 
@@ -121,7 +154,27 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   https://muse2api.klong.lat/v1/videos/generations \
   -H "Authorization: Bearer $MUSE_KEY" \
   -H 'Content-Type: application/json' \
-  -d '{"model":"muse-video","prompt":"Sunset by the sea","duration":6,"ratio":"16:9","resolution":"720p"}'
+  -d '{"model":"muse-video","prompt":"Sunset by the sea","duration":6,"aspect_ratio":"16:9","resolution":"720p"}'
+```
+
+The direct Muse JSON video endpoint also accepts reference media. For reference images, use an `images` array or one of the single-image `image`, `image_url`, or `reference_image` fields with URL, Data URL, or Base64 values. These single-image fields also accept an object such as `{ "url": "..." }`. Direct Muse additionally accepts `videos`, `audios`, and `files` arrays for video, audio, and document references. All reference media are limited to 10 items, 40 MiB per item, and 100 MiB total; reference videos must also be no longer than 120 seconds. Image references support JPEG, PNG, GIF, WebP, HEIC, HEIF, and AVIF. Direct Muse uses `aspect_ratio` (for example, `16:9`); `ratio` is a New API plugin alias and is not converted in direct requests. `filePaths` / `file_paths` are platform-wrapper array aliases, not direct Muse fields. Direct Muse accepts JSON requests; multipart `input_reference` file uploads are supported through the New API plugin above, not this direct endpoint.
+
+```bash
+curl --fail-with-body \
+  https://muse2api.klong.lat/v1/videos/generations \
+  -H "Authorization: Bearer $MUSE_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "Move the subject from the first scene into the second scene",
+    "duration": 6,
+    "images": [
+      "https://example.com/start.png",
+      "data:image/png;base64,BASE64_ENCODED_IMAGE"
+    ],
+    "aspect_ratio": "16:9",
+    "resolution": "720p"
+  }'
 ```
 
 Successful submission returns **HTTP 202** with an `id`. Query that ID with the same Muse key every 5-10 seconds and read `result.data[0].url` after completion. Direct Muse `/v1/models` lists image models only; this differs from New API's model listing. For synchronous image generation, see [Muse Images (Direct)](/en/docs/image/muse).

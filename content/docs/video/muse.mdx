@@ -55,7 +55,42 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 
 可以使用 `size`，也可以使用 `ratio` 与 `resolution`；同时传入时必须一致。例如 `1280x720` 对应 `16:9` 与 `720p`。这些值是生成提示，实际输出时长和尺寸取决于上游，不能保证与请求完全一致。
 
-当前插件只支持单个文生视频任务。以上列表以外的字段会被拒绝，不支持参考图、文件上传、批量输出、remix、webhook、取消或流式视频生成。
+当前插件（1.0.2）支持单个异步视频任务，可附带参考图片。未列出的字段会被拒绝；不支持参考视频、批量输出、remix、webhook、取消或流式视频生成。
+
+### 添加参考图片
+
+JSON 请求可使用 `images`、`filePaths` 或 `file_paths` 数组，或使用 `input_reference`、`image`、`image_url`、`reference_image` 单图字段。每个引用可以是可公开访问的 HTTP(S) 图片 URL、完整 Data URL 或原始 Base64 字符串；也可以用 `{ "url": "..." }`、`{ "image_url": "..." }`、`{ "b64_json": "..." }` 或 `{ "data": "..." }` 对象表示。一次请求选择一种 JSON 引用形式，不要同时传多图数组和单图字段。
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "让主体从参考图中的场景开始运动",
+    "seconds": 6,
+    "filePaths": ["https://example.com/start.png"]
+  }'
+```
+
+参考图片总数最多 10 张，单张不超过 40 MiB，合计不超过 100 MiB。支持 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF。远程 URL 必须能被 Muse 服务访问；服务器本地文件路径默认禁用。JSON 图片引用不能与 multipart 文件上传混用。
+
+OpenAI 视频接口的 multipart 表单通过 `input_reference` 上传图片；可重复该字段并按字段顺序作为参考图：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -F 'model=muse-video' \
+  -F 'prompt=让主体从第一张图中的场景移动到第二张图中的场景' \
+  -F 'seconds=6' \
+  -F 'size=1280x720' \
+  -F 'input_reference=@start.png;type=image/png' \
+  -F 'input_reference=@style.jpg;type=image/jpeg'
+```
+
+multipart `input_reference` 只接受图片文件；每次最多 10 个文件，单个文件不超过 40 MiB，文件合计不超过 100 MiB。`input_reference` 是 OpenAI 视频表单的文件字段；不要把 JSON 引用与文件上传混在同一次请求中。
 
 ## 2. 查询任务状态
 
@@ -134,7 +169,27 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
     "model": "muse-video",
     "prompt": "海边日落，镜头缓慢向前移动，电影质感",
     "duration": 6,
-    "ratio": "16:9",
+    "aspect_ratio": "16:9",
+    "resolution": "720p"
+  }'
+```
+
+直连 Muse 的 JSON 视频接口也支持参考素材。参考图片可用 `images` 数组，或单图 `image`、`image_url`、`reference_image` 字段传 URL、Data URL 或 Base64 字符串；这些单图字段也可使用 `{ "url": "..." }` 对象。直连接口还接受 `videos`、`audios`、`files` 数组，用于提交视频、音频和文档参考素材。全部参考素材合计最多 10 个，单个不超过 40 MiB，合计不超过 100 MiB；参考视频还必须不超过 120 秒。图片参考仍只使用 JPEG、PNG、GIF、WebP、HEIC、HEIF 或 AVIF。直连 Muse 使用 `aspect_ratio` 字段（例如 `16:9`）；`ratio` 是 New API 插件的别名，直连请求不会把它转换为 `aspect_ratio`。`filePaths` / `file_paths` 是平台包装层的数组别名，不是直连 Muse 字段。Muse 直连接口使用 JSON 请求，不接收 multipart `input_reference` 文件上传。
+
+```bash
+curl --fail-with-body \
+  https://muse2api.klong.lat/v1/videos/generations \
+  -H "Authorization: Bearer $MUSE_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "让主体从第一张图中的场景移动到第二张图中的场景",
+    "duration": 6,
+    "images": [
+      "https://example.com/start.png",
+      "data:image/png;base64,BASE64_ENCODED_IMAGE"
+    ],
+    "aspect_ratio": "16:9",
     "resolution": "720p"
   }'
 ```
