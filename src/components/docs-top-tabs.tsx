@@ -24,14 +24,13 @@ type DocsSection = {
 const tabs: DocsSection[] = [
   {
     title: { 'zh-CN': '图像接口', en: 'Image API' },
-    description: { 'zh-CN': 'GPT Image、香蕉、画图分组与 Muse', en: 'GPT Image, Banana, Drawing groups, and Muse' },
+    description: { 'zh-CN': 'GPT Image、香蕉与画图分组', en: 'GPT Image, Banana, and Drawing groups' },
     href: '/docs/image/gpt-image-2',
     prefix: '/docs/image',
     paths: [
       '/docs/image/gpt-image-2',
       '/docs/image/nano-banana',
       '/docs/image/gemini',
-      '/docs/image/muse',
       '/docs/image/openai-parameters',
       '/docs/image/openai-chat-responses',
     ],

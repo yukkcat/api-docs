@@ -1,11 +1,9 @@
 ---
 title: Muse 视频
-description: 通过 New API 提交 Muse 文生视频任务、查询状态与下载结果，并说明 Muse 直连接口差异
+description: 通过 New API 提交 Muse 文生视频任务、查询状态与下载结果
 ---
 
 Muse 视频采用异步接口：提交后保存任务 ID，轮询状态，完成后下载视频。New API 已配置 Muse Video 插件，对接方使用 New API 用户令牌即可调用，无需自行安装插件。
-
-图片生成使用另一套地址和密钥，见 [Muse 图片（直连）](/docs/image/muse)。
 
 ## 接口与认证
 
@@ -19,7 +17,7 @@ Muse 视频采用异步接口：提交后保存任务 ID，轮询状态，完成
 | 查询任务 | `GET /v1/videos/{id}` |
 | 下载视频 | `GET /v1/videos/{id}/content` |
 
-在 New API 创建可访问 `muse` 分组及 `muse-video` 模型的用户令牌。可以用同一令牌请求 `GET /v1/models` 确认模型是否可见；实际可用性以该令牌的分组与权限为准。Muse 用户 Key 不能用于这些 New API 接口。
+在 New API 创建可访问 `muse` 分组及 `muse-video` 模型的用户令牌。可以用同一令牌请求 `GET /v1/models` 确认模型是否可见；实际可用性以该令牌的分组与权限为准。
 
 ## 1. 提交视频任务
 
@@ -143,68 +141,11 @@ curl --fail-with-body --location --connect-timeout 15 --max-time 300 \
 
 `/content` 读取的是任务保存的媒体地址，不会延长签名有效期。`completed` 但下载失败时，先检查链接过期、媒体地址和文件交付情况，不要直接重新生成。2026-11-30 已验证一次真实视频生成完成，以及带鉴权的 New API Range 下载返回 `206` 和 MP4 文件头；此记录不代表每次输出均经过完整解码或浏览器播放检查。
 
-## Muse 直连的差异
-
-需要直连 Muse 时，在 Muse 控制台「设置 → 用户密钥」创建用户 Key。两套服务的 Key 和任务 ID 不能互换。
-
-| 项目 | Muse 直连 |
-| --- | --- |
-| API 根地址 | `https://muse2api.klong.lat` |
-| SDK Base URL | `https://muse2api.klong.lat/v1` |
-| 认证 | `Authorization: Bearer <MUSE_KEY>` |
-| 提交 | `POST /v1/videos/generations`，也支持 `/v1/videos` |
-| 受理响应 | HTTP 202，保存返回的 `id` |
-| 查询 | `GET /v1/tasks/{id}`，也支持 `/v1/videos/{id}` |
-| 成功 URL | `result.data[0].url` |
-| 下载 | 请求完整签名 URL；直连没有 `/v1/videos/{id}/content` |
-
-```bash
-export MUSE_KEY='替换成 Muse 用户 Key'
-
-curl --fail-with-body --connect-timeout 15 --max-time 60 \
-  https://muse2api.klong.lat/v1/videos/generations \
-  -H "Authorization: Bearer $MUSE_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "model": "muse-video",
-    "prompt": "海边日落，镜头缓慢向前移动，电影质感",
-    "duration": 6,
-    "aspect_ratio": "16:9",
-    "resolution": "720p"
-  }'
-```
-
-直连 Muse 的 JSON 视频接口也支持参考素材。参考图片可用 `images` 数组，或单图 `image`、`image_url`、`reference_image` 字段传 URL、Data URL 或 Base64 字符串；这些单图字段也可使用 `{ "url": "..." }` 对象。直连接口还接受 `videos`、`audios`、`files` 数组，用于提交视频、音频和文档参考素材。全部参考素材合计最多 10 个，单个不超过 40 MiB，合计不超过 100 MiB；参考视频还必须不超过 120 秒。图片参考仍只使用 JPEG、PNG、GIF、WebP、HEIC、HEIF 或 AVIF。直连 Muse 使用 `aspect_ratio` 字段（例如 `16:9`）；`ratio` 是 New API 插件的别名，直连请求不会把它转换为 `aspect_ratio`。`filePaths` / `file_paths` 是平台包装层的数组别名，不是直连 Muse 字段。Muse 直连接口使用 JSON 请求，不接收 multipart `input_reference` 文件上传。
-
-```bash
-curl --fail-with-body \
-  https://muse2api.klong.lat/v1/videos/generations \
-  -H "Authorization: Bearer $MUSE_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "model": "muse-video",
-    "prompt": "让主体从第一张图中的场景移动到第二张图中的场景",
-    "duration": 6,
-    "images": [
-      "https://example.com/start.png",
-      "data:image/png;base64,BASE64_ENCODED_IMAGE"
-    ],
-    "aspect_ratio": "16:9",
-    "resolution": "720p"
-  }'
-```
-
-直连状态包括 `queued`、`in_progress`、`delivering`、`completed`、`failed`、`cancelled`、`unknown`、`needs_review`。`completed`、`failed`、`cancelled` 为终态；`unknown` 与 `needs_review` 需要继续查询或人工核实。Muse 没有取消已提交上游生成的接口。
-
-只有 `error_code: delivery_failed` 的失败任务可以调用 `POST /v1/tasks/{id}/retry-delivery` 重试下载与存储，无需重新生成。该接口不能刷新已完成任务的过期 URL；目前没有已完成任务的 URL 刷新入口。
-
-Muse 直连的 `/v1/models` 只列出已启用的图片模型，因此未列出 `muse-video` 不代表视频不可用。这一限制不适用于 New API 的 `/v1/models`。
-
 ## 常见问题
 
 | 现象 | 检查方式 |
 | --- | --- |
-| 401 | 检查地址、Bearer 前缀和 Key 来源；New API 令牌与 Muse 用户 Key 不通用 |
+| 401 | 检查地址、Bearer 前缀和 New API 用户令牌 |
 | 模型不可用或无渠道 | 检查 New API 令牌分组、模型权限，以及服务方渠道配置 |
 | 参数错误 | 只发送参数表中支持的字段，检查别名和尺寸是否冲突 |
 | 长时间处理中 | 查询原任务并检查 `muse_status`；待核实时联系服务方 |

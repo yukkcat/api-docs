@@ -1,6 +1,6 @@
 # Klong API 文档
 
-基于 Next.js 与 Fumadocs 的 Klong API 接口文档。目前收录 GPT Image、Nano Banana、Muse 图片与视频、MiniMax H3 视频，以及 OpenAI 与 Claude 兼容接口。
+基于 Next.js 与 Fumadocs 的 Klong API 接口文档。目前收录 GPT Image、Nano Banana、Muse 视频、MiniMax H3 视频，以及 OpenAI 与 Claude 兼容接口。
 
 ## 本地启动
 
