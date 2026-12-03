@@ -1,0 +1,110 @@
+---
+title: Wan 3.0 Video API
+description: Generate multimodal videos with Wan 3.0 through the OpenAI-compatible video task API
+---
+
+`wan-3.0` uses the OpenAI-compatible asynchronous video task API: submit a task to obtain an `id`, poll its status, and download the resulting MP4 once completed. It supports 2-30 second durations, 480P/720P/1080P resolutions, full aspect ratios, and multimodal image/video/audio references.
+
+## Endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API Root | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| Model | `wan-3.0` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Token Group | `default` or `视频分组` |
+| Submit Task | `POST https://api.klong.lat/v1/videos` |
+| Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## Capabilities and pricing
+
+| Item | Details |
+| --- | --- |
+| Duration | `2-30` integer seconds (default `5`) |
+| Resolutions | `480p` (default), `720p`, `1080p` |
+| Aspect Ratios | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| Reference Limits | Up to `10` images (≤ 20 MB each), `5` videos (≤ 15 s total, ≤ 100 MB each), `5` audios (≤ 15 s total, ≤ 15 MB each) |
+| Prompt Limit | Up to `5000` characters |
+
+| Resolution Tier | Rate |
+| --- | --- |
+| `480P` | `$0.17 / s` |
+| `720P` | `$0.38 / s` |
+| `1080P` | `$0.62 / s` |
+
+Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+
+## 1. Submit a video task
+
+### Text-to-video
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "Alpine lake shrouded in morning mist, sunlight breaking through clouds onto rippling water, slow aerial push-in",
+    "seconds": 5,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### Multimodal references
+
+Pass publicly reachable HTTP(S) URLs via `references` or the typed arrays `reference_images` (`referenceImages` / `images`), `reference_videos` (`referenceVideos`), and `reference_audios` (`referenceAudios`):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "Preserve the subject and color palette from the reference image as gentle wind stirs the leaves and water ripples",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/scene.jpg"
+    ]
+  }'
+```
+
+### Request parameters
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | Set to `wan-3.0`. |
+| `prompt` | string | Yes | Video prompt up to `5000` characters. |
+| `seconds` / `duration` | integer | No | Integer seconds `2-30` (default `5`); must match if both are supplied. |
+| `resolution` | string | No | `480p` (default), `720p`, or `1080p`. |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. |
+| `size` | string | No | Optional shorthand such as `1280x720` or `1920x1080`. |
+| `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
+| `reference_images` / `images` | array | No | Public HTTP(S) image URLs (up to 10; single-image `input_reference` / `image` also accepted). |
+| `reference_videos` | array | No | Public HTTP(S) video URLs (up to 5). |
+| `reference_audios` | array | No | Public HTTP(S) audio URLs (up to 5). |
+
+## 2. Poll and download
+
+Poll every `5-10` seconds until `status` is `completed` or `failed`:
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+Download the completed MP4 through the authenticated `/content` endpoint:
+
+```bash
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o wan30.mp4
+```

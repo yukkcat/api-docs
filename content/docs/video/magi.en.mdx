@@ -1,0 +1,79 @@
+---
+title: MAGI-2 Video API
+description: Generate 1080P long-form videos with MAGI-2 at a flat per-request rate through the video task API
+---
+
+`magi2` uses the OpenAI-compatible asynchronous video task API, outputting **1080P** video at a **flat per-request price** across `4-30` integer seconds, with support for multimodal image, video, and audio references.
+
+## Endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API Root | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| Model | `magi2` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Token Group | `default` or `视频分组` |
+| Submit Task | `POST https://api.klong.lat/v1/videos` |
+| Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## Capabilities and pricing
+
+| Item | Details |
+| --- | --- |
+| Billing | **`$4.50 / request`** (flat per-request billing; refunded automatically on failure) |
+| Duration | `4-30` integer seconds (default `5`) |
+| Resolution | Fixed `1080p` |
+| Aspect Ratios | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| Reference Limits | Up to `10` images, `5` videos, and `5` audios |
+
+Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+
+## 1. Submit a video task
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "View from a futuristic space station window as blue Earth slowly rotates and golden sunrise sweeps across the atmosphere, ultra-HD cinematic shot",
+    "seconds": 10,
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### Request parameters
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | Set to `magi2`. |
+| `prompt` | string | Yes | Video prompt up to `5000` characters. |
+| `seconds` / `duration` | integer | No | Integer seconds `4-30` (default `5`). |
+| `resolution` | string | No | Fixed `1080p` (optional). |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. |
+| `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
+| `reference_images` / `images` | array | No | Public HTTP(S) image URLs (up to 10). |
+| `reference_videos` | array | No | Public HTTP(S) video URLs (up to 5). |
+| `reference_audios` | array | No | Public HTTP(S) audio URLs (up to 5). |
+
+## 2. Poll and download
+
+Poll every `5-10` seconds until `status` is `completed` or `failed`:
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+Download the completed MP4:
+
+```bash
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o magi2.mp4
+```

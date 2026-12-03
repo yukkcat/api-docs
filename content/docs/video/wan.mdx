@@ -1,0 +1,110 @@
+---
+title: Wan 3.0 视频接口
+description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0 多模态视频生成模型
+---
+
+`wan-3.0` 采用 OpenAI 兼容的异步视频任务接口：先提交生成请求获取任务 `id`，再轮询任务状态，完成后下载视频文件。支持 2-30 秒时长、480P/720P/1080P 三档分辨率、全常用画幅比例，以及图/视频/音频多参考素材输入。
+
+## 接口与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| 模型名称 | `wan-3.0` |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` |
+| 令牌分组 | `default` 或 `视频分组` |
+| 提交任务 | `POST https://api.klong.lat/v1/videos` |
+| 查询任务 | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| 下载视频 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## 规格与计费
+
+| 项目 | 说明 |
+| --- | --- |
+| 支持时长 | `2-30` 秒（整数秒，默认 `5` 秒） |
+| 支持分辨率 | `480p`（默认）、`720p`、`1080p` |
+| 支持画幅比例 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
+| 参考素材上限 | 最多 `10` 张图片（单张 ≤ 20 MB）、`5` 段视频（合计 ≤ 15 秒，单段 ≤ 100 MB）、`5` 段音频（合计 ≤ 15 秒，单段 ≤ 15 MB） |
+| 提示词上限 | 最长 `5000` 字符 |
+
+| 分辨率档位 | 单价 |
+| --- | --- |
+| `480P` | `$0.17 / 秒` |
+| `720P` | `$0.38 / 秒` |
+| `1080P` | `$0.62 / 秒` |
+
+生成失败自动退回预扣额度；实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
+
+## 1. 提交视频任务
+
+### 文生视频示例
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "清晨薄雾笼罩的高山湖泊，阳光穿透云层洒在水面，航拍缓慢推进",
+    "seconds": 5,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### 多参考素材示例
+
+所有参考素材须使用公网可直接下载的 HTTP(S) URL，可通过统一的 `references` 数组，或分别传入 `reference_images`（兼容 `referenceImages` / `images`）、`reference_videos`（兼容 `referenceVideos`）、`reference_audios`（兼容 `referenceAudios`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "参考输入图片的主体与色调，微风吹动树叶，水面泛起涟漪",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/scene.jpg"
+    ]
+  }'
+```
+
+### 参数说明
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | 是 | 固定填 `wan-3.0`。 |
+| `prompt` | string | 是 | 视频内容描述，最长 `5000` 字符。 |
+| `seconds` / `duration` | integer | 否 | `2-30` 整数秒，默认 `5`；同时传入时必须一致。 |
+| `resolution` | string | 否 | `480p`（默认）、`720p` 或 `1080p`。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`。 |
+| `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`），不得与 `resolution` / `aspect_ratio` 冲突。 |
+| `references` | array | 否 | 多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
+| `reference_images` / `images` | array | 否 | 公网 HTTP(S) 参考图 URL 数组（最多 10 张；单图也支持 `input_reference` / `image`）。 |
+| `reference_videos` | array | 否 | 公网 HTTP(S) 参考视频 URL 数组（最多 5 段）。 |
+| `reference_audios` | array | 否 | 公网 HTTP(S) 参考音频 URL 数组（最多 5 段）。 |
+
+## 2. 查询与下载视频
+
+轮询任务状态（建议间隔 `5-10` 秒）：
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+当 `status` 变为 `completed` 时，携带同一 API Key 请求 `/content` 接口下载 MP4：
+
+```bash
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o wan30.mp4
+```

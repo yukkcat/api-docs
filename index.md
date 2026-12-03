@@ -10,8 +10,11 @@
 
 ## 视频接口
 
-- [Muse 视频接口](/docs/video/muse)
+- [Seedance 视频接口](/docs/video/seedance)
+- [Wan 3.0 视频接口](/docs/video/wan)
+- [MAGI-2 视频接口](/docs/video/magi)
 - [MiniMax H3 视频接口](/docs/video/h3)
+- [Muse 视频接口](/docs/video/muse)
 
 ## 对话接口
 

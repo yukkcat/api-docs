@@ -38,10 +38,10 @@ const tabs: DocsSection[] = [
   },
   {
     title: { 'zh-CN': '视频接口', en: 'Video API' },
-    description: { 'zh-CN': 'MiniMax H3 与 Muse 视频生成', en: 'MiniMax H3 and Muse video generation' },
-    href: '/docs/video/h3',
+    description: { 'zh-CN': 'Seedance、Wan 3.0、MAGI-2、MiniMax H3 与 Muse', en: 'Seedance, Wan 3.0, MAGI-2, MiniMax H3, and Muse' },
+    href: '/docs/video/seedance',
     prefix: '/docs/video',
-    paths: ['/docs/video/h3', '/docs/video/muse'],
+    paths: ['/docs/video/seedance', '/docs/video/wan', '/docs/video/magi', '/docs/video/h3', '/docs/video/muse'],
     icon: Video,
   },
   {

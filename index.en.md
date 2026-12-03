@@ -10,8 +10,11 @@
 
 ## Video API
 
-- [Muse video API](/en/docs/video/muse)
+- [Seedance video API](/en/docs/video/seedance)
+- [Wan 3.0 video API](/en/docs/video/wan)
+- [MAGI-2 video API](/en/docs/video/magi)
 - [MiniMax H3 video API](/en/docs/video/h3)
+- [Muse video API](/en/docs/video/muse)
 
 ## Chat API
 

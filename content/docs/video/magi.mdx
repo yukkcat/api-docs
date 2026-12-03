@@ -1,0 +1,79 @@
+---
+title: MAGI-2 视频接口
+description: 使用 OpenAI 兼容的视频任务接口调用 MAGI-2 1080P 按次视频生成模型
+---
+
+`magi2` 采用 OpenAI 兼容的异步视频任务接口，固定输出 **1080P** 高清画质，采用**按次一口价计费**（支持 4-30 秒任意整数时长同价生成），并支持图片、视频与音频多模态参考输入。
+
+## 接口与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| 模型名称 | `magi2` |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` |
+| 令牌分组 | `default` 或 `视频分组` |
+| 提交任务 | `POST https://api.klong.lat/v1/videos` |
+| 查询任务 | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| 下载视频 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## 规格与计费
+
+| 项目 | 说明 |
+| --- | --- |
+| 计费方式 | **`$4.50 / 次`**（按次固定计费，失败自动退费） |
+| 支持时长 | `4-30` 秒（整数秒，默认 `5` 秒） |
+| 输出分辨率 | 固定 `1080p` |
+| 支持画幅比例 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
+| 参考素材上限 | 最多 `10` 张参考图、`5` 段参考视频、`5` 段参考音频 |
+
+实时价格以 [模型广场](https://api.klong.lat/pricing) 当前展示为准。
+
+## 1. 提交视频任务
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "未来科技感太空站舷窗外，蓝色地球缓慢自转，日出金光掠过大气层，电影级超清镜头",
+    "seconds": 10,
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### 参数说明
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | 是 | 固定填 `magi2`。 |
+| `prompt` | string | 是 | 视频提示词，最长 `5000` 字符。 |
+| `seconds` / `duration` | integer | 否 | `4-30` 整数秒，默认 `5` 秒。 |
+| `resolution` | string | 否 | 固定为 `1080p`（可省略）。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`。 |
+| `references` | array | 否 | 多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
+| `reference_images` / `images` | array | 否 | 公网 HTTP(S) 参考图 URL 数组（最多 10 张）。 |
+| `reference_videos` | array | 否 | 公网 HTTP(S) 参考视频 URL 数组（最多 5 段）。 |
+| `reference_audios` | array | 否 | 公网 HTTP(S) 参考音频 URL 数组（最多 5 段）。 |
+
+## 2. 查询与下载视频
+
+轮询任务状态（建议间隔 `5-10` 秒）：
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+完成后下载 MP4 文件：
+
+```bash
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o magi2.mp4
+```

@@ -17,7 +17,7 @@ Muse 视频采用异步接口：提交后保存任务 ID，轮询状态，完成
 | 查询任务 | `GET /v1/videos/{id}` |
 | 下载视频 | `GET /v1/videos/{id}/content` |
 
-在 New API 创建可访问 `muse` 分组及 `muse-video` 模型的用户令牌。可以用同一令牌请求 `GET /v1/models` 确认模型是否可见；实际可用性以该令牌的分组与权限为准。
+在 New API 创建可访问 `视频分组`（或对应授权分组）及 `muse-video` 模型的用户令牌。可以用同一令牌请求 `GET /v1/models` 确认模型是否可见；实际可用性以该令牌的分组与权限为准。
 
 ## 1. 提交视频任务
 
@@ -57,7 +57,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 
 ### 添加参考图片
 
-JSON 请求可使用 `images`、`filePaths` 或 `file_paths` 数组，或使用 `input_reference`、`image`、`image_url`、`reference_image` 单图字段。每个引用可以是可公开访问的 HTTP(S) 图片 URL、完整 Data URL 或原始 Base64 字符串；也可以用 `{ "url": "..." }`、`{ "image_url": "..." }`、`{ "b64_json": "..." }` 或 `{ "data": "..." }` 对象表示。一次请求选择一种 JSON 引用形式，不要同时传多图数组和单图字段。
+JSON 请求可使用 `images`、`reference_images`、`referenceImages`、`references`、`filePaths` 或 `file_paths` 数组，或使用 `input_reference`、`image`、`image_url`、`reference_image` 单图字段。每个引用可以是可公开访问的 HTTP(S) 图片 URL、完整 Data URL 或原始 Base64 字符串；也可以用 `{ "url": "..." }`、`{ "source": "..." }`、`{ "image_url": "..." }`、`{ "b64_json": "..." }` 或 `{ "data": "..." }` 对象表示。一次请求选择一种 JSON 引用形式，不要同时传多图数组和单图字段。
 
 ```bash
 curl --fail-with-body \

@@ -1,0 +1,204 @@
+---
+title: Seedance Video API
+description: Generate, edit, and extend Seedance 2.0 / 2.5 videos through the OpenAI-compatible video task API
+---
+
+The Seedance video API follows an OpenAI-compatible asynchronous task workflow: submit a generation job to obtain a task `id`, poll its status, and download the resulting MP4 (with native audio) once completed. It supports text-to-video, multimodal image/video/audio references, and single-video `edit` and `extend` modes.
+
+## Endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API Root | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Token Access | A New API key with access to the `jimeng` group |
+| Submit Task | `POST https://api.klong.lat/v1/videos` |
+| Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+Use `Content-Type: application/json` when submitting tasks. Reference images, videos, and audio files must be passed as publicly reachable HTTP(S) URLs; direct local `multipart` file uploads are not supported.
+
+## Available models and limits
+
+| Model | Duration | Resolutions | Supported Ratios (`aspect_ratio` / `ratio`) | Multimodal Reference Limit |
+| --- | --- | --- | --- | --- |
+| `seedance2.0-mini` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
+| `seedance2.0-fast` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
+| `seedance2.0` | `4-15` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
+| `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
+| `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
+
+> `1080p` and `4k` are supported on `seedance2.0` and `seedance2.5` for text, image, and audio-referenced generation; `1080p` and `4k` do not support video references (`reference_videos`) or video `edit` / `extend` modes.
+
+### Pricing
+
+| Model | 480P Rate | 720P Rate | 1080P Rate | 4K Rate |
+| --- | --- | --- | --- | --- |
+| `seedance2.0-mini` | `$0.08 / s` | `$0.15 / s` | - | - |
+| `seedance2.0-fast` | `$0.15 / s` | `$0.20 / s` | - | - |
+| `seedance2.0` | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` |
+| `seedance2.5-flash` | `$0.20 / s` | `$0.30 / s` | - | - |
+| `seedance2.5` | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` |
+
+Tasks are billed by requested duration and resolution tier, and reserved quota is automatically refunded if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates and group multipliers.
+
+## 1. Submit a video task
+
+### Basic text-to-video
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 60 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.0",
+    "prompt": "Rainy neon street at night, pedestrian in a trench coat walking across wet pavement, crisp reflections, cinematic push-in",
+    "seconds": 5,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### Accepted request parameters
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | One of the model IDs listed above, such as `seedance2.0` or `seedance2.5`. |
+| `prompt` | string | Yes | Non-empty text prompt up to `10000` characters. Reference uploaded URLs in the prompt via `@图1`, `@视频1`, `@音频1` as needed. |
+| `seconds` / `duration` | integer | Conditional | Positive integer seconds (`4-15` for 2.0 series, `4-30` for 2.5 series). Defaults to `4` in `generate` mode; required in `edit` and `extend` modes. If both are provided, they must match. |
+| `resolution` | string | No | `480p` (default), `720p`, plus `1080p` and `4k` on `seedance2.0` and `seedance2.5`. |
+| `aspect_ratio` / `ratio` | string | No | Defaults to `16:9`. Must match supported ratios for the chosen model; if both fields are set, they must agree. |
+| `size` | string | No | Optional shorthand: `854x480`, `480x854`, `1280x720`, `720x1280`, `1920x1080`, `1080x1920`, `3840x2160`, `2160x3840`, or `480p`/`720p`/`1080p`/`4k`. Must not conflict with `resolution` or `aspect_ratio`. |
+| `n` | integer | No | Must be `1` if supplied. |
+| `task_mode` | string | No | `generate` (default), `edit`, or `extend`. |
+| `references` | array | No | Unified multimodal reference list supporting `image`, `video`, and `audio` items in a single request. |
+| `reference_images` / `images` | array | No | Image-only reference array (single-image fields `input_reference`, `image`, `image_url`, and `reference_image` are also accepted). |
+| `reference_videos` / `referenceVideos` | array | No | Video-only reference array. |
+| `reference_audios` / `referenceAudios` | array | No | Audio-only reference array. |
+
+Unknown fields are rejected. Supply **only one** reference field per request—when combining multiple media types (e.g. an image plus an audio clip), pass all items inside `references`.
+
+## 2. Advanced modes
+
+### Multimodal references (image + video + audio)
+
+All reference URLs must be publicly reachable HTTP(S) addresses without URL credentials, `#` fragments, private/local hosts, or Base64 data (recommended max 100 MB per asset):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "Have the character from @图1 follow the camera movement of @视频1, paced to the beat of @音频1",
+    "seconds": 8,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "references": [
+      {
+        "type": "image",
+        "role": "reference",
+        "source": "https://example.com/character.png"
+      },
+      {
+        "type": "video",
+        "role": "reference",
+        "source": "https://example.com/camera-motion.mp4"
+      },
+      {
+        "type": "audio",
+        "role": "reference",
+        "source": "https://example.com/beat.mp3"
+      }
+    ]
+  }'
+```
+
+For single-type references (such as transitioning between two images via `@图1` and `@图2`), you can also pass a plain URL array like `"reference_images": ["https://example.com/1.png", "https://example.com/2.png"]`.
+
+### Video edit and extend (`edit` / `extend`)
+
+When `task_mode` is `"edit"` or `"extend"` (recommended with `seedance2.5` or `seedance2.5-flash` at `720p`):
+
+- `seconds` (or `duration`) is required and must be an integer within the model's supported range (`4-15` or `4-30`); specify added duration for `extend` and source duration for `edit`;
+- Provide **exactly one** video reference and no image or audio inputs;
+- Resolution supports `480p` or `720p` (`seedance2.5` + `720p` is recommended as lightweight `480p` tiers may not expose edit workers upstream).
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "task_mode": "extend",
+    "prompt": "Follow the visual style and camera motion of @视频1 and seamlessly continue for 4 seconds from the ending",
+    "seconds": 4,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "references": [
+      {
+        "type": "video",
+        "source": "https://example.com/source.mp4"
+      }
+    ]
+  }'
+```
+
+## 3. Poll task status
+
+Save the `id` from the submit response and poll every `5-10` seconds:
+
+```bash
+curl --fail-with-body --connect-timeout 15 --max-time 30 \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+Example completed response:
+
+```json
+{
+  "id": "task_xxx",
+  "object": "video",
+  "model": "seedance2.0",
+  "status": "completed",
+  "progress": 100,
+  "created_at": 1796243895,
+  "completed_at": 1796244243,
+  "url": "https://...",
+  "video_url": "https://..."
+}
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Task is queued; continue polling the same `id`. |
+| `in_progress` | Generation is running; inspect `progress` and continue polling. |
+| `completed` | Generation succeeded; download via `/content` or `video_url`. |
+| `failed` | Stop polling and inspect `error`; reserved quota is refunded automatically. |
+
+Do not resubmit the POST request while a task is `queued` or `in_progress`.
+
+## 4. Download the video
+
+Download via the authenticated `/content` endpoint (include `-L` to follow redirects):
+
+```bash
+curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o result.mp4
+```
+
+You can also fetch `video_url` directly without forwarding your `Authorization` header to external storage hosts. Output URLs expire after roughly 24 hours, so persist completed videos to your own storage promptly.
+
+## Troubleshooting
+
+- `400 Unsupported field`: Remove any request fields not listed in the parameter table above.
+- `400 Provide references in only one field`: Consolidate mixed media references into the single `references` array.
+- `400 ... public HTTP(S) URL`: Upload local or Base64 assets to public HTTPS object storage before submitting.
+- `401` / `403`: Verify your `Authorization: Bearer <API_KEY>` header and confirm the key has access to the `jimeng` group.

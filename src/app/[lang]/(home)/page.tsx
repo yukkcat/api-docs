@@ -19,7 +19,7 @@ const copy = {
     shop: '购买额度',
     sections: [
       ['图像接口', 'GPT Image、香蕉分组与画图分组的接口说明'],
-      ['视频接口', 'MiniMax H3 文生视频、参考图与原生音画接口'],
+      ['视频接口', 'Seedance、Wan 3.0、MAGI-2、MiniMax H3 与 Muse 视频接口'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
     ],
   },
@@ -30,7 +30,7 @@ const copy = {
     shop: 'Buy Credits',
     sections: [
       ['Image API', 'API guides for the GPT Image, Banana, and Drawing groups'],
-      ['Video API', 'MiniMax H3 text-to-video, reference media, and native audio'],
+      ['Video API', 'Seedance, Wan 3.0, MAGI-2, MiniMax H3, and Muse video APIs'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
     ],
   },
@@ -44,7 +44,7 @@ const copy = {
 
 const sections = [
   { href: '/docs/image/gpt-image-2', icon: ImageIcon },
-  { href: '/docs/video/h3', icon: Video },
+  { href: '/docs/video/seedance', icon: Video },
   { href: '/docs/chat/chat-completions', icon: MessageSquareText },
 ] as const;
 
