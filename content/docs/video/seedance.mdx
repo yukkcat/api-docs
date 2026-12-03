@@ -12,7 +12,7 @@ Seedance 视频接口采用 OpenAI 兼容的异步任务流程：先提交生成
 | API 根地址 | `https://api.klong.lat` |
 | SDK Base URL | `https://api.klong.lat/v1` |
 | 认证请求头 | `Authorization: Bearer <API_KEY>` |
-| 令牌要求 | 具备 `jimeng` 分组访问权限的 API Key |
+| 令牌要求 | 具备 `视频分组` 访问权限的 API Key |
 | 提交任务 | `POST https://api.klong.lat/v1/videos` |
 | 查询任务 | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 下载内容 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
@@ -201,4 +201,4 @@ curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
 - `400 Unsupported field`：请求体包含不支持的参数字段，请对照参数表移除多余字段。
 - `400 Provide references in only one field`：同一次请求混用了多个参考字段（如同时传了 `reference_images` 和 `reference_videos`），请改用单一 `references` 数组。
 - `400 ... public HTTP(S) URL`：参考素材使用了 Base64、内网地址或本地上传，请先上传至可公网访问的对象存储或图床。
-- `401` / `403`：检查 `Authorization: Bearer <API_KEY>` 以及令牌是否拥有 `jimeng` 分组权限。
+- `401` / `403`：检查 `Authorization: Bearer <API_KEY>` 以及令牌是否拥有 `视频分组` 权限。

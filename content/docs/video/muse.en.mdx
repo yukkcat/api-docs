@@ -11,7 +11,7 @@ Muse video generation is asynchronous: submit once, retain the returned task ID,
 | --- | --- |
 | SDK Base URL | `https://api.klong.lat/v1` |
 | Authentication | `Authorization: Bearer <NEW_API_KEY>` |
-| Token | A New API user token with access to `视频分组` (or an authorized Muse group) |
+| Token | A New API user token with access to `视频分组` |
 | Model | `muse-video` |
 | Submit | `POST /v1/videos` |
 | Query | `GET /v1/videos/{id}` |
@@ -136,7 +136,7 @@ Multipart `input_reference` accepts image files only. The same limits apply: at 
 
 ## Troubleshooting and verification
 
-- **Authentication or model access:** Include the Bearer prefix and confirm that the New API token can access the `muse` group and `muse-video`.
+- **Authentication or model access:** Include the Bearer prefix and confirm that the New API token can access `视频分组` and `muse-video`.
 - **Task completed but download fails:** Check signature expiry and public media reachability before generating again. Fixing a download path does not require another generation request.
 - **Task completed but media cannot be delivered:** Check the New API media delivery logs and the configured public media host, then retry delivery or contact the service administrator.
 

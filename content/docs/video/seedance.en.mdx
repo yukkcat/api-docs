@@ -12,7 +12,7 @@ The Seedance video API follows an OpenAI-compatible asynchronous task workflow: 
 | API Root | `https://api.klong.lat` |
 | SDK Base URL | `https://api.klong.lat/v1` |
 | Authentication | `Authorization: Bearer <API_KEY>` |
-| Token Access | A New API key with access to the `jimeng` group |
+| Token Access | A New API key with access to `视频分组` |
 | Submit Task | `POST https://api.klong.lat/v1/videos` |
 | Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
@@ -201,4 +201,4 @@ You can also fetch `video_url` directly without forwarding your `Authorization` 
 - `400 Unsupported field`: Remove any request fields not listed in the parameter table above.
 - `400 Provide references in only one field`: Consolidate mixed media references into the single `references` array.
 - `400 ... public HTTP(S) URL`: Upload local or Base64 assets to public HTTPS object storage before submitting.
-- `401` / `403`: Verify your `Authorization: Bearer <API_KEY>` header and confirm the key has access to the `jimeng` group.
+- `401` / `403`: Verify your `Authorization: Bearer <API_KEY>` header and confirm the key has access to `视频分组`.
