@@ -1,0 +1,160 @@
+---
+title: 即梦 Seedream 系列（画图分组）
+description: 画图分组中即梦 Seedream 5.5 / 5.0 Pro 的 OpenAI Images 文生图、参考图编辑与计费说明
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+本页介绍 `画图分组` 中即梦 Seedream 5.5 / 5.0 Pro 系列模型的调用方式。接口完全兼容 OpenAI Images 标准格式（`POST /v1/images/generations` 与 `POST /v1/images/edits`），支持 1K / 2K / 4K 多档分辨率生成与中英文文字精准渲染，且同一模型不同分辨率采用按张一口价计费。
+
+## 接口与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` |
+| 令牌要求 | 具备 `画图分组` 访问权限的 API Key |
+| 文生图 | `POST https://api.klong.lat/v1/images/generations` |
+| 参考图编辑（图生图） | `POST https://api.klong.lat/v1/images/edits` |
+
+## 可用模型与计费
+
+以下模型均归属 `画图分组`，按实际生成图片张数计费（1K / 2K / 4K 分辨率同价）：
+
+| 模型名称 | 说明 | 计费方式 | 单价 |
+| --- | --- | --- | --- |
+| `seedream-5.5` | 即梦 5.5 主力标准版，兼顾画面质感、光影细节与中英文排版文字渲染 | 按张 | `$0.08 / 张` |
+| `seedream-5.5-b` | 即梦 5.5 扩展版，创作题材与风格自由度更高 | 按张 | `$0.085 / 张` |
+| `seedream-5.0-pro` | 即梦 5.0 Pro 专业版，适合稳健商业视觉与插画设计 | 按张 | `$0.09 / 张` |
+
+## 文生图
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedream-5.5",
+    "prompt": "一只戴着复古飞行员护目镜的可爱粉色小恐龙坐在云端导演椅上，温暖日落金光，3D 动画电影质感",
+    "size": "3840x2160",
+    "n": 1,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+安装 `openai` SDK 后即可直接调用：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+result = client.images.generate(
+    model="seedream-5.5",
+    prompt="一只戴着复古飞行员护目镜的可爱粉色小恐龙坐在云端导演椅上，温暖日落金光，3D 动画电影质感",
+    size="3840x2160",
+    n=1,
+    response_format="url",
+)
+
+print(result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## 参考图编辑（图生图）
+
+`POST /v1/images/edits` 同时支持 **`multipart/form-data` 本地文件直传**与 **`application/json`（公网 URL、Data URL 或原始 Base64）**，无需自行搭建公网图床。
+
+<Tabs items={['multipart 本地直传', 'JSON（URL / Base64）']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedream-5.5" \
+  -F "image=@source.png" \
+  -F "prompt=保留画面主体外观与构图，将背景改为璀璨星空银河与霓虹灯牌，电影感夜景" \
+  -F "size=2560x1440" \
+  -F "response_format=url"
+```
+
+上传多张参考图时可重复传入 `-F "image=@ref1.png" -F "image=@ref2.png"`，请让客户端自动生成包含 `boundary` 的 `Content-Type`。
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedream-5.5",
+    "prompt": "保留画面主体外观与构图，将背景改为璀璨星空银河与霓虹灯牌，电影感夜景",
+    "image": "https://example.com/source.png",
+    "size": "4K",
+    "aspect_ratio": "16:9",
+    "response_format": "url"
+  }'
+```
+
+JSON 请求中的参考图字段兼容 `image`、`images`、`image_url`、`reference_images`（支持单张字符串、URL 数组、`[{"image_url": "..."}]` 对象数组，以及 `data:image/png;base64,...` Data URL）。
+
+</Tab>
+</Tabs>
+
+## 参数与尺寸说明
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `model` | string | 必填：`seedream-5.5`、`seedream-5.5-b` 或 `seedream-5.0-pro` |
+| `prompt` | string | 必填：生成或改图提示词（支持中英文文字排版描述） |
+| `size` | string | 可选：推荐传明确像素尺寸（如 `"3840x2160"`），也兼容比例（`"16:9"`）或档位（`"1K"` / `"2K"` / `"4K"`） |
+| `aspect_ratio` | string | 可选：宽高比，如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`、`"3:2"`、`"2:3"`、`"21:9"` |
+| `image_size` | string | 可选：分辨率档位 `"1K"`、`"2K"`、`"4K"`（兼容别名 `resolution`） |
+| `n` | integer | 可选：生成图片张数，默认 `1`（按实际返回张数计费） |
+| `quality` | string | 可选：`"high"` 或 `"auto"` |
+| `response_format` | string | 可选：`"url"`（默认，返回图片临时直链）或 `"b64_json"`（返回无前缀 Base64） |
+
+### 常用比例与像素尺寸对照表
+
+你可以直接在 `size` 中传入下表像素值，也可以使用 `aspect_ratio` 搭配 `image_size`（如 `"aspect_ratio": "16:9", "image_size": "4K"`）：
+
+| 宽高比 | 1K 推荐像素 | 2K 推荐像素 | 4K 推荐像素 |
+| --- | ---: | ---: | ---: |
+| `1:1` | `1024x1024` | `1440x1440` | `2160x2160` |
+| `16:9` | `1280x720` | `2560x1440` | `3840x2160` |
+| `9:16` | `720x1280` | `1152x2048` | `2160x3840` |
+| `4:3` | `1024x768` | `1920x1440` | `2880x2160` |
+| `3:4` | `768x1024` | `1440x1920` | `2160x2880` |
+| `3:2` | `1152x768` | `2160x1440` | `3240x2160` |
+| `2:3` | `768x1152` | `1440x2160` | `2160x3240` |
+| `21:9` | `1344x576` | `2560x1097` | `3840x1646` |
+
+> 实际输出分辨率由模型按比例与清晰度档位自适应合成（例如 16:9 超清出图常见为 `2688x1512` 或 `2816x1584` PNG 原图），建议获取 `data[].url` 后及时下载转存至自有存储。
+
+## 响应示例
+
+```json
+{
+  "created": 1796418096,
+  "data": [
+    {
+      "url": "https://media.klong.lat/i/3afd5225744d303745d87e716f42bada35153beba1743f171ecd3787cd9a05c8"
+    }
+  ]
+}
+```
+
+当指定 `"response_format": "b64_json"` 时，图片字节以无 Data URL 前缀的 Base64 字符串返回在 `data[0].b64_json` 字段中。

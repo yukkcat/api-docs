@@ -1,0 +1,160 @@
+---
+title: Seedream Series (Drawing group)
+description: OpenAI Images text-to-image, reference image editing, and pricing for Seedream 5.5 and 5.0 Pro in the Drawing group
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+This guide covers ByteDance Seedream 5.5 and 5.0 Pro models in the `画图分组` (Drawing group). All models use standard OpenAI Images endpoints (`POST /v1/images/generations` and `POST /v1/images/edits`), support 1K / 2K / 4K generation with crisp bilingual typography rendering, and charge a flat per-image rate across all resolutions.
+
+## Endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API root | `https://api.klong.lat` |
+| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Required token group | API key assigned to `画图分组` |
+| Text-to-image | `POST https://api.klong.lat/v1/images/generations` |
+| Reference image editing | `POST https://api.klong.lat/v1/images/edits` |
+
+## Models and pricing
+
+All models below belong to `画图分组` and are billed per generated image (1K, 2K, and 4K share the same flat rate):
+
+| Model ID | Description | Billing | Price |
+| --- | --- | --- | --- |
+| `seedream-5.5` | Flagship Seedream 5.5 model with strong lighting, detail, and Chinese/English text rendering | Per image | `$0.08 / image` |
+| `seedream-5.5-b` | Extended Seedream 5.5 variant with broader creative and stylistic latitude | Per image | `$0.085 / image` |
+| `seedream-5.0-pro` | Seedream 5.0 Pro model suited for commercial visuals and editorial illustration | Per image | `$0.09 / image` |
+
+## Generate an image
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedream-5.5",
+    "prompt": "A cute pink dinosaur wearing vintage aviator goggles sitting on a director chair in sunset clouds, 3D animated film lighting",
+    "size": "3840x2160",
+    "n": 1,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Install the `openai` package and run:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+result = client.images.generate(
+    model="seedream-5.5",
+    prompt="A cute pink dinosaur wearing vintage aviator goggles sitting on a director chair in sunset clouds, 3D animated film lighting",
+    size="3840x2160",
+    n=1,
+    response_format="url",
+)
+
+print(result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## Edit an image with references
+
+`POST /v1/images/edits` supports both **`multipart/form-data` direct local file uploads** and **`application/json` (public HTTP(S) URLs, Data URLs, or raw Base64)** — no external image hosting is required.
+
+<Tabs items={['multipart upload', 'JSON (URL / Base64)']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedream-5.5" \
+  -F "image=@source.png" \
+  -F "prompt=Preserve the pink dinosaur subject and composition, change the background to a starry Milky Way night sky with neon signs" \
+  -F "size=2560x1440" \
+  -F "response_format=url"
+```
+
+Pass multiple `-F "image=@..."` parts when supplying multiple reference files, and let your HTTP client set the `multipart/form-data` boundary automatically.
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedream-5.5",
+    "prompt": "Preserve the pink dinosaur subject and composition, change the background to a starry Milky Way night sky with neon signs",
+    "image": "https://example.com/source.png",
+    "size": "4K",
+    "aspect_ratio": "16:9",
+    "response_format": "url"
+  }'
+```
+
+JSON reference fields accept `image`, `images`, `image_url`, or `reference_images` as a single string, an array of strings, an array of `{"image_url": "..."}` objects, or `data:image/png;base64,...` Data URLs.
+
+</Tab>
+</Tabs>
+
+## Parameters and dimensions
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `model` | string | Required: `seedream-5.5`, `seedream-5.5-b`, or `seedream-5.0-pro` |
+| `prompt` | string | Required: generation or editing prompt |
+| `size` | string | Optional: explicit `WxH` pixels (such as `"3840x2160"`), aspect ratio (`"16:9"`), or resolution tier (`"1K"`, `"2K"`, `"4K"`) |
+| `aspect_ratio` | string | Optional: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, or `"21:9"` |
+| `image_size` | string | Optional: `"1K"`, `"2K"`, or `"4K"` (alias: `resolution`) |
+| `n` | integer | Optional: number of images to generate, default `1` (billed per generated image) |
+| `quality` | string | Optional: `"high"` or `"auto"` |
+| `response_format` | string | Optional: `"url"` (default) or `"b64_json"` |
+
+### Recommended aspect ratios and pixel sizes
+
+Pass an explicit `WxH` value in `size`, or combine `aspect_ratio` with `image_size` (for example `"aspect_ratio": "16:9", "image_size": "4K"`):
+
+| Aspect ratio | 1K pixels | 2K pixels | 4K pixels |
+| --- | ---: | ---: | ---: |
+| `1:1` | `1024x1024` | `1440x1440` | `2160x2160` |
+| `16:9` | `1280x720` | `2560x1440` | `3840x2160` |
+| `9:16` | `720x1280` | `1152x2048` | `2160x3840` |
+| `4:3` | `1024x768` | `1920x1440` | `2880x2160` |
+| `3:4` | `768x1024` | `1440x1920` | `2160x2880` |
+| `3:2` | `1152x768` | `2160x1440` | `3240x2160` |
+| `2:3` | `768x1152` | `1440x2160` | `2160x3240` |
+| `21:9` | `1344x576` | `2560x1097` | `3840x1646` |
+
+> Final pixel dimensions are synthesized adaptively by the model according to aspect ratio and quality tier (for example, `2688x1512` or `2816x1584` lossless PNG on widescreen ultra-HD outputs). Download and store images from `data[].url` promptly if you need long-term retention.
+
+## Example response
+
+```json
+{
+  "created": 1796418096,
+  "data": [
+    {
+      "url": "https://media.klong.lat/i/3afd5225744d303745d87e716f42bada35153beba1743f171ecd3787cd9a05c8"
+    }
+  ]
+}
+```
+
+When `"response_format": "b64_json"` is specified, raw Base64 bytes (without a Data URL prefix) are returned in `data[0].b64_json`.
