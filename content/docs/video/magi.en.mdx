@@ -55,9 +55,9 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 | `resolution` | string | No | Fixed `1080p` (optional). |
 | `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. |
 | `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
-| `reference_images` / `images` | array | No | Public HTTP(S) image URLs (up to 10). |
-| `reference_videos` | array | No | Public HTTP(S) video URLs (up to 5). |
-| `reference_audios` | array | No | Public HTTP(S) audio URLs (up to 5). |
+| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` file upload (up to 10; `input_reference` also supported). |
+| `reference_videos` | array | No | Reference videos via URL, Base64, or `multipart` file upload (up to 5). |
+| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` file upload (up to 5). |
 
 ## 2. Poll and download
 

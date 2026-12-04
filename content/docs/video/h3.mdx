@@ -58,7 +58,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 
 ### 参考图片与参考音频
 
-参考图片和参考音频均传入公网可直接访问的 HTTP(S) URL，可在提示词中使用 `<Picture 1>`、`<Picture 2>`、`<Audio 1>` 按顺序引用对应素材：
+参考图片与参考音频同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 及 **`multipart/form-data` 本地文件直传**（如 `-F input_reference=@character.png`、`-F reference_audios=@voice.mp3`），可在提示词中用 `<Picture 1>`、`<Audio 1>` 按顺序引用：
 
 ```bash
 curl --fail-with-body \
@@ -93,8 +93,8 @@ curl --fail-with-body \
 | `size` | string | 否 | 可选尺寸简写（如 `854x480`、`1366x768`、`1920x1088`、`2560x1440`），不得与 `resolution` / `ratio` 冲突。 |
 | `style` | integer | 否 | 风格编号：`1`（默认）或 `2` 为文戏，`3` 或 `4` 为武戏（也兼容 `extra.style`）。 |
 | `seed` | integer | 否 | 随机种子 `0-2147483647`（也兼容 `extra.seed`）。 |
-| `reference_images` / `images` | array | 否 | 公网 HTTP(S) 参考图 URL 数组，最多 `9` 张（单图也支持 `input_reference` / `image`）。 |
-| `reference_audios` | array | 否 | 公网 HTTP(S) 参考音频 URL 数组，最多 `3` 段。 |
+| `reference_images` / `images` | array | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传），最多 `9` 张（单图也支持 `input_reference` / `image`）。 |
+| `reference_audios` | array | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传），最多 `3` 段。 |
 | `references` | array | 否 | 统一参考数组：`[{ "type": "image" \| "audio", "source": "https://..." }]`。 |
 
 ## 2. 查询任务状态

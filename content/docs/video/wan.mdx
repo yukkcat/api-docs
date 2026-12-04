@@ -56,7 +56,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 
 ### 多参考素材示例
 
-所有参考素材须使用公网可直接下载的 HTTP(S) URL，可通过统一的 `references` 数组，或分别传入 `reference_images`（兼容 `referenceImages` / `images`）、`reference_videos`（兼容 `referenceVideos`）、`reference_audios`（兼容 `referenceAudios`）：
+参考素材同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 以及 **`multipart/form-data` 本地文件直传**（如 `-F input_reference=@scene.jpg`、`-F reference_videos=@clip.mp4`、`-F reference_audios=@bgm.mp3`），无需自备公网图床：
 
 ```bash
 curl --fail-with-body \
@@ -86,9 +86,9 @@ curl --fail-with-body \
 | `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`。 |
 | `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`），不得与 `resolution` / `aspect_ratio` 冲突。 |
 | `references` | array | 否 | 多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
-| `reference_images` / `images` | array | 否 | 公网 HTTP(S) 参考图 URL 数组（最多 10 张；单图也支持 `input_reference` / `image`）。 |
-| `reference_videos` | array | 否 | 公网 HTTP(S) 参考视频 URL 数组（最多 5 段）。 |
-| `reference_audios` | array | 否 | 公网 HTTP(S) 参考音频 URL 数组（最多 5 段）。 |
+| `reference_images` / `images` | array | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传（最多 10 张；单图也支持 `input_reference` / `image`）。 |
+| `reference_videos` | array | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传，最多 5 段）。 |
+| `reference_audios` | array | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传，最多 5 段）。 |
 
 ## 2. 查询与下载视频
 

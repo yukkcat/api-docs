@@ -55,9 +55,9 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 | `resolution` | string | 否 | 固定为 `1080p`（可省略）。 |
 | `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`。 |
 | `references` | array | 否 | 多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
-| `reference_images` / `images` | array | 否 | 公网 HTTP(S) 参考图 URL 数组（最多 10 张）。 |
-| `reference_videos` | array | 否 | 公网 HTTP(S) 参考视频 URL 数组（最多 5 段）。 |
-| `reference_audios` | array | 否 | 公网 HTTP(S) 参考音频 URL 数组（最多 5 段）。 |
+| `reference_images` / `images` | array | 否 | 参考图（支持 URL、Base64 或 `multipart` 本地文件上传，最多 10 张；单图也支持 `input_reference`）。 |
+| `reference_videos` | array | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地文件上传，最多 5 段）。 |
+| `reference_audios` | array | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地文件上传，最多 5 段）。 |
 
 ## 2. 查询与下载视频
 

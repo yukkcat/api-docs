@@ -17,7 +17,7 @@ The Seedance video API follows an OpenAI-compatible asynchronous task workflow: 
 | Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-Use `Content-Type: application/json` when submitting tasks. Reference images, videos, and audio files must be passed as publicly reachable HTTP(S) URLs; direct local `multipart` file uploads are not supported.
+You can submit tasks with `Content-Type: application/json` (using public HTTP(S) URLs, Data URLs, or raw Base64) or upload local image, video (`.mp4`/`.mov`), and audio (`.mp3`/`.wav`) files directly via `multipart/form-data`—no external object storage required.
 
 ## Available models and limits
 
@@ -86,7 +86,7 @@ Unknown fields are rejected. Supply **only one** reference field per request—w
 
 ### Multimodal references (image + video + audio)
 
-All reference URLs must be publicly reachable HTTP(S) addresses without URL credentials, `#` fragments, private/local hosts, or Base64 data (recommended max 100 MB per asset):
+Reference media accepts **public HTTP(S) URLs**, **Data URLs / Base64**, or **`multipart/form-data` local file uploads** (up to 30 MB per image, 100 MB per video, 20 MB per audio, 100 MB total per request):
 
 ```bash
 curl --fail-with-body \
@@ -119,7 +119,18 @@ curl --fail-with-body \
   }'
 ```
 
-For single-type references (such as transitioning between two images via `@图1` and `@图2`), you can also pass a plain URL array like `"reference_images": ["https://example.com/1.png", "https://example.com/2.png"]`.
+To upload local files directly without hosting public URLs, submit `multipart/form-data` (`input_reference` auto-detects image/video/audio by MIME/extension, or use `reference_images`, `reference_videos`, `reference_audios`):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.5-flash" \
+  -F "prompt=Have the character in @图1 smile and wave naturally" \
+  -F "seconds=5" \
+  -F "resolution=720p" \
+  -F "input_reference=@./character.jpg;type=image/jpeg"
+```
 
 ### Video edit and extend (`edit` / `extend`)
 
@@ -201,6 +212,6 @@ You can also fetch `video_url` directly without forwarding your `Authorization` 
 ## Troubleshooting
 
 - `400 Unsupported field`: Remove any request fields not listed in the parameter table above.
-- `400 Provide references in only one field`: Consolidate mixed media references into the single `references` array.
-- `400 ... public HTTP(S) URL`: Upload local or Base64 assets to public HTTPS object storage before submitting.
+- `400 Uploaded ... exceeds size limit`: Keep uploaded files within 30 MB (images), 100 MB (videos), and 20 MB (audio), 100 MB total.
+- `400 ... cannot be a local file path string`: Upload local files via `multipart/form-data` (`-F input_reference=@file`) or Base64 rather than passing local filesystem path strings in JSON.
 - `401` / `403`: Verify your `Authorization: Bearer <API_KEY>` header and confirm the key has access to `视频分组`.

@@ -56,7 +56,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 
 ### Multimodal references
 
-Pass publicly reachable HTTP(S) URLs via `references` or the typed arrays `reference_images` (`referenceImages` / `images`), `reference_videos` (`referenceVideos`), and `reference_audios` (`referenceAudios`):
+Reference media supports **public HTTP(S) URLs**, **Data URLs / Base64**, and **`multipart/form-data` local file uploads** (e.g. `-F input_reference=@scene.jpg`, `-F reference_videos=@clip.mp4`, `-F reference_audios=@bgm.mp3`):
 
 ```bash
 curl --fail-with-body \
@@ -86,9 +86,9 @@ curl --fail-with-body \
 | `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. |
 | `size` | string | No | Optional shorthand such as `1280x720` or `1920x1080`. |
 | `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
-| `reference_images` / `images` | array | No | Public HTTP(S) image URLs (up to 10; single-image `input_reference` / `image` also accepted). |
-| `reference_videos` | array | No | Public HTTP(S) video URLs (up to 5). |
-| `reference_audios` | array | No | Public HTTP(S) audio URLs (up to 5). |
+| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 10; single-image `input_reference` / `image` also accepted). |
+| `reference_videos` | array | No | Reference videos via URL, Base64, or `multipart` upload (up to 5). |
+| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` upload (up to 5). |
 
 ## 2. Poll and download
 

@@ -58,7 +58,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 
 ### Reference images and audio
 
-Pass publicly reachable HTTP(S) URLs and reference them sequentially in your prompt as `<Picture 1>`, `<Picture 2>`, and `<Audio 1>`:
+Pass **public HTTP(S) URLs**, **Data URLs / Base64**, or **`multipart/form-data` local files** (e.g. `-F input_reference=@character.png`, `-F reference_audios=@voice.mp3`), and reference them sequentially in your prompt as `<Picture 1>`, `<Picture 2>`, and `<Audio 1>`:
 
 ```bash
 curl --fail-with-body \
@@ -93,8 +93,8 @@ curl --fail-with-body \
 | `size` | string | No | Optional shorthand (`854x480`, `1366x768`, `1920x1088`, `2560x1440`). |
 | `style` | integer | No | `1` (default) or `2` for drama, `3` or `4` for action (`extra.style` also accepted). |
 | `seed` | integer | No | Random seed `0-2147483647` (`extra.seed` also accepted). |
-| `reference_images` / `images` | array | No | Public HTTP(S) image URLs, up to `9` (`input_reference` / `image` also accepted). |
-| `reference_audios` | array | No | Public HTTP(S) audio URLs, up to `3`. |
+| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload, up to `9` (`input_reference` / `image` also accepted). |
+| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` upload, up to `3`. |
 | `references` | array | No | Unified reference array: `[{ "type": "image" \| "audio", "source": "https://..." }]`. |
 
 ## 2. Poll task status
