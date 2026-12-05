@@ -1,0 +1,101 @@
+---
+title: Grok Imagine Video API
+description: Generate videos with xAI Grok Imagine 1.5 using the OpenAI-compatible asynchronous video endpoint
+---
+
+`grok-imagine-video-1.5` uses the OpenAI-compatible asynchronous video workflow: submit a generation task to obtain a task `id`, poll until completion, and download the rendered MP4 file. It supports `1-15` second durations, `480p / 720p / 1080p` resolutions, first/last frame control, and up to `14` subject/style reference images.
+
+## Endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API root | `https://api.klong.lat` |
+| SDK Base URL | `https://api.klong.lat/v1` |
+| Model ID | `grok-imagine-video-1.5` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Required token group | `视频分组` |
+| Submit task | `POST https://api.klong.lat/v1/videos` |
+| Poll task | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| Download video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## Specifications and pricing
+
+| Item | Details |
+| --- | --- |
+| Duration | `1-15` integer seconds (default `6`) |
+| Resolutions | `480p` (default), `720p`, `1080p` |
+| Aspect ratios | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3` |
+| First / last frame | `image` (or `input_reference`) + `last_frame` |
+| Reference images | Up to `14` images via `reference_images` |
+| 1080p constraint | `1080p` supports text-to-video or a single first frame only; use `720p` or `480p` when passing `last_frame` or `reference_images` |
+
+| Resolution tier | Price |
+| --- | --- |
+| `480P` | `$0.28 / sec` |
+| `720P` | `$0.38 / sec` |
+| `1080P` | `$0.58 / sec` |
+
+Failed tasks automatically refund pre-authorized quota. Check live rates on the [Pricing page](https://api.klong.lat/pricing).
+
+## 1. Submit a video task
+
+All image inputs (`input_reference`, `image`, `last_frame`, `reference_images`) accept **public HTTP(S) URLs**, **Data URLs / raw Base64**, and **`multipart/form-data` direct local file uploads**.
+
+### Text-to-video example
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "Golden sunrise over calm ocean waves with seagulls gliding across the horizon, slow push-in camera",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+### Direct local file upload (first & last frame)
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=grok-imagine-video-1.5" \
+  -F "prompt=Smooth camera dolly forward as neon signs flicker on one by one" \
+  -F "seconds=6" \
+  -F "resolution=720p" \
+  -F "input_reference=@first.png" \
+  -F "last_frame=@last.png"
+```
+
+### Parameters
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | Set to `grok-imagine-video-1.5`. |
+| `prompt` | string | Conditional | Video prompt; can only be omitted when providing a first frame (`image` / `input_reference`) without `reference_images`. |
+| `seconds` / `duration` | integer | No | `1-15` integer seconds, default `6`. |
+| `resolution` | string | No | `480p` (default), `720p`, or `1080p`. |
+| `aspect_ratio` | string | No | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3`. |
+| `size` | string | No | Optional `WIDTHxHEIGHT` (e.g. `1280x720`), mapped to nearest aspect ratio and short-edge resolution tier unless overridden by explicit `resolution` / `aspect_ratio`. |
+| `input_reference` / `image` | string / file | No | First frame image (URL, Data URL, Base64, or `multipart` file). |
+| `last_frame` | string / file | No | Last frame image (`480p` or `720p` only). |
+| `reference_images` | array / files | No | Up to `14` reference images (`480p` or `720p` only). |
+
+## 2. Poll and download
+
+```bash
+curl https://api.klong.lat/v1/videos/task_xxx \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+Download the finished MP4 file once `status` reaches `completed`:
+
+```bash
+curl -L https://api.klong.lat/v1/videos/task_xxx/content \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```

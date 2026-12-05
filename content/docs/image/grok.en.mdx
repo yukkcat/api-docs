@@ -1,0 +1,124 @@
+---
+title: Grok Imagine Image (Drawing group)
+description: OpenAI Images generation, multi-reference editing, and pricing for xAI Grok Imagine 2.0 in the Drawing group
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group). It uses standard OpenAI Images endpoints, supports `1K / 2K / 4K` tiers as well as custom `WxH` pixel dimensions, accepts up to `14` reference images, and bills a flat per-image rate across all sizes.
+
+## Endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API root | `https://api.klong.lat` |
+| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
+| Model ID | `grok-imagine-image-2.0` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Required token group | API key assigned to `画图分组` |
+| Generation | `POST https://api.klong.lat/v1/images/generations` |
+| Multipart file edit | `POST https://api.klong.lat/v1/images/edits` |
+| Price | **`$0.10 / image`** (flat rate across 1K, 2K, 4K, and custom pixels) |
+
+## Generate an image
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "Cyberpunk rainy street at night, a cute pink dinosaur in a techwear jacket standing outside a neon ramen stall, film photography",
+    "size": "2K",
+    "aspect_ratio": "16:9",
+    "n": 1,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+result = client.images.generate(
+    model="grok-imagine-image-2.0",
+    prompt="Cyberpunk rainy street at night, a cute pink dinosaur in a techwear jacket standing outside a neon ramen stall, film photography",
+    size="2K",
+    n=1,
+    response_format="url",
+    extra_body={
+        "aspect_ratio": "16:9",
+    },
+)
+
+print(result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## Reference images and local file uploads
+
+Pass a single reference image (`image`) or up to `14` reference images (`images` / `reference_images`) via JSON URLs / Data URLs / Base64, or upload local files directly with `multipart/form-data` on `/v1/images/edits`.
+
+<Tabs items={['multipart upload', 'JSON multi-reference']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=grok-imagine-image-2.0" \
+  -F "image=@input.png" \
+  -F "prompt=Preserve the character design and restyle as a vintage comic poster" \
+  -F "size=2K" \
+  -F "aspect_ratio=3:4" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "Combine both referenced characters into one cinematic movie poster",
+    "reference_images": [
+      "https://example.com/ref1.png",
+      "https://example.com/ref2.png"
+    ],
+    "size": "2K",
+    "aspect_ratio": "16:9",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## Parameters and limits
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `model` | string | Required: `grok-imagine-image-2.0` |
+| `prompt` | string | Required: text prompt |
+| `n` | integer | Optional: must be `1` |
+| `size` | string | Optional: `1K`, `2K`, `4K`, or `WxH` pixels (edges `64-8192`; `1024x1024` maps to `1K`) |
+| `aspect_ratio` | string | Optional: `1:1`, `4:3`, `3:4`, `16:9`, `9:16` |
+| `image` | string | Optional: single reference image (URL, Data URL, or Base64) |
+| `images` / `reference_images` | array | Optional: up to `14` reference images |
+| `response_format` | string | Optional: `url` (default, retained ~24h) or `b64_json` |
+
+> `2K`, `4K`, and custom pixel outputs upscale from a generated `1K` base image. `mask` editing and SSE streaming (`stream: true`) are not supported.

@@ -2,5 +2,5 @@
   "title": "Video API",
   "root": true,
   "defaultOpen": true,
-  "pages": ["seedance", "wan", "magi", "h3", "muse"]
+  "pages": ["seedance", "grok", "wan", "magi", "h3", "muse"]
 }

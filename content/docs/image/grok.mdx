@@ -1,0 +1,124 @@
+---
+title: Grok Imagine 图像接口（画图分组）
+description: 画图分组中 xAI Grok Imagine 2.0 的 OpenAI Images 文生图、多图参考编辑与计费说明
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+本页介绍 `画图分组` 中 `grok-imagine-image-2.0` 的调用方式。接口兼容 OpenAI Images 标准请求格式，支持 `1K / 2K / 4K` 及自定义像素尺寸出图、最多 `14` 张参考图融合，所有尺寸统一按张一口价计费。
+
+## 接口与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
+| 模型名称 | `grok-imagine-image-2.0` |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` |
+| 令牌要求 | 具备 `画图分组` 访问权限的 API Key |
+| 文生图 / 参考图生成 | `POST https://api.klong.lat/v1/images/generations` |
+| 本地上传参考图编辑 | `POST https://api.klong.lat/v1/images/edits` |
+| 计费标准 | **`$0.10 / 张`**（1K / 2K / 4K 及自定义尺寸同价） |
+
+## 文生图示例
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "赛博朋克雨夜街头，一只穿着机能风夹克的小恐龙站在霓虹拉面摊前，胶片摄影质感",
+    "size": "2K",
+    "aspect_ratio": "16:9",
+    "n": 1,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+result = client.images.generate(
+    model="grok-imagine-image-2.0",
+    prompt="赛博朋克雨夜街头，一只穿着机能风夹克的小恐龙站在霓虹拉面摊前，胶片摄影质感",
+    size="2K",
+    n=1,
+    response_format="url",
+    extra_body={
+        "aspect_ratio": "16:9",
+    },
+)
+
+print(result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## 参考图生成与本地上传编辑
+
+支持单张参考图（`image`）或最多 `14` 张参考图（`images` / `reference_images`），既可以在 JSON 中传公网 URL / Data URL / Base64，也可以通过 `/v1/images/edits` 使用 `multipart/form-data` 直接上传本地图片文件。
+
+<Tabs items={['multipart 本地上传', 'JSON 多图参考']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=grok-imagine-image-2.0" \
+  -F "image=@input.png" \
+  -F "prompt=保留人物造型特征，改为美式复古漫画海报风格" \
+  -F "size=2K" \
+  -F "aspect_ratio=3:4" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "将两张参考图中的角色融合在同一张复古电影海报中",
+    "reference_images": [
+      "https://example.com/ref1.png",
+      "https://example.com/ref2.png"
+    ],
+    "size": "2K",
+    "aspect_ratio": "16:9",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## 参数与限制说明
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `model` | string | 必填：固定填 `grok-imagine-image-2.0` |
+| `prompt` | string | 必填：图像描述提示词 |
+| `n` | integer | 可选：固定支持 `1`（单次请求生成 1 张） |
+| `size` | string | 可选：`1K`、`2K`、`4K`，或具体像素 `宽x高`（边长 `64-8192`，`1024x1024` 按 `1K` 处理） |
+| `aspect_ratio` | string | 可选：`1:1`、`4:3`、`3:4`、`16:9`、`9:16` |
+| `image` | string | 可选：单张参考图（URL、Data URL 或 Base64） |
+| `images` / `reference_images` | array | 可选：多张参考图数组，最多 `14` 张 |
+| `response_format` | string | 可选：`url`（默认，图片 URL 保留约 24 小时）或 `b64_json` |
+
+> 说明：`2K`、`4K` 及自定义像素均基于 `1K` 原图放大至目标尺寸；当前接口不支持 `mask` 蒙版编辑，也不支持 SSE 流式返回。
