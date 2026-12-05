@@ -2,5 +2,16 @@
   "title": "Video API",
   "root": true,
   "defaultOpen": true,
-  "pages": ["seedance", "grok", "wan", "magi", "h3", "muse"]
+  "pages": [
+    "---Quick Access---",
+    "overview",
+    "new-api-plugin",
+    "---Model Guides---",
+    "seedance",
+    "grok",
+    "wan",
+    "magi",
+    "h3",
+    "muse"
+  ]
 }

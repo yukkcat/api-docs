@@ -1,0 +1,128 @@
+---
+title: Unified Video API Overview (All 11 Models)
+description: Call all 11 video generation models through one standard OpenAI-compatible video endpoint and a single Video group API key
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+Klong API unifies all **11 video generation models** (ByteDance Seedance series, xAI Grok Imagine 1.5, Wan 3.0, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+
+- **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"`.
+- **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
+- **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) to onboard all 11 models in 2 minutes.
+
+## Unified endpoints and authentication
+
+| Item | Value |
+| --- | --- |
+| API root | `https://api.klong.lat` |
+| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Required token group | `视频分组` |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` |
+| 2. Poll task status | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## Complete 11-model specifications and pricing
+
+### 1. Per-second tiered models (8 models)
+
+| Model ID (`model`) | Duration | 480P | 720P / 768P | 1080P / 1088P | 4K / 1440P | Multimodal capabilities |
+| --- | --- | --- | --- | --- | --- | --- |
+| `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | First/last frame + up to 14 reference images ([Guide](/en/docs/video/grok)) |
+| `minimax-h3` | `3-15s` | `$0.06/s` | `$0.08/s` (768P) | `$0.09/s` (1088P) | `$0.11/s` (1440P) | 9 images + 3 audios + drama/action `style` ([Guide](/en/docs/video/h3)) |
+| `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | 9 images + 3 videos + 3 audios + edit/extend ([Guide](/en/docs/video/seedance)) |
+| `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | Fast generation + multi-reference + edit/extend ([Guide](/en/docs/video/seedance)) |
+| `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/wan)) |
+| `seedance2.0` | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | First/last frame + up to 4K Ultra-HD ([Guide](/en/docs/video/seedance)) |
+| `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | Up to 30s + 50 multimodal references ([Guide](/en/docs/video/seedance)) |
+| `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.10/s` (1080P) | `$2.68/s` (4K) | Flagship 30s native audio-visual + 4K ([Guide](/en/docs/video/seedance)) |
+
+### 2. Flat-rate per-request models (3 models)
+
+| Model ID (`model`) | Duration | Resolution | Flat price | Multimodal capabilities |
+| --- | --- | --- | --- | --- |
+| `muse-video` | Fixed | `720p` / `1080p` | **`$0.20 / call`** | Up to 10 reference images ([Guide](/en/docs/video/muse)) |
+| `seedance2.5-flash-fixed` | `4-30s` flat | Fixed `720p` | **`$3.90 / call`** | Equivalent to `$0.13/s` at 30s; multi-ref, frames, edit/extend ([Guide](/en/docs/video/seedance)) |
+| `magi2` | `4-30s` flat | Fixed `1080p` | **`$4.50 / call`** | 1080P long-form flat rate; 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/magi)) |
+
+## Universal 3-step workflow
+
+<Tabs items={['JSON (Text / URL / Base64)', 'multipart Local Upload', 'Python Example']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "Rainy cyberpunk street at night with neon reflections in puddles, slow push-in camera",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.5-flash" \
+  -F "prompt=Preserve the character design, turning around with a warm smile in natural sunlight" \
+  -F "seconds=5" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "input_reference=@./character.jpg"
+```
+
+</Tab>
+<Tab>
+
+```python
+import time
+import httpx
+
+API_KEY = "<API_KEY>"
+BASE_URL = "https://api.klong.lat/v1"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+with httpx.Client(timeout=120) as client:
+    with open("character.jpg", "rb") as f:
+        resp = client.post(
+            f"{BASE_URL}/videos",
+            headers=HEADERS,
+            data={
+                "model": "grok-imagine-video-1.5",
+                "prompt": "Slow camera dolly in as a gentle breeze moves the character's hair",
+                "seconds": "6",
+                "resolution": "720p",
+            },
+            files={"input_reference": ("character.jpg", f, "image/jpeg")},
+        )
+    resp.raise_for_status()
+    task_id = resp.json()["id"]
+
+    while True:
+        time.sleep(4)
+        st = client.get(f"{BASE_URL}/videos/{task_id}", headers=HEADERS).json()
+        if st["status"] == "completed":
+            break
+        if st["status"] == "failed":
+            raise RuntimeError(f"Generation failed: {st.get('error')}")
+
+    video_resp = client.get(f"{BASE_URL}/videos/{task_id}/content", headers=HEADERS)
+    video_resp.raise_for_status()
+    with open("output.mp4", "wb") as out:
+        out.write(video_resp.content)
+```
+
+</Tab>
+</Tabs>
+
+Poll `GET /v1/videos/{task_id}` until `status` becomes `"completed"`, then download the MP4 stream from `GET /v1/videos/{task_id}/content` within 24 hours.

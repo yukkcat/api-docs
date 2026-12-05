@@ -36,7 +36,25 @@ curl https://api.klong.lat/v1/images/generations \
   }'
 ```
 
-See [GPT Image 2](/en/docs/image/gpt-image-2), [Seedream](/en/docs/image/seedream), and [Nano Banana](/en/docs/image/nano-banana) for complete parameters and image editing examples.
+See [GPT Image 2](/en/docs/image/gpt-image-2), [Seedream](/en/docs/image/seedream), [Grok Imagine](/en/docs/image/grok), and [Nano Banana](/en/docs/image/nano-banana) for complete parameters and image editing examples.
+
+## Call the Video API
+
+All 11 video models share a single `/v1/videos` asynchronous endpoint and one `视频分组` API key, with built-in support for direct local file uploads and Base64:
+
+```bash
+curl https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "Golden sunrise over calm ocean waves, slow push-in camera",
+    "seconds": 6,
+    "resolution": "720p"
+  }'
+```
+
+See the [Unified Video API Overview](/en/docs/video/overview) for all 11 models, or grab the [Downstream New API Plugin](/en/docs/video/new-api-plugin) if you operate a downstream gateway.
 
 ## Call the Chat API
 

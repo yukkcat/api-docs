@@ -1,0 +1,86 @@
+---
+title: Downstream New API Gateway Plugin
+description: Official turnkey task plugin for downstream New API administrators to onboard all 11 Klong video models in 2 minutes
+---
+
+If you operate your own **New API gateway (`v1.0.0-rc.48` or newer with Task Plugin support)**, you can onboard all **11 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js`**:
+
+- **All 11 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
+- **Zero object-storage setup for local file uploads**: Uses New API's native file placeholder mechanism so your downstream users can upload local images, videos, and audio via `multipart/form-data` without you deploying R2 or S3.
+- **Accurate per-second / flat-rate settlement & automatic failure refunds**, plus full support for MP4 artifact previews in your admin console.
+
+> **Note**: End-user developers calling `/v1/videos` from apps, scripts, or AI tools do **not** need this plugin — see the [Unified Video API Overview](/en/docs/video/overview) instead.
+
+---
+
+## Step 1: Download and enable the plugin
+
+Download the plugin file directly:
+
+- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.0.0)</a>
+
+```bash
+curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
+```
+
+1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
+2. Click **Upload Plugin** and upload `klong-video-partner.js`.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.0.0`) is **Enabled**.
+
+---
+
+## Step 2: Create one channel for all 11 models
+
+1. Create an API key assigned to **`视频分组`** in the [Klong API Console](https://api.klong.lat/keys).
+2. In your New API console, go to **Channels -> Add Channel**:
+   - **Type**: Select **Task Plugin**, then choose **Klong Video Official**
+   - **Base URL**: `https://api.klong.lat` (do **not** append `/v1`)
+   - **API Key**: Paste your Klong `视频分组` API key
+   - **Models**: Insert all 11 supported models:
+     ```text
+     grok-imagine-video-1.5,minimax-h3,seedance2.0-mini,seedance2.0-fast,wan-3.0,seedance2.0,seedance2.5-flash,seedance2.5,muse-video,seedance2.5-flash-fixed,magi2
+     ```
+3. Save and ensure the channel is **Enabled**.
+
+---
+
+## Step 3: Configure your downstream model pricing
+
+In your New API console under **System Settings -> Billing -> Model Pricing**, configure your retail rates using the visual tier editor or CEL expressions (below are the `1:1` Klong base cost expressions — multiply the coefficients by your desired markup and currency ratio):
+
+```js
+// Per-second models
+// grok-imagine-video-1.5
+u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.12) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.08) : tier("480p", u("seconds") * 0.06)
+
+// minimax-h3
+u("resolution") == "1440p" ? tier("1440p", u("seconds") * 0.11) : u("resolution") == "1088p" ? tier("1088p", u("seconds") * 0.09) : u("resolution") == "768p" ? tier("768p", u("seconds") * 0.08) : tier("480p", u("seconds") * 0.06)
+
+// seedance2.0-mini
+u("resolution") == "720p" ? tier("720p", u("seconds") * 0.15) : tier("480p", u("seconds") * 0.08)
+
+// seedance2.0-fast
+u("resolution") == "720p" ? tier("720p", u("seconds") * 0.20) : tier("480p", u("seconds") * 0.15)
+
+// wan-3.0
+u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.62) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.38) : tier("480p", u("seconds") * 0.17)
+
+// seedance2.0
+u("resolution") == "4k" ? tier("4k", u("seconds") * 2.21) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.95) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.30) : tier("480p", u("seconds") * 0.20)
+
+// seedance2.5-flash
+u("resolution") == "720p" ? tier("720p", u("seconds") * 0.30) : tier("480p", u("seconds") * 0.20)
+
+// seedance2.5
+u("resolution") == "4k" ? tier("4k", u("seconds") * 2.68) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 1.10) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.47) : tier("480p", u("seconds") * 0.30)
+
+// Flat-rate per-request models
+// muse-video
+tier("request", u("requests") * 0.20)
+
+// seedance2.5-flash-fixed
+tier("request", u("requests") * 3.90)
+
+// magi2
+tier("request", u("requests") * 4.50)
+```

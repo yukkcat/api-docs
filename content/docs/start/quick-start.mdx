@@ -36,7 +36,25 @@ curl https://api.klong.lat/v1/images/generations \
   }'
 ```
 
-完整参数与图像编辑示例见 [GPT Image 2](/docs/image/gpt-image-2)、[即梦 Seedream](/docs/image/seedream) 和 [Nano Banana](/docs/image/nano-banana)。
+完整参数与图像编辑示例见 [GPT Image 2](/docs/image/gpt-image-2)、[即梦 Seedream](/docs/image/seedream)、[Grok Imagine](/docs/image/grok) 和 [Nano Banana](/docs/image/nano-banana)。
+
+## 调用视频接口
+
+全站 11 款视频模型共用同一套 `/v1/videos` 异步接口与 `视频分组` 令牌，支持本地文件直传与 Base64：
+
+```bash
+curl https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "海面上的金色日出，镜头缓慢推进",
+    "seconds": 6,
+    "resolution": "720p"
+  }'
+```
+
+一文通调全系模型见 [统一视频接口总览](/docs/video/overview)；下游 New API 站长分销对接见 [下游站长一键对接插件](/docs/video/new-api-plugin)。
 
 ## 调用对话接口
 

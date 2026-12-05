@@ -1,0 +1,198 @@
+---
+title: 统一视频接口总览（一文通调全系 11 款）
+description: 使用一套标准 OpenAI 异步视频接口与单个「视频分组」令牌，无缝调用全站全部 11 款主流视频生成模型
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+小恐龙 API 已将全站 **11 款视频大模型**（即梦 Seedance 全系、xAI Grok Imagine 1.5、通义万相 Wan 3.0、MiniMax H3、MAGI-2、Muse Video）完全统一到同一套标准 **OpenAI 视频接口（`/v1/videos`）** 与同一个 **`视频分组`** 下：
+
+- **单令牌通调**：创建一个 `视频分组` 的 API Key，即可调用全站所有视频模型，切换模型只需修改请求中的 `"model"` 字段。
+- **免公网图床**：全系 11 款模型均支持 **`multipart/form-data` 本地文件直传**（图片、`.mp4`/`.mov` 视频、`.mp3`/`.wav` 音频）、**`Data URL` / 原始 `Base64`** 以及常规 `https://` 公网链接。
+- **失败 100% 自动退费**：参数校验不通过不扣费；生成失败或触发审核拦截系统自动全额退回预扣额度。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载官方插件，2 分钟接入全系 11 款模型。
+
+## 统一接口地址与认证
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` |
+| 令牌分组要求 | `视频分组` |
+| 1. 提交视频任务 | `POST https://api.klong.lat/v1/videos` |
+| 2. 轮询任务状态 | `GET https://api.klong.lat/v1/videos/{task_id}` |
+| 3. 下载视频文件 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
+
+## 全系 11 款视频模型规格与价格总表
+
+### 1. 按秒阶梯计费系列（8 款）
+
+| 模型名称 (`model`) | 时长范围 | 480P | 720P / 768P | 1080P / 1088P | 4K / 1440P | 核心多模态参考能力 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `grok-imagine-video-1.5` | `1-15s` | `$0.06/秒` | `$0.08/秒` (720P) | `$0.12/秒` (1080P) | - | 首尾帧控制 + 最多 14 张参考图（[详解](/docs/video/grok)） |
+| `minimax-h3` | `3-15s` | `$0.06/秒` | `$0.08/秒` (768P) | `$0.09/秒` (1088P) | `$0.11/秒` (1440P) | 9 图 + 3 音频 + 文戏/武戏风格（[详解](/docs/video/h3)） |
+| `seedance2.0-mini` | `4-15s` | `$0.08/秒` | `$0.15/秒` (720P) | - | - | 9 图 + 3 视频 + 3 音频 + 编辑延长（[详解](/docs/video/seedance)） |
+| `seedance2.0-fast` | `4-15s` | `$0.15/秒` | `$0.20/秒` (720P) | - | - | 高速出片 + 多参考 + 编辑延长（[详解](/docs/video/seedance)） |
+| `wan-3.0` | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 10 图 + 5 视频 + 5 音频全模态（[详解](/docs/video/wan)） |
+| `seedance2.0` | `4-15s` | `$0.20/秒` | `$0.30/秒` (720P) | `$0.95/秒` (1080P) | `$2.21/秒` (4K) | 首尾帧精准控制 + 最高 4K 超清（[详解](/docs/video/seedance)） |
+| `seedance2.5-flash` | `4-30s` | `$0.20/秒` | `$0.30/秒` (720P) | - | - | 30s 长镜头 + 最多 50 个参考素材（[详解](/docs/video/seedance)） |
+| `seedance2.5` | `4-30s` | `$0.30/秒` | `$0.47/秒` (720P) | `$1.10/秒` (1080P) | `$2.68/秒` (4K) | 30s 旗舰原生音画 + 最高 4K 超清（[详解](/docs/video/seedance)） |
+
+### 2. 按次一口价系列（3 款，不限时长同价）
+
+| 模型名称 (`model`) | 时长范围 | 输出分辨率 | 单价 | 核心多模态参考能力 |
+| --- | --- | --- | --- | --- |
+| `muse-video` | 固定时长 | `720p` / `1080p` | **`$0.20 / 次`** | 最多 10 张参考图，适合轻量高频生成（[详解](/docs/video/muse)） |
+| `seedance2.5-flash-fixed` | `4-30s` 同价 | 固定 `720p` | **`$3.90 / 次`** | 30s 折合 `$0.13/秒`，支持多参考/首尾帧/编辑延长（[详解](/docs/video/seedance)） |
+| `magi2` | `4-30s` 同价 | 固定 `1080p` | **`$4.50 / 次`** | 1080P 长镜头按次一口价，10 图 + 5 视频 + 5 音频（[详解](/docs/video/magi)） |
+
+## 通用三步调用示例（一套代码适用全部模型）
+
+### 第一步：提交生成任务（`POST /v1/videos`）
+
+<Tabs items={['JSON（文本 / URL / Base64）', 'multipart 本地文件直传', 'Python SDK']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "雨夜赛博朋克街头，霓虹灯牌倒映在积水中，镜头缓慢向前推进",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+如需传入 Base64 图片，直接填入 `"input_reference": "data:image/jpeg;base64,..."` 即可；切换其他模型只需将 `"model"` 改为 `"seedance2.5"`、`"wan-3.0"`、`"minimax-h3"` 等名称。
+
+</Tab>
+<Tab>
+
+无需上传公网图床，直接通过表单上传本地图片、本地 `.mp4` 参考视频或 `.mp3` 参考音频：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.5-flash" \
+  -F "prompt=参考图片中的角色外观，转身微笑并挥手致意，自然光影" \
+  -F "seconds=5" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "input_reference=@./character.jpg"
+```
+
+</Tab>
+<Tab>
+
+使用标准 `openai` Python SDK（或直接用 `httpx` / `requests`）完成提交、轮询与下载闭环：
+
+```python
+import time
+import httpx
+
+API_KEY = "<API_KEY>"
+BASE_URL = "https://api.klong.lat/v1"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+with httpx.Client(timeout=120) as client:
+    # 1. 提交任务（以本地图片直传为例，也可直接传 json={...}）
+    with open("character.jpg", "rb") as f:
+        resp = client.post(
+            f"{BASE_URL}/videos",
+            headers=HEADERS,
+            data={
+                "model": "grok-imagine-video-1.5",
+                "prompt": "镜头缓慢推近，微风吹动角色发丝",
+                "seconds": "6",
+                "resolution": "720p",
+            },
+            files={"input_reference": ("character.jpg", f, "image/jpeg")},
+        )
+    resp.raise_for_status()
+    task_id = resp.json()["id"]
+    print("Submitted task:", task_id)
+
+    # 2. 轮询进度（建议每 3-5 秒查询一次）
+    while True:
+        time.sleep(4)
+        st = client.get(f"{BASE_URL}/videos/{task_id}", headers=HEADERS).json()
+        print(f"Status: {st['status']} ({st.get('progress', 0)}%)")
+        if st["status"] == "completed":
+            break
+        if st["status"] == "failed":
+            raise RuntimeError(f"Generation failed: {st.get('error')}")
+
+    # 3. 下载成品 MP4
+    video_resp = client.get(f"{BASE_URL}/videos/{task_id}/content", headers=HEADERS)
+    video_resp.raise_for_status()
+    with open("output.mp4", "wb") as out:
+        out.write(video_resp.content)
+    print("Saved output.mp4!")
+```
+
+</Tab>
+</Tabs>
+
+提交成功后立即返回任务 `id`：
+
+```json
+{
+  "id": "task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg",
+  "object": "video",
+  "model": "grok-imagine-video-1.5",
+  "status": "queued",
+  "progress": 0
+}
+```
+
+### 第二步：轮询任务进度（`GET /v1/videos/{task_id}`）
+
+```bash
+curl https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+当 `status` 变为 `"completed"` 时，响应中包含成品下载链接 `url`（有效期约 24 小时，请及时下载保存）：
+
+```json
+{
+  "id": "task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg",
+  "object": "video",
+  "model": "grok-imagine-video-1.5",
+  "status": "completed",
+  "progress": 100,
+  "seconds": "6",
+  "resolution": "720p",
+  "url": "https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/content",
+  "video_url": "https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/content"
+}
+```
+
+### 第三步：下载 MP4 视频文件（`GET /v1/videos/{task_id}/content`）
+
+```bash
+curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/content \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+## 通用标准参数速查
+
+| 参数名 | 类型 | 说明 |
+| --- | --- | --- |
+| `model` | string | **必填**：选择上表中的任意一款视频模型名称 |
+| `prompt` | string | **必填**：视频画面与动作描述（Grok 仅传首帧时可省略） |
+| `seconds` / `duration` | integer | 可选：视频时长（整数秒），取值范围见上方模型总表 |
+| `resolution` | string | 可选：输出分辨率档位（如 `480p`、`720p`、`1080p`、`4k`） |
+| `aspect_ratio` / `ratio` | string | 可选：宽高比（如 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`） |
+| `input_reference` / `image` | string / file | 可选：单张参考图或首帧（支持 URL、Data URL、Base64 或 `multipart` 文件） |
+| `reference_images` | array / files | 可选：多张参考图片数组 |
+| `reference_videos` | array / files | 可选：参考视频数组（Seedance / Wan 3.0 / MAGI-2 支持） |
+| `reference_audios` | array / files | 可选：参考音频数组（Seedance / Wan 3.0 / MiniMax H3 / MAGI-2 支持） |
+| `first_frame` / `last_frame` | string / file | 可选：首帧与尾帧精准控制（`seedance2.0`、`seedance2.5-flash-fixed`、`grok-imagine-video-1.5` 支持） |

@@ -2,5 +2,16 @@
   "title": "视频接口",
   "root": true,
   "defaultOpen": true,
-  "pages": ["seedance", "grok", "wan", "magi", "h3", "muse"]
+  "pages": [
+    "---快速接入---",
+    "overview",
+    "new-api-plugin",
+    "---各模型详解---",
+    "seedance",
+    "grok",
+    "wan",
+    "magi",
+    "h3",
+    "muse"
+  ]
 }
