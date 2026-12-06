@@ -1,11 +1,11 @@
 ---
 title: Grok Imagine Image (Drawing group)
-description: OpenAI Images generation, multi-reference editing, and pricing for xAI Grok Imagine 2.0 in the Drawing group
+description: OpenAI Images, Chat Completions generation, multi-reference editing, and pricing for xAI Grok Imagine 2.0 in the Drawing group
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group). It uses standard OpenAI Images endpoints, supports `1K / 2K / 4K` tiers as well as custom `WxH` pixel dimensions, accepts up to `14` reference images, and bills a flat per-image rate across all sizes.
+This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group). It supports both **OpenAI Images** (`/v1/images/generations`, `/v1/images/edits`) and **OpenAI Chat Completions** (`/v1/chat/completions`, both non-streaming JSON and `stream: true` SSE), outputs `1K / 2K / 4K` tiers or custom `WxH` pixel dimensions, accepts up to `14` reference images or multi-turn conversational edits, and bills a flat per-image rate across all sizes.
 
 ## Endpoints and authentication
 
@@ -18,6 +18,7 @@ This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group)
 | Required token group | API key assigned to `画图分组` |
 | Generation | `POST https://api.klong.lat/v1/images/generations` |
 | Multipart file edit | `POST https://api.klong.lat/v1/images/edits` |
+| Chat generation & multi-turn edit | `POST https://api.klong.lat/v1/chat/completions` (`stream: true` supported) |
 | Price | **`$0.03 / image`** (flat rate across 1K, 2K, 4K, and custom pixels) |
 
 ## Generate an image
@@ -108,17 +109,67 @@ curl https://api.klong.lat/v1/images/generations \
 </Tab>
 </Tabs>
 
+## Chat Completions & multi-turn image editing
+
+Call `/v1/chat/completions` directly from chat UIs such as Cherry Studio, NextChat, LobeChat, or OpenWebUI (both non-streaming and `stream: true` SSE are supported). Generated images are returned as Markdown `![image](https://...)`. You can attach `image_url` inputs or follow up on the previous assistant turn's Markdown image with natural-language edit instructions, and pass `2K`, `4K`, or aspect ratios (`16:9`, `9:16`) either as top-level fields or directly in the prompt.
+
+<Tabs items={['Chat generation (SSE stream)', 'Multimodal / multi-turn edit']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "stream": true,
+    "size": "2K",
+    "aspect_ratio": "16:9",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Cyberpunk rainy street at night, a cute pink dinosaur in a techwear jacket standing outside a neon ramen stall, film photography"
+      }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          { "type": "text", "text": "Keep the character design and restyle as a watercolor storybook illustration, 16:9, 2K" },
+          { "type": "image_url", "image_url": { "url": "https://example.com/ref1.png" } }
+        ]
+      }
+    ]
+  }'
+```
+
+</Tab>
+</Tabs>
+
 ## Parameters and limits
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `model` | string | Required: `grok-imagine-image-2.0` |
-| `prompt` | string | Required: text prompt |
+| `prompt` / `messages` | string / array | Required: `prompt` on Images endpoints; `messages` on `/v1/chat/completions` (supports text, `image_url`, and automatic multi-turn image carry-over) |
+| `stream` | boolean | Optional: supported on `/v1/chat/completions` (`true` for SSE chunks or `false` for JSON) |
 | `n` | integer | Optional: must be `1` |
 | `size` | string | Optional: `1K`, `2K`, `4K`, or `WxH` pixels (edges `64-8192`; `1024x1024` maps to `1K`) |
-| `aspect_ratio` | string | Optional: `1:1`, `4:3`, `3:4`, `16:9`, `9:16` |
+| `aspect_ratio` | string | Optional: `1:1`, `4:3`, `3:4` , `16:9`, `9:16` |
 | `image` | string | Optional: single reference image (URL, Data URL, or Base64) |
 | `images` / `reference_images` | array | Optional: up to `14` reference images |
-| `response_format` | string | Optional: `url` (default, retained ~24h) or `b64_json` |
+| `response_format` | string | Optional: Images endpoints support `url` (default, retained ~24h) or `b64_json` |
 
-> `2K`, `4K`, and custom pixel outputs upscale from a generated `1K` base image. `mask` editing and SSE streaming (`stream: true`) are not supported.
+> `2K`, `4K`, and custom pixel outputs upscale from a generated `1K` base image. `mask` inpainting is not supported.

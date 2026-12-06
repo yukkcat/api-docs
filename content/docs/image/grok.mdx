@@ -1,11 +1,11 @@
 ---
 title: Grok Imagine 图像接口（画图分组）
-description: 画图分组中 xAI Grok Imagine 2.0 的 OpenAI Images 文生图、多图参考编辑与计费说明
+description: 画图分组中 xAI Grok Imagine 2.0 的 OpenAI Images、Chat 对话生图、多图参考编辑与计费说明
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-本页介绍 `画图分组` 中 `grok-imagine-image-2.0` 的调用方式。接口兼容 OpenAI Images 标准请求格式，支持 `1K / 2K / 4K` 及自定义像素尺寸出图、最多 `14` 张参考图融合，所有尺寸统一按张一口价计费。
+本页介绍 `画图分组` 中 `grok-imagine-image-2.0` 的调用方式。接口同时兼容 **OpenAI Images**（`/v1/images/generations`、`/v1/images/edits`）与 **OpenAI Chat Completions**（`/v1/chat/completions`，支持非流式与 `stream: true` SSE 流式返回），支持 `1K / 2K / 4K` 及自定义像素尺寸出图、最多 `14` 张参考图融合与多轮对话修图，所有尺寸统一按张一口价计费。
 
 ## 接口与认证
 
@@ -18,6 +18,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 令牌要求 | 具备 `画图分组` 访问权限的 API Key |
 | 文生图 / 参考图生成 | `POST https://api.klong.lat/v1/images/generations` |
 | 本地上传参考图编辑 | `POST https://api.klong.lat/v1/images/edits` |
+| 对话生图 / 多轮修图 | `POST https://api.klong.lat/v1/chat/completions`（支持 `stream: true`） |
 | 计费标准 | **`$0.03 / 张`**（1K / 2K / 4K 及自定义尺寸同价） |
 
 ## 文生图示例
@@ -108,17 +109,67 @@ curl https://api.klong.lat/v1/images/generations \
 </Tab>
 </Tabs>
 
+## 对话生图与多轮修图（Chat Completions）
+
+支持在 Cherry Studio、NextChat、LobeChat、OpenWebUI 等标准聊天客户端中直接调用 `/v1/chat/completions`（支持非流式与 `stream: true` SSE 流式返回），响应内容以标准 Markdown 图片 `![image](https://...)` 返回。支持传入多模态 `image_url` 参考图，也支持基于上一轮生成的 Markdown 图片直接发送文字指令进行多轮连续修图；可在顶层参数或提示词中指定 `2K`、`4K` 及画幅比例（如 `16:9`、`9:16`）。
+
+<Tabs items={['Chat 文生图 (SSE 流式)', '多模态参考图 / 多轮修图']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "stream": true,
+    "size": "2K",
+    "aspect_ratio": "16:9",
+    "messages": [
+      {
+        "role": "user",
+        "content": "赛博朋克雨夜街头，一只穿着机能风夹克的小恐龙站在霓虹拉面摊前，胶片摄影质感"
+      }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          { "type": "text", "text": "保留主体角色特征，改为水彩绘本插画风格，16:9，2K" },
+          { "type": "image_url", "image_url": { "url": "https://example.com/ref1.png" } }
+        ]
+      }
+    ]
+  }'
+```
+
+</Tab>
+</Tabs>
+
 ## 参数与限制说明
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
 | `model` | string | 必填：固定填 `grok-imagine-image-2.0` |
-| `prompt` | string | 必填：图像描述提示词 |
+| `prompt` / `messages` | string / array | 必填：Images 接口传 `prompt`；Chat 接口传 `messages`（支持文本、`image_url` 及多轮历史图片继承） |
+| `stream` | boolean | 可选：仅 `/v1/chat/completions` 支持 `true`（SSE 流式返回 Markdown 图片链接）或 `false` |
 | `n` | integer | 可选：固定支持 `1`（单次请求生成 1 张） |
 | `size` | string | 可选：`1K`、`2K`、`4K`，或具体像素 `宽x高`（边长 `64-8192`，`1024x1024` 按 `1K` 处理） |
 | `aspect_ratio` | string | 可选：`1:1`、`4:3`、`3:4`、`16:9`、`9:16` |
 | `image` | string | 可选：单张参考图（URL、Data URL 或 Base64） |
 | `images` / `reference_images` | array | 可选：多张参考图数组，最多 `14` 张 |
-| `response_format` | string | 可选：`url`（默认，图片 URL 保留约 24 小时）或 `b64_json` |
+| `response_format` | string | 可选：Images 接口支持 `url`（默认，图片 URL 保留约 24 小时）或 `b64_json` |
 
-> 说明：`2K`、`4K` 及自定义像素均基于 `1K` 原图放大至目标尺寸；当前接口不支持 `mask` 蒙版编辑，也不支持 SSE 流式返回。
+> 说明：`2K`、`4K` 及自定义像素均基于 `1K` 原图放大至目标尺寸；当前接口不支持 `mask` 局部蒙版编辑。
