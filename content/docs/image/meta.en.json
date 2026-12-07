@@ -10,6 +10,7 @@
     "gemini",
     "nano-banana",
     "---Request guidance---",
+    "async-tasks",
     "openai-parameters",
     "openai-chat-responses"
   ]

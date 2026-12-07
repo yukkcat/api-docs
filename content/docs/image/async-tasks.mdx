@@ -1,0 +1,208 @@
+---
+title: 异步任务生图接口
+description: 全系列画图模型的异步任务提交、状态轮询、多图并发与本地参考图上传说明
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+除了同步等待图片生成的 `/v1/images/generations` 与 `/v1/images/edits` 外，平台提供统一的**异步画图任务接口**（`POST /v1/images/tasks` 提交任务 + `GET /v1/images/tasks/:task_id` 轮询结果）。
+
+异步模式适合**批量并发抽卡（`n = 1`–`10`）**、**4K 高分辨率出图**、**小程序 / 移动端防长连接断连**以及**队列化业务后台**：请求在百毫秒内返回任务 ID，后台自动完成生图并将产物转存至 R2 高速图床直链，任务失败自动按 `0` 张全额退回预扣额度。
+
+## 接口概览
+
+| 项目 | 值 |
+| --- | --- |
+| API 根地址 | `https://api.klong.lat` |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` |
+| 提交异步生图 / 编辑任务 | `POST https://api.klong.lat/v1/images/tasks`（支持 `application/json` 与 `multipart/form-data`） |
+| 查询异步任务状态与结果 | `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
+| 通用网关任务查询（兼容） | `GET https://api.klong.lat/v1/tasks/{task_id}` |
+| 结果交付格式 | 统一返回 R2 图片临时直链 `data[].url`（有效期约 24 小时，请及时下载转存） |
+
+## 支持模型与分组
+
+异步接口无需更换 API Key，直接复用现有各画图分组令牌即可调用对应模型：
+
+| 所属分组 | 支持模型 | 异步单次 `n` 范围 | 计费与退费规则 |
+| --- | --- | --- | --- |
+| `gpt-image` / `gpt-image codex` / `gpt-image ad` / `gpt-image 官转` | `gpt-image-2`、`gpt-image-2.5`、`gpt-image-2.6` 全系列（含 `-1k`、`-exact`、`-flare`、`-sunburst`、`-open`） | `1`–`10` | 按实际生成张数结算；失败 `0` 张自动全额退费 |
+| `画图分组`（Grok Imagine） | `grok-imagine-image-2.0` | `1`–`10` | `$0.03 / 张`；失败自动全额退费 |
+| `画图分组`（即梦 Seedream） | `seedream-5.5`、`seedream-5.5-b`、`seedream-5.0-pro` | `1`–`10` | `$0.08`–`$0.09 / 张`；失败自动全额退费 |
+| `画图分组`（Nano Banana） | `nano-banana`、`nano-banana2`、`nano-banana-pro`、`nano-banana-2.1`、`nano-banana-2-lite` | `1`–`10` | `$0.05 / 张`；失败自动全额退费 |
+
+## 1. 提交异步任务
+
+`POST /v1/images/tasks` 同时覆盖**文生图**与**参考图编辑**：未传参考图时执行文生图；传入 `image` / `images` / `reference_images`（JSON URL、Data URL 或 `multipart/form-data` 本地文件）时自动切换为参考图编辑。
+
+<Tabs items={['cURL（JSON 文生图）', 'cURL（multipart 本地参考图）', 'Python（提交 + 自动轮询）']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "赛博朋克雨夜街头，一只穿着机能风夹克的小恐龙站在霓虹拉面摊前，电影感广角",
+    "aspect_ratio": "16:9",
+    "size": "2K",
+    "n": 2
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-2.1" \
+  -F "image=@input.png" \
+  -F "prompt=保留人物造型与构图，改为吉卜力手绘水彩动画风格" \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "n=1"
+```
+
+上传多张本地参考图时，可重复添加多个 `-F "image=@ref1.png" -F "image=@ref2.png"` 字段（单张上限 30 MB，单次请求总上传上限 100 MB）。
+
+</Tab>
+<Tab>
+
+```python
+import time
+import requests
+
+API_BASE = "https://api.klong.lat"
+API_KEY = "<API_KEY>"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+# 1. 提交异步生图任务
+submit_resp = requests.post(
+    f"{API_BASE}/v1/images/tasks",
+    headers=HEADERS,
+    json={
+        "model": "gpt-image-2.6",
+        "prompt": "清晨阳光下的极简北欧风书房，窗外是雪山与松林，插画质感",
+        "size": "1536x1024",
+        "n": 2,
+    },
+    timeout=30,
+)
+submit_resp.raise_for_status()
+task = submit_resp.json()
+task_id = task["id"]
+print("Submitted task:", task_id)
+
+# 2. 轮询任务状态（建议间隔 2~3 秒）
+while True:
+    time.sleep(2.5)
+    status_resp = requests.get(
+        f"{API_BASE}/v1/images/tasks/{task_id}",
+        headers=HEADERS,
+        timeout=30,
+    )
+    status_resp.raise_for_status()
+    result = status_resp.json()
+    print(f"Status: {result['status']} ({result.get('progress', '')})")
+
+    if result["status"] == "completed":
+        for idx, item in enumerate(result.get("data", []), start=1):
+            print(f"Image {idx}: {item['url']}")
+        break
+    if result["status"] == "failed":
+        raise RuntimeError(f"Task failed: {result.get('error')}")
+```
+
+</Tab>
+</Tabs>
+
+### 提交响应示例
+
+```json
+{
+  "id": "task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB",
+  "object": "image.task",
+  "model": "grok-imagine-image-2.0",
+  "status": "queued",
+  "progress": "0%",
+  "created_at": 1796622065
+}
+```
+
+## 2. 查询任务状态与结果
+
+使用提交时同一用户的 API Key 调用 `GET /v1/images/tasks/{task_id}`（推荐轮询间隔 `2`–`3` 秒）：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+### 状态流转说明
+
+| `status` | 含义 | 客户端处理建议 |
+| --- | --- | --- |
+| `queued` | 已入队等待调度 | 继续按 `2`–`3` 秒间隔轮询 |
+| `in_progress` | 上游正在生成并转存 R2 | 继续轮询，可参考 `progress` 字段展示进度 |
+| `completed` | 生成完成（终态） | 从 `data[].url` 读取全部图片直链并下载保存 |
+| `failed` | 生成失败（终态，已自动退费） | 读取 `error.code` 与 `error.message`，不再继续轮询 |
+
+<Tabs items={['成功响应（completed）', '失败响应（failed）']}>
+<Tab>
+
+```json
+{
+  "id": "task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB",
+  "object": "image.task",
+  "model": "grok-imagine-image-2.0",
+  "status": "completed",
+  "progress": "100%",
+  "created_at": 1796622065,
+  "completed_at": 1796622089,
+  "data": [
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/gk/2026-12-07/f1b1abd22042420da8af8b7f66a42e38.jpg"
+    },
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/gk/2026-12-07/03d1043bf2714330bb0dc8fd58071bd3.jpg"
+    }
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "id": "task_example_failed",
+  "object": "image.task",
+  "model": "nano-banana-2.1",
+  "status": "failed",
+  "progress": "100%",
+  "error": {
+    "code": "image_generation_failed",
+    "message": "prompt or image unsafe"
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+## 请求参数说明
+
+| 参数 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | 是 | 目标画图模型名称（需与当前令牌所属分组匹配） |
+| `prompt` | string | 是 | 生图或改图提示词 |
+| `n` | integer | 否 | 生成张数，取值范围 `1`–`10`，默认 `1` |
+| `size` | string | 否 | 像素尺寸（如 `"1024x1024"`、`"1536x1024"`）、比例或档位（`"1K"` / `"2K"` / `"4K"`） |
+| `aspect_ratio` | string | 否 | 宽高比（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`；传 `"auto"` 自动忽略交由上游处理） |
+| `image_size` | string | 否 | 分辨率档位 `"1K"`、`"2K"`、`"4K"`（兼容别名 `resolution`、`imageSize`） |
+| `quality` | string | 否 | 质量偏好（如 `"auto"`、`"high"`） |
+| `output_format` | string | 否 | 输出格式偏好（如 `"png"`、`"jpeg"`、`"webp"`，视具体模型支持而定） |
+| `image` / `images` / `reference_images` | string / array / file | 否 | 单张或多张参考图；JSON 支持公网 HTTPS URL 或 Data URL，`multipart/form-data` 支持直接上传本地图片文件 |
+| `mask` | string / file | 否 | 局部重绘蒙版（仅支持蒙版编辑的 `gpt-image` 系列可用） |

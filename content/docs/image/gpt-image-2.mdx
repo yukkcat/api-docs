@@ -13,6 +13,7 @@ description: GPT Image 文生图、图像编辑、GIF、SVG 与请求参数说�
 | --- | --- | --- |
 | <code>POST /v1/images/generations</code> | 文生图；也兼容带参考图的编辑请求 | JSON；参考图编辑兼容 multipart/form-data |
 | <code>POST /v1/images/edits</code> | 图生图、蒙版编辑 | JSON 或 multipart/form-data |
+| <code>POST /v1/images/tasks</code> + <code>GET /v1/images/tasks/&#123;task_id&#125;</code> | 异步提交与状态轮询（防长连接超时，详见[异步任务生图接口](/docs/image/async-tasks)） | JSON 或 multipart/form-data |
 
 GPT Image 也可通过 <code>/v1/chat/completions</code> 和 <code>/v1/responses</code> 调用；这两种接口使用各自的消息/工具结构，详见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
 

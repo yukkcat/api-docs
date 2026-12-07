@@ -18,6 +18,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 令牌要求 | 具备 `画图分组` 访问权限的 API Key |
 | 文生图 / 参考图生成 | `POST https://api.klong.lat/v1/images/generations` |
 | 本地上传参考图编辑 | `POST https://api.klong.lat/v1/images/edits` |
+| 异步任务提交 / 查询 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（详见[异步任务生图接口](/docs/image/async-tasks)） |
 | 对话生图 / 多轮修图 | `POST https://api.klong.lat/v1/chat/completions`（支持 `stream: true`） |
 | 计费标准 | **`$0.03 / 张`**（1K / 2K / 4K 及自定义尺寸同价） |
 
@@ -165,9 +166,9 @@ curl https://api.klong.lat/v1/chat/completions \
 | `model` | string | 必填：固定填 `grok-imagine-image-2.0` |
 | `prompt` / `messages` | string / array | 必填：Images 接口传 `prompt`；Chat 接口传 `messages`（支持文本、`image_url` 及多轮历史图片继承） |
 | `stream` | boolean | 可选：仅 `/v1/chat/completions` 支持 `true`（SSE 流式返回 Markdown 图片链接）或 `false` |
-| `n` | integer | 可选：固定支持 `1`（单次请求生成 1 张） |
-| `size` | string | 可选：`1K`、`2K`、`4K`，或具体像素 `宽x高`（边长 `64-8192`，`1024x1024` 按 `1K` 处理） |
-| `aspect_ratio` | string | 可选：`1:1`、`4:3`、`3:4`、`16:9`、`9:16` |
+| `n` | integer | 可选：生成图片张数，支持 `1`–`10`（默认 `1`，按实际生成张数计费） |
+| `size` | string | 可选：`1K`、`2K`、`4K`，或具体像素 `宽x高`（边长 `64-8192`，`1024x1024` 按 `1K` 处理；传 `"auto"` 自动忽略） |
+| `aspect_ratio` | string | 可选：`1:1`、`4:3`、`3:4`、`16:9`、`9:16`（传 `"auto"` 自动忽略） |
 | `image` | string | 可选：单张参考图（URL、Data URL 或 Base64） |
 | `images` / `reference_images` | array | 可选：多张参考图数组，最多 `14` 张 |
 | `response_format` | string | 可选：Images 接口支持 `url`（默认，图片 URL 保留约 24 小时）或 `b64_json` |

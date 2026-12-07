@@ -13,6 +13,7 @@ This page covers GPT Image endpoints, model names, parameters, and common reques
 | --- | --- | --- |
 | <code>POST /v1/images/generations</code> | Text-to-image; also accepts references for editing | JSON; multipart/form-data is also accepted for reference-image editing |
 | <code>POST /v1/images/edits</code> | Image editing and mask-guided editing | JSON or multipart/form-data |
+| <code>POST /v1/images/tasks</code> + <code>GET /v1/images/tasks/&#123;task_id&#125;</code> | Asynchronous task submission and polling (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) | JSON or multipart/form-data |
 
 GPT Image is also available through <code>/v1/chat/completions</code> and <code>/v1/responses</code>. Those endpoints use their own message and tool schemas; see [Chat and Responses images](/en/docs/image/openai-chat-responses).
 

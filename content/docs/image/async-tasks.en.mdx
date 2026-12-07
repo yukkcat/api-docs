@@ -1,0 +1,208 @@
+---
+title: Asynchronous Image Tasks
+description: Submit, poll, batch-generate (n=1-10), and edit images asynchronously across all image models
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+In addition to synchronous `/v1/images/generations` and `/v1/images/edits`, the platform provides unified **asynchronous image task endpoints** (`POST /v1/images/tasks` to submit + `GET /v1/images/tasks/:task_id` to poll).
+
+Asynchronous tasks return a task ID within milliseconds, avoiding client or reverse-proxy HTTP timeouts on **multi-image batches (`n = 1`–`10`)**, **4K ultra-HD renders**, and **mobile or queued backend workloads**. Completed images are delivered as fast R2 CDN URLs, and failed tasks automatically settle at `0` images for a full quota refund.
+
+## Endpoints
+
+| Item | Value |
+| --- | --- |
+| API root | `https://api.klong.lat` |
+| Authentication | `Authorization: Bearer <API_KEY>` |
+| Submit task (generate or edit) | `POST https://api.klong.lat/v1/images/tasks` (`application/json` or `multipart/form-data`) |
+| Poll task status & result | `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
+| Generic task status (compatible) | `GET https://api.klong.lat/v1/tasks/{task_id}` |
+| Output delivery | Temporary R2 direct URLs in `data[].url` (retained ~24 hours; download promptly for permanent storage) |
+
+## Supported models and groups
+
+Use the exact same API keys and groups as synchronous image endpoints:
+
+| Token group | Supported models | Async `n` range | Billing & refund policy |
+| --- | --- | --- | --- |
+| `gpt-image` / `gpt-image codex` / `gpt-image ad` / `gpt-image 官转` | Full `gpt-image-2`, `gpt-image-2.5`, and `gpt-image-2.6` families (including `-1k`, `-exact`, `-flare`, `-sunburst`, `-open`) | `1`–`10` | Billed per generated image; `0` charge (automatic full refund) on failure |
+| `画图分组` (Grok Imagine) | `grok-imagine-image-2.0` | `1`–`10` | `$0.03 / image`; automatic full refund on failure |
+| `画图分组` (Seedream) | `seedream-5.5`, `seedream-5.5-b`, `seedream-5.0-pro` | `1`–`10` | `$0.08`–`$0.09 / image`; automatic full refund on failure |
+| `画图分组` (Nano Banana) | `nano-banana`, `nano-banana2`, `nano-banana-pro`, `nano-banana-2.1`, `nano-banana-2-lite` | `1`–`10` | `$0.05 / image`; automatic full refund on failure |
+
+## 1. Submit an asynchronous task
+
+`POST /v1/images/tasks` handles both **text-to-image generation** and **reference-image editing**: omit reference fields for text-to-image, or include `image` / `images` / `reference_images` (JSON URLs, Data URLs, or `multipart/form-data` local files) for image editing.
+
+<Tabs items={['cURL (JSON generation)', 'cURL (multipart reference edit)', 'Python (submit + poll)']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "Cyberpunk rainy street at night, a cute dinosaur in a techwear jacket outside a neon ramen stall, wide cinematic shot",
+    "aspect_ratio": "16:9",
+    "size": "2K",
+    "n": 2
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-2.1" \
+  -F "image=@input.png" \
+  -F "prompt=Keep the character design and composition, restyle as hand-painted Studio Ghibli watercolor animation" \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "n=1"
+```
+
+Repeat `-F "image=@ref1.png" -F "image=@ref2.png"` to upload multiple local reference images (up to 30 MB per file, 100 MB total per request).
+
+</Tab>
+<Tab>
+
+```python
+import time
+import requests
+
+API_BASE = "https://api.klong.lat"
+API_KEY = "<API_KEY>"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+# 1. Submit async generation task
+submit_resp = requests.post(
+    f"{API_BASE}/v1/images/tasks",
+    headers=HEADERS,
+    json={
+        "model": "gpt-image-2.6",
+        "prompt": "Minimalist Nordic study room bathed in morning sunlight overlooking snow peaks and pine forest, editorial illustration",
+        "size": "1536x1024",
+        "n": 2,
+    },
+    timeout=30,
+)
+submit_resp.raise_for_status()
+task = submit_resp.json()
+task_id = task["id"]
+print("Submitted task:", task_id)
+
+# 2. Poll task status every 2-3 seconds
+while True:
+    time.sleep(2.5)
+    status_resp = requests.get(
+        f"{API_BASE}/v1/images/tasks/{task_id}",
+        headers=HEADERS,
+        timeout=30,
+    )
+    status_resp.raise_for_status()
+    result = status_resp.json()
+    print(f"Status: {result['status']} ({result.get('progress', '')})")
+
+    if result["status"] == "completed":
+        for idx, item in enumerate(result.get("data", []), start=1):
+            print(f"Image {idx}: {item['url']}")
+        break
+    if result["status"] == "failed":
+        raise RuntimeError(f"Task failed: {result.get('error')}")
+```
+
+</Tab>
+</Tabs>
+
+### Submission response
+
+```json
+{
+  "id": "task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB",
+  "object": "image.task",
+  "model": "grok-imagine-image-2.0",
+  "status": "queued",
+  "progress": "0%",
+  "created_at": 1796622065
+}
+```
+
+## 2. Poll task status and result
+
+Query `GET /v1/images/tasks/{task_id}` with the same user's API key (recommended polling interval: `2`–`3` seconds):
+
+```bash
+curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+### Task lifecycle states
+
+| `status` | Meaning | Client action |
+| --- | --- | --- |
+| `queued` | Accepted and waiting in queue | Continue polling every `2`–`3` seconds |
+| `in_progress` | Generating upstream and storing to R2 | Continue polling; inspect `progress` for percentage |
+| `completed` | Terminal success | Read all image URLs from `data[].url` and save promptly |
+| `failed` | Terminal failure (automatically refunded) | Inspect `error.code` and `error.message`; stop polling |
+
+<Tabs items={['Completed response', 'Failed response']}>
+<Tab>
+
+```json
+{
+  "id": "task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB",
+  "object": "image.task",
+  "model": "grok-imagine-image-2.0",
+  "status": "completed",
+  "progress": "100%",
+  "created_at": 1796622065,
+  "completed_at": 1796622089,
+  "data": [
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/gk/2026-12-07/f1b1abd22042420da8af8b7f66a42e38.jpg"
+    },
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/gk/2026-12-07/03d1043bf2714330bb0dc8fd58071bd3.jpg"
+    }
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "id": "task_example_failed",
+  "object": "image.task",
+  "model": "nano-banana-2.1",
+  "status": "failed",
+  "progress": "100%",
+  "error": {
+    "code": "image_generation_failed",
+    "message": "prompt or image unsafe"
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+## Request parameters
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | Target image model ID matching your token's group |
+| `prompt` | string | Yes | Generation or editing instruction |
+| `n` | integer | No | Number of images to generate (`1`–`10`, default `1`) |
+| `size` | string | No | Pixel size (`"1024x1024"`, `"1536x1024"`), ratio, or tier (`"1K"`, `"2K"`, `"4K"`) |
+| `aspect_ratio` | string | No | Aspect ratio (`"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`; `"auto"` is automatically ignored) |
+| `image_size` | string | No | Resolution tier `"1K"`, `"2K"`, or `"4K"` (aliases: `resolution`, `imageSize`) |
+| `quality` | string | No | Quality preference (`"auto"`, `"high"`) |
+| `output_format` | string | No | Output encoding preference (`"png"`, `"jpeg"`, `"webp"`, model-dependent) |
+| `image` / `images` / `reference_images` | string / array / file | No | Reference image(s) via HTTPS URL, Data URL, or `multipart/form-data` file upload |
+| `mask` | string / file | No | Mask image for localized inpainting (supported on mask-capable `gpt-image` models) |
