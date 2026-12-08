@@ -3,6 +3,7 @@
 ## Image API
 
 - [GPT Image series: OpenAI generation and editing](/en/docs/image/gpt-image-2)
+- [Nano Banana 3 Guide (8K, alpha transparency, lossless UPSCALE, layer decomposition & PDF/video input)](/en/docs/image/nano-banana-3)
 - [Banana group: Gemini protocol](/en/docs/image/gemini)
 - [Drawing group: OpenAI Images calls](/en/docs/image/nano-banana)
 - [Grok Imagine image API](/en/docs/image/grok)

@@ -5,7 +5,18 @@ description: Gemini image requests, URL and Base64 selectors, and SSE response s
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists `gemini-2.5-flash-image`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-nano-banana-2.1` in the Banana group. Use the model and protocol enabled for your group in the Console; see the [pricing page](https://api.klong.lat/pricing). This guide shows Gemini requests and does not imply that every model in the group exposes the same route.
+Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists **`gemini-nano-banana-3`**, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-2.5-flash-image` in the Banana group. **For Nano Banana 3's exclusive native `8K` tier, `background: "TRANSPARENT"` alpha PNGs, `task: "UPSCALE"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).** Use the model and protocol enabled for your group in the Console; see the [pricing page](https://api.klong.lat/pricing).
+
+## Banana group model lineup
+
+| Gemini model ID | Drawing group alias | Resolution tiers | Key capabilities |
+| --- | --- | --- | --- |
+| `gemini-nano-banana-3` | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | Native RGBA transparency (`TRANSPARENT`), lossless `UPSCALE`, 3–6 layer spatial decomposition, PDF & video inputs ([dedicated guide](/en/docs/image/nano-banana-3)) |
+| `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | Enhanced multi-reference consistency and typography |
+| `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | Complex spatial reasoning and detailed retouching (alias `gemini-3-pro-image`) |
+| `gemini-3.1-flash-image-preview` | `nano-banana2` | `512` / `1K` / `2K` / `4K` | High-speed mainstream generation and editing (alias `gemini-3.1-flash-image`) |
+| `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | `512` / `1K` / `2K` / `4K` | Ultra-low-latency lightweight batch generation |
+| `gemini-2.5-flash-image` | `nano-banana` | `1K` | Classic 1st-gen fast single-image generation and editing |
 
 Use this request format for models enabled for Gemini protocol in the Banana group. A model name can appear under more than one group or protocol route; do not infer cross-group access or identical channel capabilities from its name. For OpenAI Images examples, see the [Drawing group (Nano Banana)](/en/docs/image/nano-banana).
 
@@ -127,9 +138,12 @@ Gemini routes ignore top-level `response_format` and `responseFormat`; do not us
 
 | Field | Purpose |
 | --- | --- |
-| `generationConfig.imageConfig.aspectRatio` | A ratio such as `1:1`, `16:9`, `9:16`, `4:3`, or `3:4` |
-| `generationConfig.imageConfig.imageSize` | A tier such as `1K`, `2K`, or `4K`, subject to model and channel support |
-| Top-level `output_format` | Actual encoding: `png`, `jpeg`, or `webp`; `jpg` means `jpeg` |
+| `generationConfig.imageConfig.aspectRatio` | Ratio such as `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `21:9` (`gemini-nano-banana-3` also supports `1:4`, `4:1`, `1:8`, `8:1`; omit during `UPSCALE`) |
+| `generationConfig.imageConfig.imageSize` | Tier: `512` (Flash 2 / Lite), `1K`, `2K`, `4K`, plus **`8K` (`gemini-nano-banana-3` only)** |
+| `generationConfig.imageConfig.background` | Alpha transparency (`gemini-nano-banana-3` only): `AUTO`, `TRANSPARENT` (RGBA PNG), or `OPAQUE` |
+| `generationConfig.imageConfig.task` | Specialized task (`gemini-nano-banana-3` only): `UPSCALE` (image-only lossless upsampling) or `SVG_LAYERING` (see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
+| `generationConfig.responseFormat.image.mimeType` | Native output MIME constraint (e.g., `IMAGE_PNG`, `IMAGE_JPEG`; ensures lossless PNG across all layers in layer decomposition) |
+| Top-level `output_format` | Platform transcoding extension: `png`, `jpeg`, or `webp`; `jpg` means `jpeg` |
 
 You can supply a ratio or tier alone. Omitting both leaves selection to the upstream. Omit `aspectRatio` rather than sending `"auto"`. A tier is not an exact pixel size: the Flash `16:9 + 2K` sample returned `2752×1536`, not a fixed `2048×1152`. This round did not test 4K; support is not promised for every channel.
 

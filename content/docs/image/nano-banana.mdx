@@ -7,9 +7,20 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana 插画" width="220" />
 
-定价页当前列出的画图分组模型包括 `nano-banana`、`nano-banana2`、`nano-banana-pro`、`nano-banana-2.1`、`nano-banana-2-lite` 和 `nana-banana-2.1`。本页示例说明 OpenAI Images 调用；模型可用性、完整名称和协议路由以控制台实际分组及[定价页](https://api.klong.lat/pricing)为准。
+定价页当前列出的画图分组模型包括 `nano-banana-3`（兼容 `nano-banana3`）、`nano-banana-2.1`（兼容 `nana-banana-2.1`）、`nano-banana-pro`、`nano-banana2`（兼容 `nano-banana-2`）、`nano-banana-2-lite` 和 `nano-banana`。本页示例说明全系通用的 OpenAI Images 调用；**香蕉 3 独占的原生 `8K`、`background: "transparent"` 透明背景、`task: "upscale"` 无损直超分、多图层空间拆解及 PDF / 视频输入详见[香蕉 3 专篇（Nano Banana 3）](/docs/image/nano-banana-3)**。模型可用性、完整名称和协议路由以控制台实际分组及[定价页](https://api.klong.lat/pricing)为准。
 
-本页示例使用 OpenAI Images 调用。若要使用 `contents`、`generationConfig`，请在控制台确认当前分组开放 Gemini 路由，再按[香蕉分组（Gemini 协议）](/docs/image/gemini)的格式调用；不要仅凭模型名推断可用协议。模型可用性以密钥所属分组为准。
+本页示例使用 OpenAI Images 调用。若要使用 `contents`、`generationConfig`，请在控制台确认当前分组开放 Gemini 路由，再按[香蕉分组（Gemini 协议）](/docs/image/gemini)或[香蕉 3 专篇](/docs/image/nano-banana-3)的格式调用；不要仅凭模型名推断可用协议。模型可用性以密钥所属分组为准。
+
+## 全系模型规格与选型对照
+
+| 画图分组模型 ID | 对应 Gemini 底座 | 分辨率档位范围 | 原生透明背景 | 无损直超分 (`upscale`) | 定位与推荐场景 |
+| --- | --- | --- | --- | --- | --- |
+| `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **支持**（真 RGBA PNG） | **支持**（`2K` / `4K` / `8K`） | 最新旗舰：8K 超清商业大片、游戏/电商透明图标、无损放大与图层拆解（[查看专篇](/docs/image/nano-banana-3)） |
+| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | 不支持 | 不支持 | 均衡主力：多图角色一致性、图文排版与日常 2K/4K 创作 |
+| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | 不支持 | 不支持 | 高阶精绘：复杂构图推理、长文本理解与精细光影修图 |
+| `nano-banana2` | `gemini-3.1-flash-image-preview` | `512` / `1K` / `2K` / `4K` | 不支持 | 不支持 | 高速主力：兼顾出图速度、文字渲染准确度与高性价比 |
+| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `512` / `1K` / `2K` / `4K` | 不支持 | 不支持 | 轻量极速：高并发批量草图、缩略图与低延迟实时预览 |
+| `nano-banana` | `gemini-2.5-flash-image` | `1K` | 不支持 | 不支持 | 经典一代：兼容旧版业务工作流的快速单图生成与编辑 |
 
 ## 接口与认证
 
@@ -21,7 +32,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 文生图 | `POST /v1/images/generations` |
 | 图片编辑 | `POST /v1/images/edits` |
 | 异步任务提交 / 查询 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（详见[异步任务生图接口](/docs/image/async-tasks)） |
-| 常见示例模型 | `nano-banana2`、`nano-banana-pro` |
+| 常见示例模型 | `nano-banana-3`、`nano-banana-2.1`、`nano-banana2`、`nano-banana-pro` |
 
 ## 文生图
 
@@ -124,7 +135,9 @@ curl https://api.klong.lat/v1/images/edits \
 | --- | --- | --- |
 | `size` | 目标像素 | `"2048x2048"` |
 | `aspect_ratio` | 图片比例 | `"16:9"` |
-| `image_size` | 分辨率档位 | `"1K"`、`"2K"`、`"4K"` |
+| `image_size` | 分辨率档位 | `"512"`、`"1K"`、`"2K"`、`"4K"`（`nano-banana-3` 另支持 `"8K"`） |
+| `background` | 透明背景控制（`nano-banana-3` 专属） | `"transparent"`、`"opaque"`、`"auto"` |
+| `task` | 专用图像任务（`nano-banana-3` 专属） | `"upscale"`（无损构图直超分，无需传 `prompt`） |
 | `response_format` | URL 或 Base64 交付 | `"url"`、`"b64_json"` |
 | `output_format` | 图片文件的真实编码 | `"png"`、`"jpeg"`、`"webp"` |
 
@@ -181,7 +194,7 @@ for index, item in enumerate(result.data):
 
 2026-09-24 实测通过 Nano2/Pro 文生图和图生图、URL/Base64，以及部分 PNG/JPEG/WebP 组合。Nano2 还验证了标准 Chat 图生图和 Chat SSE，后者首次返回 400、重试后成功；这不是每种模型与协议组合均无错误的保证。
 
-- 建议使用 `n: 1`；输入参考图数量与输出图片数量是两个概念，多图支持应按渠道验证。
-- 当前接口不支持 `mask`、`output_compression`；`background` 不提供透明背景控制。
+- 建议使用 `n: 1`（批量抽卡可搭配 `/v1/images/tasks` 异步接口传 `n = 1`–`10`）；输入参考图数量与输出图片数量是两个概念，多图支持应按渠道验证。
+- `nano-banana-3` 已原生支持 `background: "transparent"`（输出真 RGBA 透明 PNG）、`8K` 档位与 `task: "upscale"` 无损直超分（详见[香蕉 3 专篇](/docs/image/nano-banana-3)）；其余早期 Nano 模型不支持通过 `background` 控制透明背景，全系当前 OpenAI Images 路由均不使用 `mask` 蒙版字段。
 - NewAPI 的 Chat 入口不接受 `response_format: "url"` 或 `"b64_json"` 这种字符串图片参数。使用分组默认交付方式，或改用本页 Images 接口按请求控制返回方式。
 - 本轮没有完成 Nano Responses 的端到端验证，不能仅替换 GPT Responses 示例中的模型名就视为已支持。Chat 已验证的请求与返回见[对话与 Responses 生图](/docs/image/openai-chat-responses)。

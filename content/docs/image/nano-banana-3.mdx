@@ -1,0 +1,472 @@
+---
+title: 香蕉 3 专篇（Nano Banana 3）
+description: 香蕉 3（gemini-nano-banana-3 / nano-banana-3）的 8K 超清生图、原生透明背景、无损构图超分、多图层空间拆解及 PDF / 视频多模态输入全指南
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+<img src="/gemini-avatar.svg" alt="Nano Banana 3 插画" width="220" />
+
+**香蕉 3（Gemini Nano Banana 3）** 是新一代旗舰多模态图像生成与编辑模型，在保留全比例高保真文生图与参考图融合能力的基础上，原生新增 **`8K` 超高分辨率直出**、**真 Alpha 透明背景（RGBA PNG）**、**无损构图直超分（`UPSCALE`）**、**全画布像素对齐多图层空间拆解（3–6 层）**，以及 **PDF 文档与视频（MP4 / YouTube 链接）多模态理解生图**。
+
+平台同时开放 **Gemini 原生协议**（香蕉分组）与 **OpenAI Images / 异步任务协议**（画图分组），同一底层能力可按业务技术栈任选接入。具体可用模型与单价以控制台分组和[定价页](https://api.klong.lat/pricing)为准。
+
+## 接口、模型名与双协议对照
+
+| 项目 | 香蕉分组（Gemini 原生协议） | 画图分组（OpenAI 兼容协议） |
+| --- | --- | --- |
+| API 根地址 | `https://api.klong.lat` | `https://api.klong.lat`（SDK 填 `https://api.klong.lat/v1`） |
+| 标准模型 ID | `gemini-nano-banana-3` | `nano-banana-3`（兼容别名 `nano-banana3`） |
+| 认证请求头 | `Authorization: Bearer <API_KEY>` 或 `x-goog-api-key: <API_KEY>` | `Authorization: Bearer <API_KEY>` |
+| 同步生成 / 编辑 | `POST /v1beta/models/gemini-nano-banana-3:generateContent` | `POST /v1/images/generations`、`POST /v1/images/edits` |
+| 流式 / 异步任务 | `POST /v1beta/models/gemini-nano-banana-3:streamGenerateContent?alt=sse` | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` |
+| 分辨率档位 | `1K`（默认）、`2K`、`4K`、**`8K`** | `1K`、`2K`、`4K`、**`8K`**（或 `quality: "max"`） |
+| 支持宽高比 | `1:1`、`2:3`、`3:2`、`3:4`、`4:3`、`4:5`、`5:4`、`9:16`、`16:9`、`21:9` 及超长宽比 `1:4`、`4:1`、`1:8`、`8:1` | 同左（通过 `aspect_ratio` 或像素 `size` 指定） |
+
+## 香蕉全系核心能力世代对比
+
+| 能力维度 | 香蕉 3（`gemini-nano-banana-3` / `nano-banana-3`） | 香蕉 2.1 / Pro（`nano-banana-2.1` / `nano-banana-pro`） | 香蕉 2 / Lite / 1（`nano-banana2` / `nano-banana-2-lite` / `nano-banana`） |
+| --- | --- | --- | --- |
+| 最高输出档位 | **原生 `8K`**（`1:1` 达 `8192×8192`） | `4K` | `4K`（香蕉 2 / Lite 另支持 `512` 轻量档；香蕉 1 为 `1K`） |
+| 原生透明背景（`background`） | **原生支持**（真 8-bit RGBA PNG，`alpha = 0`） | 不支持参数级透明控制 | 不支持参数级透明控制 |
+| 无损构图直超分（`task: "UPSCALE"`） | **原生支持**（原构图无损放大至 `2K` / `4K` / `8K`） | 不支持（仅支持提示词重绘放大） | 不支持 |
+| 全画布多图层空间拆解 | **原生支持**（单次返回 3–6 张像素对齐底图 + 透明前景层） | 不支持原生多图层同步拆解 | 不支持 |
+| PDF / 视频多模态输入生图 | **原生支持**（`application/pdf`、`video/mp4`、YouTube 链接） | 以图片与文本输入为主 | 以图片与文本输入为主 |
+| 思考档位（`thinkingLevel`） | `MINIMAL`、`MEDIUM`（默认）、`HIGH` | 依具体底座支持 | 依具体底座支持 |
+
+---
+
+## 1. 超清文生图（`1K` / `2K` / `4K` / `8K`）
+
+香蕉 3 是香蕉系列中唯一原生支持 **`8K`** 输出的模型（`1:1` 实测像素 `8192×8192`）。生成 `4K` 或 `8K` 大图耗时通常在 `20`–`75` 秒之间，同步请求请将客户端超时设为 **`300` 秒**以上，或优先使用[异步任务接口](/docs/image/async-tasks)避免客户端长连接断开。
+
+<Tabs items={['Gemini 协议（返回 URL）', 'Gemini 协议（返回 Base64）', 'OpenAI Images', '异步任务（推荐 4K / 8K）']}>
+<Tab>
+
+在本平台 Gemini 兼容路由中，`responseModalities: ["TEXT"]` 代表生成图片并返回 R2 高速图床直链（同时写入 `parts[].file_data.file_uri`）：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "阿尔卑斯雪山脚下的玻璃木屋，清晨丁达尔阳光穿透松林，8K 商业建筑摄影细节"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "MEDIUM"},
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "8K"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+需要直接获取原始图片字节 Base64 时，将 `responseModalities` 设为 `["IMAGE"]`（返回在 `parts[].inline_data.data`）：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "微距镜头下的机械腕表镂空陀飞轮机芯，蓝宝石表镜与黄铜齿轮纹理"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["IMAGE"],
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "4K"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+OpenAI `/v1/images/generations` 支持通过 `image_size: "8K"`（或 `quality: "max"` / `"xhigh"`、`size: "8192x8192"`）触发香蕉 3 的 8K 档位：
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "阿尔卑斯雪山脚下的玻璃木屋，清晨丁达尔阳光穿透松林，商业建筑摄影",
+    "aspect_ratio": "16:9",
+    "image_size": "8K",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "未来悬浮生态城市全景，超精细建筑材质与云层光影",
+    "aspect_ratio": "16:9",
+    "image_size": "8K",
+    "n": 1
+  }'
+```
+
+提交后使用 `GET https://api.klong.lat/v1/images/tasks/{task_id}` 每 `2`–`3` 秒轮询一次即可在 `data[0].url` 获取 R2 原图链接。
+
+</Tab>
+</Tabs>
+
+---
+
+## 2. 原生透明背景（Native Alpha Transparency）
+
+香蕉 3 原生支持 Alpha 透明通道生成与保透明编辑，**无需在提示词里手写“透明背景”或后期抠图**，直接输出无棋盘格伪影的真 `8-bit RGBA` PNG（`color_type = 6`，背景像素 `alpha = 0`），非常适合游戏道具图标、电商白底/透明商品图、UI 贴纸与品牌徽章。
+
+| 取值（不区分大小写） | 行为说明 |
+| --- | --- |
+| `"TRANSPARENT"` / `"transparent"` | **强制生成透明背景**，自动输出 RGBA `image/png`（不可同时强制要求 `jpeg` 输出，否则返回 `400`） |
+| `"OPAQUE"` / `"opaque"` | 强制生成不透明完整背景 |
+| `"AUTO"` / `"auto"`（默认） | 由模型根据提示词语义自动决定是否生成透明通道 |
+
+<Tabs items={['Gemini 协议', 'OpenAI Images', 'OpenAI 透明图编辑']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "一颗晶莹剔透的 3D 红色草莓游戏道具图标，柔和边缘高光"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "2K",
+        "background": "TRANSPARENT"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "金色立体冠军奖杯徽章图标，柔和金属反射",
+    "size": "1024x1024",
+    "background": "transparent",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+传入已有图片并指定 `background: "transparent"`，可直接将主体无损提取到透明背景或对透明图层做二次改色：
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@product.jpg" \
+  -F "prompt=抠出画面中央的运动鞋主体并置于透明背景上，保留鞋带与边缘阴影细节" \
+  -F "background=transparent" \
+  -F "image_size=2K"
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 3. 超分放大（无损构图直超分 `UPSCALE` 与提示词超分）
+
+香蕉 3 提供两种超分工作流，适用于不同业务场景：
+
+### 模式 A：官方无损构图直超分（`task: "UPSCALE"`）
+
+当你希望**严格保持原图构图、人物五官、文字排版与宽高比完全不变**，仅将分辨率无损补充纹理放大至 `2K`、`4K` 或 `8K` 时，使用官方直超分任务 `task: "UPSCALE"`。
+
+> **官方直超分四条硬性规则（必读）：**
+> 1. **纯图片输入，严禁传文字提示词**：`parts` 中只能放 `1`–`14` 张输入图片（OpenAI 接口不要传 `prompt` 或留空），**附带任何用户文字都会被上游拒绝并返回 `400 INVALID_ARGUMENT`**。
+> 2. **保持原图比例，不要传 `aspectRatio`**：直超分严格沿用每张输入图的原始宽高比（网关已自动为您剥离误传的 `aspectRatio`）。输入图单边需在 `16 px`–`16384 px` 之间，比例在 `1:8`–`8:1` 之间。
+> 3. **`8K` 直超的最低输入尺寸要求**：`2K` 与 `4K` 直超可接受任意小图（`1K` 图直超 `4K` 实测输出 `4096×4096`）；但**直超 `8K` 要求输入图至少达到 `2K` 级别**（如 `2048×2048` 或长边 `≥ 4096 px`）。若原图只有 `1K`（如 `1024×1024`），请先 `UPSCALE` 到 `"2K"`，再拿 `2K` 结果 `UPSCALE` 到 `"8K"`。
+> 4. **禁止附带工具**：直超分期间不支持挂载 Google Search 等工具（网关已自动处理）。
+
+<Tabs items={['Gemini 协议（1K -> 4K）', 'OpenAI Edits（multipart 直超分）', '异步任务直超分（推荐 4K / 8K）']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"inlineData": {"mimeType": "image/png", "data": "<PNG_1K_BASE64>"}}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {
+        "task": "UPSCALE",
+        "imageSize": "4K"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@input_2k.png" \
+  -F "task=upscale" \
+  -F "image_size=8K" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+`POST /v1/images/tasks` 在 `task: "upscale"` 时允许省略 `prompt`：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/input_1k.png"],
+    "task": "upscale",
+    "image_size": "4K"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### 模式 B：提示词重绘超分（老图修复 / 细节增强）
+
+如果原图存在严重压缩噪点、模糊涂抹，或希望在放大的同时微调光影质感，**不要设置 `task: "UPSCALE"`**，直接走常规参考图编辑并指定 `imageSize: "4K"` 或 `"8K"`：
+
+```json
+{
+  "contents": [{
+    "role": "user",
+    "parts": [
+      {"inlineData": {"mimeType": "image/jpeg", "data": "<LOW_RES_BASE64>"}},
+      {"text": "对这张低清照片进行 4K 超清修复，去除压缩噪点，还原清晰自然的皮肤纹理、织物细节与真实光影，严格保持原图人物与构图不变"}
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["TEXT"],
+    "imageConfig": {"aspectRatio": "3:4", "imageSize": "4K"}
+  }
+}
+```
+
+---
+
+## 4. 全画布多图层空间拆解与 SVG 分层说明
+
+### 多图层空间拆解（Multi-Layer Decomposition，推荐）
+
+香蕉 3 支持在**单次请求**中将一张复合海报、电商主图或插画自动拆解为 **3–6 张同画布尺寸、像素坐标严格 1:1 对齐的独立图层**（按 Z 轴从底到顶排列）：
+
+- **第 0 层（Layer 0）**：自动移除所有前景元素并智能补全（Inpaint）后的**干净完整背景底图**；
+- **第 1..N 层（Layer 1..N）**：每个前景主体各自独立置于**真 RGBA 透明背景**上的图层，保持原图精确像素位置，可直接导入 Photoshop / Figma / Canvas 叠加编辑。
+
+搭配 `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` 可确保第 0 层底图与后续透明前景层**全部统一输出为无损 PNG**。
+
+<Tabs items={['Gemini JSON 请求', 'Python 逐层保存全部图层']}>
+<Tab>
+
+```json
+{
+  "contents": [{
+    "role": "user",
+    "parts": [
+      {"inlineData": {"mimeType": "image/png", "data": "<POSTER_BASE64>"}},
+      {"text": "将这张设计图按 Z 轴顺序拆解为独立的全画布对齐图层：(1) 移除所有前景主体并补全后的干净背景层，(2) 主视觉人物独立在透明背景上的图层，(3) 标题与装饰徽章独立在透明背景上的图层。所有图层保持原始精确像素坐标。"}
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["IMAGE"],
+    "responseFormat": {
+      "image": {"mimeType": "IMAGE_PNG"}
+    },
+    "imageConfig": {
+      "aspectRatio": "1:1",
+      "imageSize": "2K"
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```python
+import base64
+from pathlib import Path
+import requests
+
+resp = requests.post(
+    "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent",
+    headers={"Authorization": "Bearer <API_KEY>"},
+    json={
+        "contents": [{
+            "role": "user",
+            "parts": [
+                {"inlineData": {"mimeType": "image/png", "data": "<POSTER_BASE64>"}},
+                {"text": "Decompose this graphic into 3 separate full-canvas registered layers in z-order: (1) clean inpainted background with foreground objects removed, (2) main subject isolated on a transparent background, (3) foreground badge/title isolated on a transparent background."},
+            ],
+        }],
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "responseFormat": {"image": {"mimeType": "IMAGE_PNG"}},
+            "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"},
+        },
+    },
+    timeout=300,
+)
+resp.raise_for_status()
+
+layer_idx = 0
+for part in resp.json()["candidates"][0]["content"]["parts"]:
+    inline = part.get("inline_data") or part.get("inlineData")
+    if inline and inline.get("data"):
+        out_path = Path(f"layer_{layer_idx}.png")
+        out_path.write_bytes(base64.b64decode(inline["data"]))
+        print(f"Saved {out_path} ({inline.get('mime_type') or inline.get('mimeType')})")
+        layer_idx += 1
+```
+
+</Tab>
+</Tabs>
+
+### 关于官方矢量分层参数（`task: "SVG_LAYERING"`）的渠道说明
+
+平台网关与协议层已完整接通 `generationConfig.imageConfig.task: "SVG_LAYERING"`（及 OpenAI 接口 `task: "svg_layering"`），可识别并转存包含可编辑 `<g>` 分组与 `<text>` 文本节点的 `image/svg+xml`（`.svg`）与光栅预览图（`.png`）。
+
+需要注意上游渠道差异：
+- **官方单轮 Interactions API Key 渠道**：单轮调用可直接返回 `.svg` + `.png` 双产物（不支持多轮会话与联网搜索工具）。
+- **AI Studio 网页协议号池渠道**：Google 网页端上游目前强制将 `GenerateContent` 包装为多轮会话上下文，尚未开放单轮 `SVG_LAYERING`，直接传入会返回 `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`。在常规号池分组需要分层素材时，请直接使用上方的**多图层空间拆解**方案。
+
+---
+
+## 5. PDF 文档与视频多模态输入生图
+
+香蕉 3 支持直接读取 **PDF 文档（`application/pdf`）** 与 **视频文件 / YouTube 链接（`video/mp4`）**，无需先在业务侧拆页截图或抽帧，即可一步生成数据信息图、论文视觉摘要卡片、视频封面与分镜海报。
+
+<Tabs items={['PDF 生成信息图卡片', '本地 MP4 视频生成海报', 'YouTube 视频链接生成海报']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"inlineData": {"mimeType": "application/pdf", "data": "<PDF_BASE64>"}},
+        {"text": "阅读这份 PDF 报告的核心指标与结论，设计一张现代扁平商业风格的 16:9 中文高管汇报信息图卡片，排版清晰、数据准确。"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"inlineData": {"mimeType": "video/mp4", "data": "<MP4_BASE64>"}},
+        {"text": "捕捉这段视频中的核心主角动作与场景氛围，生成一张电影级 16:9 宣传海报。"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+通过 `fileData` 直接传入公开 YouTube 视频链接（`mimeType` 填 `"video/mp4"`），模型会自动解析整段视频内容并出图：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {
+          "fileData": {
+            "mimeType": "video/mp4",
+            "fileUri": "https://www.youtube.com/watch?v=UTdfxFyOQTI"
+          }
+        },
+        {"text": "提炼该视频的核心主题与视觉元素，生成一张 16:9 精选封面海报。"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 常见问题与排错速查
+
+| 现象或报错信息 | 原因分析 | 解决方法 |
+| --- | --- | --- |
+| `400 INVALID_ARGUMENT`（调用 `UPSCALE` 时） | 同时传了文字 `prompt` / `text`、传了 `aspectRatio`，或拿低于 `2K` 的小图直接直超 `8K` | `UPSCALE` 仅传图片、去掉文字提示词；`1K` 小图先直超 `"2K"` 再直超 `"8K"` |
+| `400 INVALID_ARGUMENT`（调用 `TRANSPARENT` 时） | 同时请求了 `"output_format": "jpeg"` 或 `IMAGE_JPEG` | 透明通道必须使用 `PNG`（默认）或 `WebP`，删除 `jpeg` 格式限制 |
+| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | 当前路由落在 AI Studio 网页协议号池上游，该上游暂未开放单轮 `SVG_LAYERING` | 改用本页第 4 节的**全画布多图层空间拆解**获取独立透明 PNG 图层，或切换至官方 Interactions API Key 渠道 |
+| `4K` / `8K` 或多图层拆解客户端超时断连 | 超高分辨率与多图层单次输出达 `3780`–`11340` image tokens，耗时较 `1K` 更长 | 同步调用将 HTTP 客户端 `timeout` 调至 `300s` 以上，或改用 `POST /v1/images/tasks` 异步轮询 |

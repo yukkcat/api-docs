@@ -3,7 +3,7 @@ title: 图片尺寸、返回方式与文件编码
 description: OpenAI 图片请求的尺寸优先级、图片交付方式、真实文件编码与精确尺寸规则
 ---
 
-[GPT Image 系列](/docs/image/gpt-image-2)与[画图分组（Nano Banana）](/docs/image/nano-banana)共用 OpenAI Images 的基本请求与响应结构：`model`、`prompt`、编辑参考图，以及 `data[].url` / `data[].b64_json`。具体模型和渠道能力以定价页与控制台为准。
+[GPT Image 系列](/docs/image/gpt-image-2)、[香蕉 3 专篇](/docs/image/nano-banana-3)与[画图分组（Nano Banana）](/docs/image/nano-banana)共用 OpenAI Images 的基本请求与响应结构：`model`、`prompt`、编辑参考图，以及 `data[].url` / `data[].b64_json`。具体模型和渠道能力以定价页与控制台为准。
 
 本页的实测数字和案例来自 2026-09-24 的历史测试记录，不代表当前所有模型或渠道的承诺。`aspect_ratio`、`image_size` 等属于平台扩展，不代表所有上游原生接受这些字段；当前模型与能力请以[定价页](https://api.klong.lat/pricing)和控制台为准。香蕉分组的 Gemini 字段见[Gemini 协议](/docs/image/gemini)。
 
@@ -12,11 +12,13 @@ description: OpenAI 图片请求的尺寸优先级、图片交付方式、真实
 | 参数 | 作用 | 平台规则与适用范围 |
 | --- | --- | --- |
 | `model` | 选择模型与渠道 | 使用后台已有名称 |
-| `prompt` | Images 提示词 | 文生图、编辑都需要 |
+| `prompt` | Images 提示词 | 文生图、常规编辑都需要（`nano-banana-3` 调用 `task: "upscale"` 直超分时须省略） |
 | `image` / `reference_images` | 编辑参考图 | JSON URL / Data URL 数组；multipart 使用 `image` 或 `image[]` 文件字段 |
-| `size` | 明确像素或兼容旧尺寸写法 | `2048x2048` 优先级最高；也兼容 `16:9`、`2K` |
-| `aspect_ratio` | 宽高比 | 正整数比例，如 `1:1`、`16:9`、`9:16` |
-| `image_size` | 分辨率档位 | `1K` / `2K` / `4K`，大小写不敏感 |
+| `size` | 明确像素或兼容旧尺寸写法 | `2048x2048` 优先级最高；也兼容 `16:9`、`2K`、`8K` |
+| `aspect_ratio` | 宽高比 | 正整数比例，如 `1:1`、`16:9`、`9:16`（`nano-banana-3` 另支持 `1:4`、`4:1`、`1:8`、`8:1`） |
+| `image_size` | 分辨率档位 | `512` / `1K` / `2K` / `4K`（`nano-banana-3` 另支持 **`8K`**），大小写不敏感 |
+| `background` | 透明背景控制 | `nano-banana-3` 支持 `"transparent"` / `"opaque"` / `"auto"`（输出真 RGBA PNG） |
+| `task` | 专用图像任务 | `nano-banana-3` 支持 `"upscale"`（无损构图直超分，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
 | `response_format` | 图片怎样出现在响应里 | Images 使用 `url` 或 `b64_json`；受分组强制策略约束，不可直接套到 Chat |
 | `output_format` | 图片字节的真实编码 | `png` / `jpeg` / `webp`；`jpg` 等同 `jpeg` |
 | `quality` | 请求的质量偏好 | 支持的档位及实际应用取决于模型和渠道 |
@@ -105,7 +107,7 @@ Images 与本平台 Responses 用 `response_format`；Gemini 用 `generationConf
 
 省略 `output_format` 时，非流式 Images、Chat 和 Responses 保留生成或缩放后的编码；Images SSE 默认 PNG。需要特定文件格式时应显式指定，不要仅修改下载文件后缀。
 
-已有透明像素在 PNG / WebP 编码时可保留；JPEG 转换会将透明区域填白。这不等于支持通过 `background: "transparent"` 生成透明图。编码发生在生成、缩放之后；转换错误不会自动重新生图。判断格式应检查真实图片字节，而不是只改文件后缀。
+已有透明像素在 PNG / WebP 编码时可保留；JPEG 转换会将透明区域填白。其中 `nano-banana-3` 已原生支持通过 `background: "transparent"` 直接生成真 RGBA 透明背景图（详见[香蕉 3 专篇](/docs/image/nano-banana-3)），其余未声明支持的模型不能仅凭该字段生成透明通道。编码发生在生成、缩放之后；转换错误不会自动重新生图。判断格式应检查真实图片字节，而不是只改文件后缀。
 
 ### 各接口的图片位置
 
@@ -144,7 +146,7 @@ result = client.images.generate(
 | --- | --- |
 | `mask` | 按模型与渠道区分：GPT Image 的编辑接口支持蒙版编辑，限制见 [GPT Image 限制速查](/docs/image/gpt-image-2#限制速查)；Nano Banana 当前不支持，其他模型请查看各自说明，不要仅凭 OpenAI Images 协议推断 |
 | `output_compression` | 当前文档覆盖的接口未将其列为受支持的控制项；实际能力仍以模型和渠道说明为准 |
-| `background` | 当前不提供透明背景控制 |
+| `background` | `nano-banana-3` 原生支持 `"transparent"` / `"opaque"` / `"auto"` 透明背景控制；其余未声明支持的模型不提供该控制 |
 | `partial_images` | 没有真实生成中间帧；SSE 主要交付完成图片 |
 | 多图 `n` | 请求数量不保证所有模型和渠道都足量交付；检查响应中的实际图片项 |
 | 4K、所有模型与编码组合 | 未穷举验证；不要将单个用例通过视为通用能力保证 |

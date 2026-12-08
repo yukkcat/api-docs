@@ -3,7 +3,7 @@ title: Image Dimensions, Delivery, and Encoding
 description: Dimension precedence, image delivery, file encoding, and exact-size rules for OpenAI image requests
 ---
 
-The [GPT Image series](/en/docs/image/gpt-image-2) and the [Drawing group (Nano Banana)](/en/docs/image/nano-banana) share the basic OpenAI Images request and response structure: `model`, `prompt`, edit references, and `data[].url` / `data[].b64_json`. Check the pricing page and Console for current model and channel capabilities.
+The [GPT Image series](/en/docs/image/gpt-image-2), [Nano Banana 3](/en/docs/image/nano-banana-3), and the [Drawing group (Nano Banana)](/en/docs/image/nano-banana) share the basic OpenAI Images request and response structure: `model`, `prompt`, edit references, and `data[].url` / `data[].b64_json`. Check the pricing page and Console for current model and channel capabilities.
 
 Test counts and examples on this page come from historical platform tests run on September 24, 2026; they are not guarantees for every current model or channel. `aspect_ratio` and `image_size` are platform extensions, not fields every upstream accepts natively. For current models and capabilities, check the [pricing page](https://api.klong.lat/pricing) and Console. See [Banana group (Gemini protocol)](/en/docs/image/gemini) for Gemini selectors.
 
@@ -12,11 +12,13 @@ Test counts and examples on this page come from historical platform tests run on
 | Parameter | Purpose | Platform behavior and scope |
 | --- | --- | --- |
 | `model` | Select model and channel | Use an existing service model name |
-| `prompt` | Images prompt | Required for generation and editing |
+| `prompt` | Images prompt | Required for generation and standard edits (must be omitted when `task: "upscale"` is set on `nano-banana-3`) |
 | `image` / `reference_images` | Edit references | JSON URL / Data URL arrays; multipart files named `image` or `image[]` |
-| `size` | Explicit pixels or legacy dimension syntax | `2048x2048` has highest priority; `16:9` and `2K` also accepted |
-| `aspect_ratio` | Aspect ratio | Positive integer ratios such as `1:1`, `16:9`, `9:16` |
-| `image_size` | Resolution tier | `1K` / `2K` / `4K`, case insensitive |
+| `size` | Explicit pixels or legacy dimension syntax | `2048x2048` has highest priority; `16:9`, `2K`, and `8K` also accepted |
+| `aspect_ratio` | Aspect ratio | Positive integer ratios such as `1:1`, `16:9`, `9:16` (`nano-banana-3` also supports `1:4`, `4:1`, `1:8`, `8:1`) |
+| `image_size` | Resolution tier | `512` / `1K` / `2K` / `4K` (`nano-banana-3` also supports **`8K`**), case insensitive |
+| `background` | Alpha transparency | `nano-banana-3` supports `"transparent"` / `"opaque"` / `"auto"` (RGBA PNG) |
+| `task` | Specialized image task | `nano-banana-3` supports `"upscale"` (lossless direct upsampling; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
 | `response_format` | How the image is delivered | Images accepts `url` or `b64_json`, subject to forced group policy; do not copy this string field into Chat |
 | `output_format` | Actual image encoding | `png` / `jpeg` / `webp`; `jpg` means `jpeg` |
 | `quality` | Requested quality preference | Supported tiers and behavior depend on model and channel |
@@ -105,7 +107,7 @@ Images and this platform's Responses use `response_format`; Gemini uses `generat
 
 When `output_format` is omitted, non-streaming Images, Chat, and Responses preserve the generated or resized encoding; Images SSE defaults to PNG. Set the format explicitly when required instead of just changing the download's file extension.
 
-PNG / WebP can preserve existing transparent pixels; JPEG conversion fills them with white. This does not imply support for generating transparency with `background: "transparent"`. Encoding happens after generation and resizing; a conversion failure does not automatically generate another image. Check the actual bytes instead of only changing the filename extension.
+PNG / WebP can preserve existing transparent pixels; JPEG conversion fills them with white. `nano-banana-3` natively supports generating true RGBA transparent backgrounds via `background: "transparent"` (see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)); other models do not generate an alpha channel from that parameter alone. Encoding happens after generation and resizing; a conversion failure does not automatically generate another image. Check the actual bytes instead of only changing the filename extension.
 
 ### Where to find the image
 
@@ -144,7 +146,7 @@ result = client.images.generate(
 | --- | --- |
 | `mask` | Support depends on the model and channel: GPT Image's editing endpoint supports mask-guided editing; see [GPT Image limits](/en/docs/image/gpt-image-2#limits-at-a-glance). Nano Banana currently does not; check each other model's guide instead of inferring support from the OpenAI Images protocol |
 | `output_compression` | This parameter is not listed as a supported control in the endpoints covered here; check the selected model and channel for actual capabilities |
-| `background` | Does not currently provide transparent-background control |
+| `background` | `nano-banana-3` natively supports `"transparent"` / `"opaque"` / `"auto"` RGBA control; other models do not provide transparent-background control |
 | `partial_images` | No real intermediate generation frames; SSE mainly delivers completed images |
 | Multiple images with `n` | The requested count is not guaranteed across all models and channels; inspect the actual image items in the response |
 | 4K and every model / encoding combination | Not exhaustively tested; one successful case is not a universal capability guarantee |

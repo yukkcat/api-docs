@@ -1,0 +1,472 @@
+---
+title: Nano Banana 3 Guide
+description: Complete guide to Gemini Nano Banana 3 (gemini-nano-banana-3 / nano-banana-3) — native 8K generation, RGBA alpha transparency, lossless UPSCALE, multi-layer spatial decomposition, and PDF / video multimodal inputs
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+<img src="/gemini-avatar.svg" alt="Nano Banana 3 illustration" width="220" />
+
+**Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`)** is Google's flagship multimodal image generation and editing model. Beyond high-fidelity text-to-image synthesis and multi-reference editing, it introduces **native `8K` output**, **native RGBA alpha transparency**, **lossless-composition direct upsampling (`UPSCALE`)**, **3–6 layer full-canvas spatial decomposition**, and **direct PDF and video (`video/mp4` & YouTube URL) multimodal understanding**.
+
+The platform exposes Nano Banana 3 across both the **native Gemini protocol** (Banana group) and **OpenAI Images / Async Tasks endpoints** (Drawing group). Check your Console group assignment and the [pricing page](https://api.klong.lat/pricing) for current availability and per-image rates.
+
+## Endpoints, model IDs, and dual-protocol matrix
+
+| Item | Banana group (Gemini protocol) | Drawing group (OpenAI-compatible) |
+| --- | --- | --- |
+| API root | `https://api.klong.lat` | `https://api.klong.lat` (SDK Base URL: `https://api.klong.lat/v1`) |
+| Model ID | `gemini-nano-banana-3` | `nano-banana-3` (alias: `nano-banana3`) |
+| Authentication | `Authorization: Bearer <API_KEY>` or `x-goog-api-key: <API_KEY>` | `Authorization: Bearer <API_KEY>` |
+| Synchronous generate / edit | `POST /v1beta/models/gemini-nano-banana-3:generateContent` | `POST /v1/images/generations`, `POST /v1/images/edits` |
+| Streaming / Async tasks | `POST /v1beta/models/gemini-nano-banana-3:streamGenerateContent?alt=sse` | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` |
+| Resolution tiers | `1K` (default), `2K`, `4K`, **`8K`** | `1K`, `2K`, `4K`, **`8K`** (or `quality: "max"`) |
+| Aspect ratios | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus extreme ratios `1:4`, `4:1`, `1:8`, `8:1` | Same (via `aspect_ratio` or pixel `size`) |
+
+## Banana lineup capability comparison
+
+| Capability | Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`) | Nano Banana 2.1 / Pro (`nano-banana-2.1` / `nano-banana-pro`) | Nano Banana 2 / Lite / 1 (`nano-banana2` / `nano-banana-2-lite` / `nano-banana`) |
+| --- | --- | --- | --- |
+| Max resolution tier | **Native `8K`** (`8192×8192` at `1:1`) | `4K` | `4K` (Banana 2 / Lite also support `512`; Banana 1 outputs `1K`) |
+| Native alpha transparency (`background`) | **Supported** (true 8-bit RGBA PNG, `alpha = 0`) | Not supported via parameter | Not supported via parameter |
+| Direct lossless upsampling (`task: "UPSCALE"`) | **Supported** (`2K` / `4K` / `8K` preserving exact composition) | Not supported (prompt-based upscale only) | Not supported |
+| Multi-layer spatial decomposition | **Supported** (3–6 registered full-canvas layers in one response) | Not supported natively | Not supported |
+| PDF & video multimodal input | **Supported** (`application/pdf`, `video/mp4`, YouTube URLs) | Primarily text & image references | Primarily text & image references |
+| Thinking levels (`thinkingLevel`) | `MINIMAL`, `MEDIUM` (default), `HIGH` | Depends on base model | Depends on base model |
+
+---
+
+## 1. Ultra-HD generation (`1K` / `2K` / `4K` / `8K`)
+
+Nano Banana 3 is the only model in the Banana family with native **`8K`** output (`8192×8192` verified at `1:1`). Because `4K` and `8K` renders typically take `20`–`75` seconds, configure a client HTTP timeout of **`300` seconds or higher** for synchronous calls, or prefer [Asynchronous Image Tasks](/en/docs/image/async-tasks) to avoid connection drops.
+
+<Tabs items={['Gemini (URL delivery)', 'Gemini (Base64 delivery)', 'OpenAI Images', 'Async Task (recommended for 8K)']}>
+<Tab>
+
+On Klong's Gemini-compatible route, `responseModalities: ["TEXT"]` generates the image and delivers a fast R2 CDN URL (in `parts[].file_data.file_uri`):
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "A glass-and-timber cabin at the foot of the Swiss Alps, morning sunbeams piercing through pine mist, 8K architectural photography"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "MEDIUM"},
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "8K"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+Set `responseModalities` to `["IMAGE"]` when you want raw Base64 bytes directly in `parts[].inline_data.data`:
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Macro shot of a skeleton tourbillon mechanical watch movement, brushed brass gears and sapphire crystal reflections"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["IMAGE"],
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "4K"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+Select `8K` on `/v1/images/generations` via `image_size: "8K"` (or `quality: "max"` / `"xhigh"`, `size: "8192x8192"`):
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "A glass-and-timber cabin at the foot of the Swiss Alps, morning sunbeams piercing through pine mist, architectural photography",
+    "aspect_ratio": "16:9",
+    "image_size": "8K",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "Panoramic floating eco-city above dramatic clouds, intricate architectural materials and golden-hour lighting",
+    "aspect_ratio": "16:9",
+    "image_size": "8K",
+    "n": 1
+  }'
+```
+
+Poll `GET https://api.klong.lat/v1/images/tasks/{task_id}` every `2`–`3` seconds and read the completed R2 URL from `data[0].url`.
+
+</Tab>
+</Tabs>
+
+---
+
+## 2. Native alpha transparency (`TRANSPARENT`)
+
+Nano Banana 3 natively generates and edits images with a true alpha channel — **no need to prompt for transparency or run post-hoc background removal**. It outputs genuine `8-bit RGBA` PNGs (`color_type = 6`, background `alpha = 0`) free of checkerboard artifacts, ideal for game item icons, e-commerce cutouts, stickers, and UI badges.
+
+| Value (case-insensitive) | Behavior |
+| --- | --- |
+| `"TRANSPARENT"` / `"transparent"` | **Forces a transparent background**, returning RGBA `image/png` (incompatible with forced `jpeg` output, which returns `400`) |
+| `"OPAQUE"` / `"opaque"` | Forces a fully opaque background |
+| `"AUTO"` / `"auto"` (default) | Lets the model decide between transparent and opaque based on the prompt |
+
+<Tabs items={['Gemini protocol', 'OpenAI Images', 'OpenAI alpha-preserving edit']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "A cute 3D glossy red strawberry game item icon with soft rim highlights"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "2K",
+        "background": "TRANSPARENT"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "A golden 3D championship trophy badge icon with soft metallic reflections",
+    "size": "1024x1024",
+    "background": "transparent",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass an existing photo with `background: "transparent"` to isolate subjects onto a clean alpha channel or edit existing transparent assets:
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@product.jpg" \
+  -F "prompt=Isolate the sneaker in the center onto a transparent background, preserving lace details and crisp edges" \
+  -F "background=transparent" \
+  -F "image_size=2K"
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 3. Super-resolution (`UPSCALE` vs. prompt-driven upscaling)
+
+Nano Banana 3 supports two distinct upscaling workflows:
+
+### Mode A: Direct lossless-composition upsampling (`task: "UPSCALE"`)
+
+Use `task: "UPSCALE"` when you need to **strictly preserve exact composition, faces, typography, and aspect ratio** while upsampling detail to `2K`, `4K`, or `8K`.
+
+> **Four official rules for `UPSCALE`:**
+> 1. **Image-only input (no text prompt):** Supply `1`–`14` input images with **no user text part or `prompt`**. Including user text returns `400 INVALID_ARGUMENT`.
+> 2. **Omit `aspectRatio`:** Direct upsampling preserves each input image's aspect ratio (the gateway automatically strips accidental `aspectRatio` fields). Input sides must be `16 px`–`16384 px` with aspect ratio between `1:8` and `8:1`.
+> 3. **Minimum input size for `8K`:** `2K` and `4K` accept sub-1K inputs directly (`1024×1024` upscales to `4096×4096` at `4K`). **`8K` direct upsampling requires at least a `2K`-tier input** (e.g., `2048×2048` or long edge `≥ 4096 px`). To reach `8K` from a `1K` image, upscale to `"2K"` first and then upscale the `2K` output to `"8K"`.
+> 4. **No search/code tools:** Tools such as Google Search grounding are disabled automatically during `UPSCALE`.
+
+<Tabs items={['Gemini protocol (1K -> 4K)', 'OpenAI Edits (multipart)', 'Async Task upscale']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"inlineData": {"mimeType": "image/png", "data": "<PNG_1K_BASE64>"}}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {
+        "task": "UPSCALE",
+        "imageSize": "4K"
+      }
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@input_2k.png" \
+  -F "task=upscale" \
+  -F "image_size=8K" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+`POST /v1/images/tasks` allows omitting `prompt` when `task: "upscale"` is set:
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/input_1k.png"],
+    "task": "upscale",
+    "image_size": "4K"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### Mode B: Prompt-driven restorative upscaling
+
+When an input image suffers from heavy compression artifacts, blur, or needs creative texture refinement during enlargement, **omit `task: "UPSCALE"`** and send a standard edit prompt with `imageSize: "4K"` or `"8K"`:
+
+```json
+{
+  "contents": [{
+    "role": "user",
+    "parts": [
+      {"inlineData": {"mimeType": "image/jpeg", "data": "<LOW_RES_BASE64>"}},
+      {"text": "Restore and upscale this low-resolution photo to crisp 4K detail, removing JPEG artifacts and reconstructing natural skin, fabric, and lighting textures while keeping the subject and framing intact."}
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["TEXT"],
+    "imageConfig": {"aspectRatio": "3:4", "imageSize": "4K"}
+  }
+}
+```
+
+---
+
+## 4. Multi-layer spatial decomposition & `SVG_LAYERING`
+
+### Multi-layer spatial decomposition (3–6 registered layers, recommended)
+
+In **one request**, Nano Banana 3 can decompose a composite poster, hero banner, or illustration into **3–6 full-canvas, pixel-registered layers** ordered back-to-front (z-order):
+
+- **Layer 0:** Clean **inpainted background** with all foreground subjects removed;
+- **Layers 1..N:** Each foreground element isolated onto its own **RGBA transparent PNG canvas** at exact original pixel coordinates, ready to stack directly in Figma, Photoshop, or HTML Canvas.
+
+Include `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` so Layer 0 is also delivered as lossless PNG alongside the transparent foreground layers.
+
+<Tabs items={['Gemini JSON request', 'Python: save all layers']}>
+<Tab>
+
+```json
+{
+  "contents": [{
+    "role": "user",
+    "parts": [
+      {"inlineData": {"mimeType": "image/png", "data": "<POSTER_BASE64>"}},
+      {"text": "Decompose this design into separate full-canvas registered layers in z-order: (1) clean inpainted background with foreground elements removed, (2) main character isolated on a transparent background, (3) title and badge elements isolated on a transparent background. Preserve exact original pixel coordinates."}
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["IMAGE"],
+    "responseFormat": {
+      "image": {"mimeType": "IMAGE_PNG"}
+    },
+    "imageConfig": {
+      "aspectRatio": "1:1",
+      "imageSize": "2K"
+    }
+  }
+}
+```
+
+</Tab>
+<Tab>
+
+```python
+import base64
+from pathlib import Path
+import requests
+
+resp = requests.post(
+    "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent",
+    headers={"Authorization": "Bearer <API_KEY>"},
+    json={
+        "contents": [{
+            "role": "user",
+            "parts": [
+                {"inlineData": {"mimeType": "image/png", "data": "<POSTER_BASE64>"}},
+                {"text": "Decompose this graphic into 3 separate full-canvas registered layers in z-order: (1) clean inpainted background with foreground objects removed, (2) main subject isolated on a transparent background, (3) foreground badge/title isolated on a transparent background."},
+            ],
+        }],
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "responseFormat": {"image": {"mimeType": "IMAGE_PNG"}},
+            "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"},
+        },
+    },
+    timeout=300,
+)
+resp.raise_for_status()
+
+layer_idx = 0
+for part in resp.json()["candidates"][0]["content"]["parts"]:
+    inline = part.get("inline_data") or part.get("inlineData")
+    if inline and inline.get("data"):
+        out_path = Path(f"layer_{layer_idx}.png")
+        out_path.write_bytes(base64.b64decode(inline["data"]))
+        print(f"Saved {out_path} ({inline.get('mime_type') or inline.get('mimeType')})")
+        layer_idx += 1
+```
+
+</Tab>
+</Tabs>
+
+### Channel note on `task: "SVG_LAYERING"`
+
+The gateway and protocol layer fully wire `generationConfig.imageConfig.task: "SVG_LAYERING"` (and OpenAI `task: "svg_layering"`), preserving editable `<g>` groups and live `<text>` elements in `image/svg+xml` (`.svg`) alongside the flattened `.png` preview.
+
+Note the upstream channel boundary:
+- **Official single-turn Interactions API key channels:** Single-turn requests return `.svg` + `.png` directly (multi-turn chaining and grounding tools are not supported).
+- **AI Studio web-protocol pool channels:** Google's web upstream wraps `GenerateContent` inside a multi-turn session envelope and rejects `SVG_LAYERING` with `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`. On pool channels, use **multi-layer spatial decomposition** above for layered transparent assets.
+
+---
+
+## 5. PDF & video multimodal input
+
+Nano Banana 3 natively ingests **PDF documents (`application/pdf`)** and **videos (`video/mp4` binaries or public YouTube URLs)** without requiring client-side PDF rasterization or video frame extraction.
+
+<Tabs items={['PDF to infographic card', 'Inline MP4 video to poster', 'YouTube URL to poster']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"inlineData": {"mimeType": "application/pdf", "data": "<PDF_BASE64>"}},
+        {"text": "Create a clean 16:9 executive infographic card summarizing the key metrics and conclusions in this PDF report."}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"inlineData": {"mimeType": "video/mp4", "data": "<MP4_BASE64>"}},
+        {"text": "Capture the central action and mood of this video clip in a cinematic 16:9 key-art poster."}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass a public YouTube link directly via `fileData` (`mimeType: "video/mp4"`):
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {
+          "fileData": {
+            "mimeType": "video/mp4",
+            "fileUri": "https://www.youtube.com/watch?v=UTdfxFyOQTI"
+          }
+        },
+        {"text": "Generate a 16:9 editorial cover poster capturing the core themes and visual motifs of this video."}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## Troubleshooting quick reference
+
+| Error or symptom | Cause | Fix |
+| --- | --- | --- |
+| `400 INVALID_ARGUMENT` during `UPSCALE` | Request included text `prompt`, `aspectRatio`, or attempted `1K -> 8K` in one jump | Send image(s) only with no text; upscale sub-2K inputs to `"2K"` first, then `"2K"` to `"8K"` |
+| `400 INVALID_ARGUMENT` with `TRANSPARENT` | Request forced `"output_format": "jpeg"` or `IMAGE_JPEG` | Remove the JPEG override; transparency requires `PNG` (default) or `WebP` |
+| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | Routed to an AI Studio web-protocol pool upstream where `GenerateContent` is stateful | Use **multi-layer spatial decomposition** (Section 4) for layered transparent PNGs, or route through an official Interactions API key channel |
+| Client timeout on `4K` / `8K` or multi-layer decomposition | High-tier and multi-layer outputs consume `3,780`–`11,340` image tokens and take longer than `1K` | Set synchronous HTTP timeout to `300s+`, or submit asynchronously via `POST /v1/images/tasks` |

@@ -18,7 +18,7 @@ const copy = {
     console: 'API 控制台',
     shop: '购买额度',
     sections: [
-      ['图像接口', 'GPT Image、香蕉分组与画图分组的接口说明'],
+      ['图像接口', 'GPT Image、香蕉 3（8K / 透明 / 超分 / 分层）、即梦 Seedream 与 Grok Imagine'],
       ['视频接口', '全系 16 款模型总览：Seedance、Wan / HappyWan、Grok、MiniMax H3、MAGI-2 与 Muse'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
     ],
@@ -29,7 +29,7 @@ const copy = {
     console: 'API Console',
     shop: 'Buy Credits',
     sections: [
-      ['Image API', 'API guides for the GPT Image, Banana, and Drawing groups'],
+      ['Image API', 'GPT Image, Nano Banana 3 (8K / Alpha / Upscale / Layers), Seedream, and Grok Imagine'],
       ['Video API', '16 video models: Seedance, Wan / HappyWan, Grok, MiniMax H3, MAGI-2, and Muse'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
     ],

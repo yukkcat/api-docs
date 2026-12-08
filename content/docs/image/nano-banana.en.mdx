@@ -7,9 +7,20 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana illustration" width="220" />
 
-The pricing page currently lists `nano-banana`, `nano-banana2`, `nano-banana-pro`, `nano-banana-2.1`, `nano-banana-2-lite`, and `nana-banana-2.1` in the Drawing group. This guide shows OpenAI Images requests. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
+The pricing page currently lists `nano-banana-3` (alias `nano-banana3`), `nano-banana-2.1` (alias `nana-banana-2.1`), `nano-banana-pro`, `nano-banana2` (alias `nano-banana-2`), `nano-banana-2-lite`, and `nano-banana` in the Drawing group. This guide covers shared OpenAI Images requests across the lineup; **for Nano Banana 3's exclusive native `8K` output, `background: "transparent"` RGBA alpha channel, `task: "upscale"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)**. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
 
-The examples on this page use OpenAI Images. To use `contents` and `generationConfig`, first confirm that the assigned group enables a Gemini route, then follow the [Banana group (Gemini protocol)](/en/docs/image/gemini) guide. Do not infer protocol availability from the model name alone. Availability depends on your key's group.
+The examples on this page use OpenAI Images. To use `contents` and `generationConfig`, first confirm that the assigned group enables a Gemini route, then follow the [Banana group (Gemini protocol)](/en/docs/image/gemini) or [Nano Banana 3 Guide](/en/docs/image/nano-banana-3). Do not infer protocol availability from the model name alone. Availability depends on your key's group.
+
+## Model lineup and selection matrix
+
+| Drawing group model ID | Underlying Gemini model | Resolution tiers | Native alpha (`background`) | Direct lossless `upscale` | Recommended use cases |
+| --- | --- | --- | --- | --- | --- |
+| `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **Supported** (RGBA PNG) | **Supported** (`2K` / `4K` / `8K`) | Flagship: 8K commercial visuals, transparent icons/cutouts, lossless upscaling & layer decomposition ([dedicated guide](/en/docs/image/nano-banana-3)) |
+| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | Not supported | Not supported | Balanced workhorse: multi-reference consistency, typography, everyday 2K/4K creation |
+| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | Not supported | Not supported | Pro reasoning: complex scene composition, long-prompt adherence, detailed retouching |
+| `nano-banana2` | `gemini-3.1-flash-image-preview` | `512` / `1K` / `2K` / `4K` | Not supported | Not supported | Fast mainstream: strong speed-to-quality ratio and accurate text rendering |
+| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `512` / `1K` / `2K` / `4K` | Not supported | Not supported | Ultra-lightweight: high-concurrency drafts, thumbnails, and low-latency previews |
+| `nano-banana` | `gemini-2.5-flash-image` | `1K` | Not supported | Not supported | Classic 1st-gen: fast 1K generation and editing for legacy workflows |
 
 ## Endpoints and authentication
 
@@ -21,7 +32,7 @@ The examples on this page use OpenAI Images. To use `contents` and `generationCo
 | Image generation | `POST /v1/images/generations` |
 | Image editing | `POST /v1/images/edits` |
 | Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
-| Example models | `nano-banana2`, `nano-banana-pro` |
+| Example models | `nano-banana-3`, `nano-banana-2.1`, `nano-banana2`, `nano-banana-pro` |
 
 ## Generate an image
 
@@ -124,7 +135,9 @@ Repeat `image[]` for multiple files. Let cURL set the `Content-Type` with its mu
 | --- | --- | --- |
 | `size` | Target pixels | `"2048x2048"` |
 | `aspect_ratio` | Image ratio | `"16:9"` |
-| `image_size` | Resolution tier | `"1K"`, `"2K"`, `"4K"` |
+| `image_size` | Resolution tier | `"512"`, `"1K"`, `"2K"`, `"4K"` (`nano-banana-3` also supports `"8K"`) |
+| `background` | Alpha transparency (`nano-banana-3` only) | `"transparent"`, `"opaque"`, `"auto"` |
+| `task` | Specialized image task (`nano-banana-3` only) | `"upscale"` (lossless direct upsampling without `prompt`) |
 | `response_format` | URL or Base64 delivery | `"url"`, `"b64_json"` |
 | `output_format` | Actual image file encoding | `"png"`, `"jpeg"`, `"webp"` |
 
@@ -181,7 +194,7 @@ These responses omit usage and other fields. Images responses differ from Chat M
 
 Live testing on September 24, 2026 covered Nano2/Pro generation and editing, URL/Base64, and selected PNG/JPEG/WebP combinations. Nano2 standard Chat editing and Chat SSE were also tested; SSE initially returned 400 and succeeded on retry. This does not establish error-free behavior for every model and protocol combination.
 
-- Prefer `n: 1`. Reference-image count and output-image count are different; verify multiple-image support for the channel.
-- The API does not currently support `mask` or `output_compression`. `background` does not provide transparent-background control.
+- Prefer `n: 1` on synchronous calls (or `n = 1`–`10` via `/v1/images/tasks`); reference-image count and output-image count are independent.
+- `nano-banana-3` natively supports `background: "transparent"` (true RGBA PNG), `8K` output, and `task: "upscale"` lossless upsampling (see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)). Earlier Nano models do not support transparent-background control via `background`, and `mask` is not used on Nano OpenAI Images routes.
 - NewAPI Chat rejects string image selectors such as `response_format: "url"` or `"b64_json"`. Use the group's delivery default, or use the Images endpoints on this page for per-request delivery selection.
 - Nano Responses was not verified end to end in this run. Merely replacing the model in a GPT Responses example does not establish support. See [Chat and Responses images](/en/docs/image/openai-chat-responses) for verified Chat requests and responses.

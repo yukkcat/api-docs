@@ -29,7 +29,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `gpt-image` / `gpt-image codex` / `gpt-image ad` / `gpt-image 官转` | `gpt-image-2`、`gpt-image-2.5`、`gpt-image-2.6` 全系列（含 `-1k`、`-exact`、`-flare`、`-sunburst`、`-open`） | `1`–`10` | 按实际生成张数结算；失败 `0` 张自动全额退费 |
 | `画图分组`（Grok Imagine） | `grok-imagine-image-2.0` | `1`–`10` | `$0.03 / 张`；失败自动全额退费 |
 | `画图分组`（即梦 Seedream） | `seedream-5.5`、`seedream-5.5-b`、`seedream-5.0-pro` | `1`–`10` | `$0.08`–`$0.09 / 张`；失败自动全额退费 |
-| `画图分组`（Nano Banana） | `nano-banana`、`nano-banana2`、`nano-banana-pro`、`nano-banana-2.1`、`nano-banana-2-lite` | `1`–`10` | `$0.05 / 张`；失败自动全额退费 |
+| `画图分组`（Nano Banana 全系） | **`nano-banana-3`**、`nano-banana-2.1`、`nano-banana-pro`、`nano-banana2`、`nano-banana-2-lite`、`nano-banana` | `1`–`10` | 按张结算（价格以[定价页](https://api.klong.lat/pricing)为准）；失败自动全额退费 |
 
 ## 1. 提交异步任务
 
@@ -197,11 +197,13 @@ curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `model` | string | 是 | 目标画图模型名称（需与当前令牌所属分组匹配） |
-| `prompt` | string | 是 | 生图或改图提示词 |
+| `prompt` | string | 条件必填 | 生图或改图提示词（仅 `nano-banana-3` 设置 `task: "upscale"` 无损直超分时须省略） |
 | `n` | integer | 否 | 生成张数，取值范围 `1`–`10`，默认 `1` |
-| `size` | string | 否 | 像素尺寸（如 `"1024x1024"`、`"1536x1024"`）、比例或档位（`"1K"` / `"2K"` / `"4K"`） |
+| `size` | string | 否 | 像素尺寸（如 `"1024x1024"`、`"1536x1024"`）、比例或档位（`"1K"` / `"2K"` / `"4K"` / `"8K"`） |
 | `aspect_ratio` | string | 否 | 宽高比（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`；传 `"auto"` 自动忽略交由上游处理） |
-| `image_size` | string | 否 | 分辨率档位 `"1K"`、`"2K"`、`"4K"`（兼容别名 `resolution`、`imageSize`） |
+| `image_size` | string | 否 | 分辨率档位 `"512"`、`"1K"`、`"2K"`、`"4K"`，以及 `"8K"`（`nano-banana-3` 专属；兼容别名 `resolution`、`imageSize`） |
+| `background` | string | 否 | 透明背景控制，`"transparent"` / `"opaque"` / `"auto"`（`nano-banana-3` 专属，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
+| `task` | string | 否 | 专用图像任务，如 `"upscale"` 无损构图直超分（`nano-banana-3` 专属） |
 | `quality` | string | 否 | 质量偏好（如 `"auto"`、`"high"`） |
 | `output_format` | string | 否 | 输出格式偏好（如 `"png"`、`"jpeg"`、`"webp"`，视具体模型支持而定） |
 | `image` / `images` / `reference_images` | string / array / file | 否 | 单张或多张参考图；JSON 支持公网 HTTPS URL 或 Data URL，`multipart/form-data` 支持直接上传本地图片文件 |

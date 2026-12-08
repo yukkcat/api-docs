@@ -3,6 +3,7 @@
 ## 图像接口
 
 - [GPT Image 系列：OpenAI 生成与编辑](/docs/image/gpt-image-2)
+- [香蕉 3 专篇（Nano Banana 3：8K、透明背景、无损超分、图层拆解与 PDF/视频输入）](/docs/image/nano-banana-3)
 - [香蕉分组：Gemini 协议](/docs/image/gemini)
 - [画图分组：OpenAI Images 调用方式](/docs/image/nano-banana)
 - [Grok Imagine 图像接口](/docs/image/grok)
