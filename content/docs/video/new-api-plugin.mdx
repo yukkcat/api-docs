@@ -1,13 +1,13 @@
 ---
 title: 下游 New API 站长一键对接插件
-description: 面向下游 New API 站点管理员的官方任务插件，2 分钟一键接入小恐龙全系 11 款视频模型
+description: 面向下游 New API 站点管理员的官方任务插件，2 分钟一键接入小恐龙全系 15 款视频模型
 ---
 
-如果你自己运营着基于 **New API（`v1.0.0-rc.48` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 11 款视频模型**，完整继承：
+如果你自己运营着基于 **New API（`v1.0.0-rc.48` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.1.0`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 15 款视频模型**，完整继承：
 
-- **全系 11 款模型开箱即用**：预置模型列表、默认请求地址与各模型专属计费规格（`usageProfiles`）。
+- **全系 15 款模型开箱即用**：预置模型列表、默认请求地址与各模型专属计费规格（`usageProfiles`）。
 - **免对象存储支持本地文件直传**：插件利用 New API 原生文件占位符自动完成转换，下游无需额外部署 R2 / S3 存储桶，下游客户即可直接使用 `multipart/form-data` 上传本地图片、视频与音频。
-- **按秒 / 按分辨率 / 按次精准结算与自动退费**：任务失败自动归零退费，任务完成后后台「任务日志 -> 制品」可正常在线预览和下载 MP4 视频。
+- **按秒 / 按分辨率 / 按条一口价 / 参考视频实测补差精准结算与自动退费**：任务失败自动归零退费，任务完成后后台「任务日志 -> 制品」可正常在线预览和下载 MP4 视频。
 
 > **注意**：如果你是普通业务开发者、脚本调用或 AI 客户端用户（非搭建 New API 二级中转站），**不需要下载此插件**，直接阅读 [统一视频接口总览](/docs/video/overview) 调用 `/v1/videos` 即可。
 
@@ -17,7 +17,7 @@ description: 面向下游 New API 站点管理员的官方任务插件，2 分�
 
 点击下方链接直接下载插件文件（或通过命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.0.0）</a>
+- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.1.0）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,11 +25,11 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择刚刚下载的 `klong-video-partner.js` 上传。
-3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.0.0`），确认状态为 **已启用**。
+3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.1.0`），确认状态为 **已启用**。
 
 ---
 
-## 第二步：新建 1 个视频渠道接入全部 11 款模型
+## 第二步：新建 1 个视频渠道接入全部 15 款模型
 
 1. 先前往 [小恐龙 API 控制台](https://api.klong.lat/keys) 创建一个令牌，**分组选择 `视频分组`**，复制生成的 `sk-...` 密钥。
 2. 回到你自己的 New API 后台 **「渠道」** 页面，点击 **「添加渠道」**：
@@ -38,9 +38,9 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
    - **分组**：勾选你站内对外开放的视频分组（如 `default` 或 `vip`）
    - **接口地址（Base URL）**：填 `https://api.klong.lat`（注意末尾**不要**加 `/v1`）
    - **密钥（Key）**：粘贴第 1 步在小恐龙创建的 `视频分组` 令牌
-   - **模型**：点击「填入插件支持的模型」（共 11 款），或按需复制：
+   - **模型**：点击「填入插件支持的模型」（共 15 款），或按需复制：
      ```text
-     grok-imagine-video-1.5,minimax-h3,seedance2.0-mini,seedance2.0-fast,wan-3.0,seedance2.0,seedance2.5-flash,seedance2.5,muse-video,seedance2.5-flash-fixed,magi2
+     grok-imagine-video-1.5,minimax-h3,seedance2.0-mini,seedance2.0-fast,seedance2.0-fast-fixed,wan-3.0,happywan,happywan-fixed,seedance2.0,seedance2.0-fixed,seedance2.5-flash,seedance2.5,muse-video,seedance2.5-flash-fixed,magi2
      ```
 3. 点击保存并确保渠道处于 **已启用** 状态。
 
@@ -50,7 +50,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 进入你自己的 New API 后台 **「系统设置 -> 计费设置 -> 模型定价」**（`/system-settings/billing/model-pricing`）。插件已为每款模型内置好可视化档位，你既可以在界面表单中直接填数字，也可以切换到表达式模式参考下方小恐龙基准成本价自行乘以你的利润系数（以下示例为 **原价 1:1 基准表达式**，请将数字替换为你自己的对外售价）：
 
-### 按秒阶梯计费模型（8 款）
+### 按秒阶梯计费模型（9 款）
 
 ```js
 // 1. grok-imagine-video-1.5（拿货价：480p $0.06 | 720p $0.08 | 1080p $0.12 /秒）
@@ -62,32 +62,44 @@ u("resolution") == "1440p" ? tier("1440p", u("seconds") * 0.11) : u("resolution"
 // 3. seedance2.0-mini（拿货价：480p $0.08 | 720p $0.15 /秒）
 u("resolution") == "720p" ? tier("720p", u("seconds") * 0.15) : tier("480p", u("seconds") * 0.08)
 
-// 4. seedance2.0-fast（拿货价：480p $0.15 | 720p $0.20 /秒）
+// 4. happywan（4-45s 拿货价：480p $0.12 | 720p $0.18 | 1080p $0.30 /秒，参考视频同价按秒结算）
+u("resolution") == "480p" ? tier("480P", u("seconds") * 0.12 + u("video_ref_seconds") * 0.12) : u("resolution") == "720p" ? tier("720P", u("seconds") * 0.18 + u("video_ref_seconds") * 0.18) : tier("1080P", u("seconds") * 0.30 + u("video_ref_seconds") * 0.30)
+
+// 5. seedance2.0-fast（拿货价：480p $0.15 | 720p $0.20 /秒）
 u("resolution") == "720p" ? tier("720p", u("seconds") * 0.20) : tier("480p", u("seconds") * 0.15)
 
-// 5. wan-3.0（拿货价：480p $0.17 | 720p $0.38 | 1080p $0.62 /秒）
+// 6. wan-3.0（拿货价：480p $0.17 | 720p $0.38 | 1080p $0.62 /秒）
 u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.62) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.38) : tier("480p", u("seconds") * 0.17)
 
-// 6. seedance2.0（拿货价：480p $0.20 | 720p $0.30 | 1080p $0.95 | 4k $2.21 /秒）
+// 7. seedance2.0（拿货价：480p $0.20 | 720p $0.30 | 1080p $0.95 | 4k $2.21 /秒）
 u("resolution") == "4k" ? tier("4k", u("seconds") * 2.21) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.95) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.30) : tier("480p", u("seconds") * 0.20)
 
-// 7. seedance2.5-flash（拿货价：480p $0.20 | 720p $0.30 /秒）
+// 8. seedance2.5-flash（拿货价：480p $0.20 | 720p $0.30 /秒）
 u("resolution") == "720p" ? tier("720p", u("seconds") * 0.30) : tier("480p", u("seconds") * 0.20)
 
-// 8. seedance2.5（拿货价：480p $0.30 | 720p $0.47 | 1080p $1.10 | 4k $2.68 /秒）
+// 9. seedance2.5（拿货价：480p $0.30 | 720p $0.47 | 1080p $1.10 | 4k $2.68 /秒）
 u("resolution") == "4k" ? tier("4k", u("seconds") * 2.68) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 1.10) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.47) : tier("480p", u("seconds") * 0.30)
 ```
 
-### 按次一口价模型（3 款）
+### 按条一口价模型（6 款）
 
 ```js
-// 9. muse-video（拿货价：$0.20 / 次）
+// 10. muse-video（拿货价：$0.20 / 条）
 tier("request", u("requests") * 0.20)
 
-// 10. seedance2.5-flash-fixed（拿货价：$3.90 / 次，4-30 秒同价）
+// 11. seedance2.0-fast-fixed（4-15s 拿货价：480P $0.60/条 + 参考视频 $0.05/秒 | 720P $0.98/条 + 参考视频 $0.08/秒）
+u("resolution") == "480p" ? tier("480P", u("requests") * 0.60 + u("video_ref_seconds") * 0.05) : tier("720P", u("requests") * 0.98 + u("video_ref_seconds") * 0.08)
+
+// 12. seedance2.0-fixed（4-15s 拿货价：480P $1.20/条 + 参考视频 $0.08/秒 | 720P $2.70/条 + 参考视频 $0.15/秒）
+u("resolution") == "480p" ? tier("480P", u("requests") * 1.20 + u("video_ref_seconds") * 0.08) : tier("720P", u("requests") * 2.70 + u("video_ref_seconds") * 0.15)
+
+// 13. happywan-fixed（4-45s 拿货价：480P $2.40/条+$0.12/秒 | 720P $4.95/条+$0.18/秒 | 1080P $9.90/条+$0.30/秒）
+u("resolution") == "480p" ? tier("480P", u("requests") * 2.40 + u("video_ref_seconds") * 0.12) : u("resolution") == "720p" ? tier("720P", u("requests") * 4.95 + u("video_ref_seconds") * 0.18) : tier("1080P", u("requests") * 9.90 + u("video_ref_seconds") * 0.30)
+
+// 14. seedance2.5-flash-fixed（拿货价：$3.90 / 条，4-30 秒同价）
 tier("request", u("requests") * 3.90)
 
-// 11. magi2（拿货价：$4.50 / 次，4-30 秒 1080P 同价）
+// 15. magi2（拿货价：$4.50 / 条，4-30 秒 1080P 同价）
 tier("request", u("requests") * 4.50)
 ```
 

@@ -45,6 +45,31 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   }'
 ```
 
+### Multimodal references (up to 10 images + 5 videos + 5 audios)
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "Preserve the character design and temple setting, following the reference camera orbit and epic score",
+    "seconds": 15,
+    "aspect_ratio": "21:9",
+    "reference_images": [
+      "https://example.com/hero_design.png",
+      "https://example.com/temple_concept.png"
+    ],
+    "reference_videos": [
+      "https://example.com/orbit_camera.mp4"
+    ],
+    "reference_audios": [
+      "https://example.com/epic_score.mp3"
+    ]
+  }'
+```
+
 ### Request parameters
 
 | Field | Type | Required | Description |

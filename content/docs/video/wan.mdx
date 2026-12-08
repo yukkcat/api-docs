@@ -1,9 +1,17 @@
 ---
-title: Wan 3.0 视频接口
-description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0 多模态视频生成模型
+title: Wan 3.0 & HappyWan 视频接口
+description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0 与 HappyWan 45s 超长全模态视频模型（最高 45 秒、50 图 + 10 视频 + 10 音频与首尾帧控制）
 ---
 
-`wan-3.0` 采用 OpenAI 兼容的异步视频任务接口：先提交生成请求获取任务 `id`，再轮询任务状态，完成后下载视频文件。支持 2-30 秒时长、480P/720P/1080P 三档分辨率、全常用画幅比例，以及图/视频/音频多参考素材输入。
+本页涵盖 Wan 系列全模态长视频生成模型（`wan-3.0`、`happywan`、`happywan-fixed`），均采用 OpenAI 兼容的异步视频任务接口：先提交生成请求获取任务 `id`，再轮询任务状态，完成后下载自带原生音轨的 MP4 视频文件。
+
+### 三款型号核心对比与选型
+
+| 模型名称 (`model`) | 计费方式 | 时长范围 | 分辨率 | 多模态参考上限 | 首尾帧 (`first_frame` / `last_frame`) | 推荐场景 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`happywan`** | 按秒计费 | **`4-45` 秒** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 1.8-45.2s） | **支持**（首帧或首尾帧） | 4–25 秒按需时长、多角色超多素材编排、首尾帧转场，单价低至 `$0.12/秒` |
+| **`happywan-fixed`** | **按条一口价** | **`4-45` 秒同价** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 1.8-45.2s） | **支持**（首帧或首尾帧） | **20–45 秒超长一镜到底**（45s 折合 480P 仅 `$0.053/秒`、720P 仅 `$0.11/秒`、1080P 仅 `$0.22/秒`） |
+| **`wan-3.0`** | 按秒计费 | `2-30` 秒 | `480p` / `720p` / `1080p` | 10 图 + 5 视频 + 5 音频（音视频合计 ≤ 15s） | 不支持独立尾帧 | 2–3 秒极短镜头或无需参考视频附加计费的常规生成 |
 
 ## 接口与认证
 
@@ -11,30 +19,22 @@ description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0
 | --- | --- |
 | API 根地址 | `https://api.klong.lat` |
 | SDK Base URL | `https://api.klong.lat/v1` |
-| 模型名称 | `wan-3.0` |
+| 模型名称 | `happywan`、`happywan-fixed` 或 `wan-3.0` |
 | 认证请求头 | `Authorization: Bearer <API_KEY>` |
 | 令牌分组 | `视频分组` |
 | 提交任务 | `POST https://api.klong.lat/v1/videos` |
 | 查询任务 | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 下载视频 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## 规格与计费
+## 规格与计费总表
 
-| 项目 | 说明 |
-| --- | --- |
-| 支持时长 | `2-30` 秒（整数秒，默认 `5` 秒） |
-| 支持分辨率 | `480p`（默认）、`720p`、`1080p` |
-| 支持画幅比例 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
-| 参考素材上限 | 最多 `10` 张图片（单张 ≤ 20 MB）、`5` 段视频（合计 ≤ 15 秒，单段 ≤ 100 MB）、`5` 段音频（合计 ≤ 15 秒，单段 ≤ 15 MB） |
-| 提示词上限 | 最长 `5000` 字符 |
+| 模型 | 分辨率档位 | 生成单价 / 一口价 | 参考视频附加（未传参考视频不加收） |
+| --- | --- | --- | --- |
+| **`happywan`**（4–45s 按秒） | `480P`<br />`720P`<br />`1080P` | **`$0.12 / 秒`**<br />**`$0.18 / 秒`**<br />**`$0.30 / 秒`** | `+$0.12 / 秒`（按服务端实测参考视频秒数结算）<br />`+$0.18 / 秒`<br />`+$0.30 / 秒` |
+| **`happywan-fixed`**（4–45s 一口价） | `480P`<br />`720P`<br />`1080P` | **`$2.40 / 条`**<br />**`$4.95 / 条`**<br />**`$9.90 / 条`** | `+$0.12 / 秒`<br />`+$0.18 / 秒`<br />`+$0.30 / 秒` |
+| **`wan-3.0`**（2–30s 按秒） | `480P`<br />`720P`<br />`1080P` | **`$0.17 / 秒`**<br />**`$0.38 / 秒`**<br />**`$0.62 / 秒`** | 无附加 |
 
-| 分辨率档位 | 单价 |
-| --- | --- |
-| `480P` | `$0.17 / 秒` |
-| `720P` | `$0.38 / 秒` |
-| `1080P` | `$0.62 / 秒` |
-
-生成失败自动退回预扣额度；实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
+> **计费与退费规则**：参考图片、首尾帧与参考音频均**不加收**任何额外费用；`happywan` 与 `happywan-fixed` 不能仅单独传入参考音频（传音频时需至少附带 1 张参考图或 1 段参考视频）。生成失败自动 100% 退回预扣额度。实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
 
 ## 1. 提交视频任务
 
@@ -54,9 +54,9 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   }'
 ```
 
-### 多参考素材示例
+### 多参考素材（多图 + 参考视频 + 参考音频）示例
 
-参考素材同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 以及 **`multipart/form-data` 本地文件直传**（如 `-F input_reference=@scene.jpg`、`-F reference_videos=@clip.mp4`、`-F reference_audios=@bgm.mp3`），无需自备公网图床：
+参考素材同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 以及 **`multipart/form-data` 本地文件直传**（无需自备公网图床）：
 
 ```bash
 curl --fail-with-body \
@@ -65,30 +65,54 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "wan-3.0",
-    "prompt": "参考输入图片的主体与色调，微风吹动树叶，水面泛起涟漪",
-    "seconds": 6,
-    "resolution": "720p",
+    "prompt": "参考输入图片中的主角造型与场景色调，结合参考视频的运镜节奏与背景音乐氛围完成长镜头演绎",
+    "seconds": 10,
+    "resolution": "1080p",
     "aspect_ratio": "16:9",
     "reference_images": [
+      "https://example.com/character.jpg",
       "https://example.com/scene.jpg"
+    ],
+    "reference_videos": [
+      "https://example.com/motion_ref.mp4"
+    ],
+    "reference_audios": [
+      "https://example.com/bgm_clip.mp3"
     ]
   }'
+```
+
+本地文件直传（`multipart/form-data`）写法：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=wan-3.0" \
+  -F "prompt=保持角色外观一致，微风吹动树叶，水面泛起涟漪" \
+  -F "seconds=6" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./scene.jpg" \
+  -F "reference_videos=@./motion.mp4" \
+  -F "reference_audios=@./bgm.mp3"
 ```
 
 ### 参数说明
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `model` | string | 是 | 固定填 `wan-3.0`。 |
-| `prompt` | string | 是 | 视频内容描述，最长 `5000` 字符。 |
-| `seconds` / `duration` | integer | 否 | `2-30` 整数秒，默认 `5`；同时传入时必须一致。 |
+| `model` | string | 是 | 填 `happywan`、`happywan-fixed` 或 `wan-3.0`。 |
+| `prompt` | string | 是 | 视频内容描述（`happywan` 系列最长 `10000` 字符、首尾帧模式 `5000` 字符；`wan-3.0` 最长 `5000` 字符）。 |
+| `seconds` / `duration` | integer | 否 | `happywan` / `happywan-fixed` 支持 `4-45` 整数秒；`wan-3.0` 支持 `2-30` 整数秒（默认 `5`）。 |
 | `resolution` | string | 否 | `480p`（默认）、`720p` 或 `1080p`。 |
-| `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`。 |
-| `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`），不得与 `resolution` / `aspect_ratio` 冲突。 |
-| `references` | array | 否 | 多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
-| `reference_images` / `images` | array | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传（最多 10 张；单图也支持 `input_reference` / `image`）。 |
-| `reference_videos` | array | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传，最多 5 段）。 |
-| `reference_audios` | array | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传，最多 5 段）。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`（`happywan` 系列亦支持 `adaptive` 自适应画幅）。 |
+| `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`、`adaptive-720p`），不得与 `resolution` / `aspect_ratio` 冲突。 |
+| `first_frame` / `last_frame` | string / file | 否 | `happywan` 与 `happywan-fixed` 支持首帧或首尾帧过渡（传尾帧需同时传首帧，不可与多参考数组混用）。 |
+| `references` | array | 否 | 统一多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
+| `reference_images` / `images` | array / files | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 最多 `50` 张，`wan-3.0` 最多 `10` 张）。 |
+| `reference_videos` / `videos` | array / files | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 最多 `10` 段、1.8-45.2s，`wan-3.0` 最多 `5` 段、≤ 15s）。 |
+| `reference_audios` / `audios` | array / files | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 最多 `10` 段，`wan-3.0` 最多 `5` 段）。 |
 
 ## 2. 查询与下载视频
 

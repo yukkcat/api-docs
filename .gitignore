@@ -3,6 +3,7 @@
 
 # generated content
 .source
+.last-modified.json
 
 # test & build
 /coverage

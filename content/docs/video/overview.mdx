@@ -1,16 +1,17 @@
 ---
-title: 统一视频接口总览（一文通调全系 11 款）
-description: 使用一套标准 OpenAI 异步视频接口与单个「视频分组」令牌，无缝调用全站全部 11 款主流视频生成模型
+title: 统一视频接口总览（一文通调全系 15 款）
+description: 使用一套标准 OpenAI 异步视频接口与单个「视频分组」令牌，无缝调用全站全部 15 款主流视频生成模型（含首尾帧控制、多参考图与参考视频完整实例）
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-小恐龙 API 已将全站 **11 款视频大模型**（即梦 Seedance 全系、xAI Grok Imagine 1.5、通义万相 Wan 3.0、MiniMax H3、MAGI-2、Muse Video）完全统一到同一套标准 **OpenAI 视频接口（`/v1/videos`）** 与同一个 **`视频分组`** 下：
+小恐龙 API 已将全站 **15 款视频大模型**（即梦 Seedance 全系 8 款、通义万相 Wan 3.0 & HappyWan 45s 全系 3 款、xAI Grok Imagine 1.5、MiniMax H3、MAGI-2、Muse Video）完全统一到同一套标准 **OpenAI 视频接口（`/v1/videos`）** 与同一个 **`视频分组`** 下：
 
 - **单令牌通调**：创建一个 `视频分组` 的 API Key，即可调用全站所有视频模型，切换模型只需修改请求中的 `"model"` 字段。
-- **免公网图床**：全系 11 款模型均支持 **`multipart/form-data` 本地文件直传**（图片、`.mp4`/`.mov` 视频、`.mp3`/`.wav` 音频）、**`Data URL` / 原始 `Base64`** 以及常规 `https://` 公网链接。
+- **统一命名规范**：全站遵循**「无后缀 = 按秒计费，`-fixed` 后缀 = 按条一口价」**标准，语义清晰、永不混淆。
+- **免公网图床**：全系 15 款模型均支持 **`multipart/form-data` 本地文件直传**（图片、`.mp4`/`.mov` 视频、`.mp3`/`.wav` 音频）、**`Data URL` / 原始 `Base64`** 以及常规 `https://` 公网链接。
 - **失败 100% 自动退费**：参数校验不通过不扣费；生成失败或触发审核拦截系统自动全额退回预扣额度。
-- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载官方插件，2 分钟接入全系 11 款模型。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载官方插件（`v1.1.0`），2 分钟接入全系 15 款模型。
 
 ## 统一接口地址与认证
 
@@ -24,34 +25,62 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 2. 轮询任务状态 | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 3. 下载视频文件 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## 全系 11 款视频模型规格与价格总表
+## 全系 15 款模型多模态输入额度与能力矩阵
 
-### 1. 按秒阶梯计费系列（8 款）
+下表汇总了每一款模型支持的**参考图片数量、参考视频数量、参考音频数量、首尾帧控制（`first_frame` / `last_frame`）以及视频编辑延长能力**：
 
-| 模型名称 (`model`) | 时长范围 | 480P | 720P / 768P | 1080P / 1088P | 4K / 1440P | 核心多模态参考能力 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `grok-imagine-video-1.5` | `1-15s` | `$0.06/秒` | `$0.08/秒` (720P) | `$0.12/秒` (1080P) | - | 首尾帧控制 + 最多 14 张参考图（[详解](/docs/video/grok)） |
-| `minimax-h3` | `3-15s` | `$0.06/秒` | `$0.08/秒` (768P) | `$0.09/秒` (1088P) | `$0.11/秒` (1440P) | 9 图 + 3 音频 + 文戏/武戏风格（[详解](/docs/video/h3)） |
-| `seedance2.0-mini` | `4-15s` | `$0.08/秒` | `$0.15/秒` (720P) | - | - | 9 图 + 3 视频 + 3 音频 + 编辑延长（[详解](/docs/video/seedance)） |
-| `seedance2.0-fast` | `4-15s` | `$0.15/秒` | `$0.20/秒` (720P) | - | - | 高速出片 + 多参考 + 编辑延长（[详解](/docs/video/seedance)） |
-| `wan-3.0` | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 10 图 + 5 视频 + 5 音频全模态（[详解](/docs/video/wan)） |
-| `seedance2.0` | `4-15s` | `$0.20/秒` | `$0.30/秒` (720P) | `$0.95/秒` (1080P) | `$2.21/秒` (4K) | 首尾帧精准控制 + 最高 4K 超清（[详解](/docs/video/seedance)） |
-| `seedance2.5-flash` | `4-30s` | `$0.20/秒` | `$0.30/秒` (720P) | - | - | 30s 长镜头 + 最多 50 个参考素材（[详解](/docs/video/seedance)） |
-| `seedance2.5` | `4-30s` | `$0.30/秒` | `$0.47/秒` (720P) | `$1.10/秒` (1080P) | `$2.68/秒` (4K) | 30s 旗舰原生音画 + 最高 4K 超清（[详解](/docs/video/seedance)） |
+| 模型名称 (`model`) | 时长 | 分辨率档位 | 参考图上限 | 参考视频上限 | 参考音频上限 | 首尾帧控制 (`first_frame` / `last_frame`) | 视频编辑/延长 (`edit` / `extend`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `grok-imagine-video-1.5` | `1-15s` | `480p` / `720p` / `1080p` | **最多 14 张** | 不支持 (0 段) | 不支持 (0 段) | **支持**（尾帧需用 `480p` 或 `720p`） | 不支持 |
+| `seedance2.0` | `4-15s` | `480p` / `720p` / `1080p` / `4k` | **最多 9 张** | **最多 3 段** (`480p/720p`) | **最多 3 段** (总计 ≤ 12) | **支持**（需传 `"aspect_ratio": "Auto"`） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.0-fixed` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** (≤ 15s) | **最多 3 段** (总计 ≤ 12) | **支持**（原生过人脸，支持 `adaptive` 自适应） | 不支持（直接传 `reference_videos`） |
+| `seedance2.0-fast` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** | **最多 3 段** (总计 ≤ 12) | 不支持独立尾帧（支持单/多图引导） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.0-fast-fixed` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** (≤ 15s) | **最多 3 段** (总计 ≤ 12) | **支持**（原生过人脸，支持 `adaptive` 自适应） | 不支持（直接传 `reference_videos`） |
+| `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** | **最多 3 段** (总计 ≤ 12) | 不支持独立尾帧（支持单/多图引导） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **最多 30 张** | **最多 10 段** (`480p/720p`) | **最多 10 段** (总计 ≤ 50) | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **最多 30 张** | **最多 10 段** | **最多 10 段** (总计 ≤ 50) | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.5-flash-fixed` | `4-30s` | 固定 `720p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | **支持**（首帧、尾帧可单传或同传） | **支持** (`video_url` 或 1 段参考视频) |
+| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
+| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
+| `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **最多 10 张** | **最多 5 段** (总长 ≤ 15s) | **最多 5 段** (总长 ≤ 15s) | 不支持独立尾帧（支持单/多图参考） | 不支持 |
+| `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **最多 9 张** | 不支持 (0 段) | **最多 3 段** | 不支持独立尾帧（支持 `<Picture 1>` 引用） | 不支持（支持文戏/武戏 `style`） |
+| `magi2` | `4-30s` | 固定 `1080p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | 不支持独立尾帧（支持图+视频+音频参考） | 不支持 |
+| `muse-video` | 默认 `6s` | `720p` / `1080p` | **最多 10 张** | 不支持 (0 段) | 不支持 (0 段) | 不支持独立尾帧（支持最多 10 张顺序参考图） | 不支持 |
 
-### 2. 按次一口价系列（3 款，不限时长同价）
+> **单文件上传体积上限**：图片单张 `≤ 30 MB`（`muse-video` 支持至 `40 MiB`）、参考视频单段 `≤ 100 MB`、参考音频单段 `≤ 15-20 MB`，单次 `multipart` 请求上传总体积 `≤ 100 MB`（公网 URL 支持单图/视频至 `200 MB`）。
 
-| 模型名称 (`model`) | 时长范围 | 输出分辨率 | 单价 | 核心多模态参考能力 |
-| --- | --- | --- | --- | --- |
-| `muse-video` | 固定时长 | `720p` / `1080p` | **`$0.20 / 次`** | 最多 10 张参考图，适合轻量高频生成（[详解](/docs/video/muse)） |
-| `seedance2.5-flash-fixed` | `4-30s` 同价 | 固定 `720p` | **`$3.90 / 次`** | 30s 折合 `$0.13/秒`，支持多参考/首尾帧/编辑延长（[详解](/docs/video/seedance)） |
-| `magi2` | `4-30s` 同价 | 固定 `1080p` | **`$4.50 / 次`** | 1080P 长镜头按次一口价，10 图 + 5 视频 + 5 音频（[详解](/docs/video/magi)） |
+## 全系 15 款视频模型价格总表
 
-## 通用三步调用示例（一套代码适用全部模型）
+### 1. 按秒阶梯计费系列（9 款）
 
-### 第一步：提交生成任务（`POST /v1/videos`）
+| 模型名称 (`model`) | 时长范围 | 480P | 720P / 768P | 1080P / 1088P | 4K / 1440P | 参考视频附加 | 详情文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `grok-imagine-video-1.5` | `1-15s` | `$0.06/秒` | `$0.08/秒` (720P) | `$0.12/秒` (1080P) | - | 无附加 | [Grok 详解](/docs/video/grok) |
+| `minimax-h3` | `3-15s` | `$0.06/秒` | `$0.08/秒` (768P) | `$0.09/秒` (1088P) | `$0.11/秒` (1440P) | 无附加 | [MiniMax H3 详解](/docs/video/h3) |
+| `seedance2.0-mini` | `4-15s` | `$0.08/秒` | `$0.15/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
+| `happywan` | `4-45s` | `$0.12/秒` | `$0.18/秒` (720P) | `$0.30/秒` (1080P) | - | 同生成单价（未传不收） | [Wan & HappyWan 详解](/docs/video/wan) |
+| `seedance2.0-fast` | `4-15s` | `$0.15/秒` | `$0.20/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
+| `wan-3.0` | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 无附加 | [Wan & HappyWan 详解](/docs/video/wan) |
+| `seedance2.0` | `4-15s` | `$0.20/秒` | `$0.30/秒` (720P) | `$0.95/秒` (1080P) | `$2.21/秒` (4K) | 无附加 | [Seedance 详解](/docs/video/seedance) |
+| `seedance2.5-flash` | `4-30s` | `$0.20/秒` | `$0.30/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
+| `seedance2.5` | `4-30s` | `$0.30/秒` | `$0.47/秒` (720P) | `$1.10/秒` (1080P) | `$2.68/秒` (4K) | 无附加 | [Seedance 详解](/docs/video/seedance) |
 
-<Tabs items={['JSON（文本 / URL / Base64）', 'multipart 本地文件直传', 'Python SDK']}>
+### 2. 按条一口价系列（6 款，不限生成秒数同价）
+
+| 模型名称 (`model`) | 时长范围 | 输出分辨率 | 按条一口价 | 参考视频附加（未传不加收） | 亮点与适用场景 |
+| --- | --- | --- | --- | --- | --- |
+| `muse-video` | 默认 `6s` | `720p` / `1080p` | **`$0.20 / 条`** | 无附加 | 最多 10 张参考图，适合轻量高频出片（[详解](/docs/video/muse)） |
+| `seedance2.0-fast-fixed` | `4-15s` 同价 | `480p` / `720p` | **480P `$0.60 / 条`**<br />**720P `$0.98 / 条`** | 480P `+$0.05/秒`<br />720P `+$0.08/秒` | 15s 折合仅 `$0.04-$0.065/秒`，原生过人脸 + 支持首尾帧（[详解](/docs/video/seedance)） |
+| `seedance2.0-fixed` | `4-15s` 同价 | `480p` / `720p` | **480P `$1.20 / 条`**<br />**720P `$2.70 / 条`** | 480P `+$0.08/秒`<br />720P `+$0.15/秒` | 15s 标准高质一口价，原生过人脸 + 支持首尾帧 + 9图/3视频/3音频（[详解](/docs/video/seedance)） |
+| `happywan-fixed` | `4-45s` 同价 | `480p` / `720p` / `1080p` | **480P `$2.40 / 条`**<br />**720P `$4.95 / 条`**<br />**1080P `$9.90 / 条`** | 480P `+$0.12/秒`<br />720P `+$0.18/秒`<br />1080P `+$0.30/秒` | 最高 **45s 超长一镜到底**，单次可喂 50 图 + 10 视频 + 10 音频（≤70），支持首尾帧（[详解](/docs/video/wan)） |
+| `seedance2.5-flash-fixed` | `4-30s` 同价 | 固定 `720p` | **`$3.90 / 条`** | 无附加 | 30s 折合 `$0.13/秒`，支持首尾帧 + 10图/5视频/5音频 + 编辑延长（[详解](/docs/video/seedance)） |
+| `magi2` | `4-30s` 同价 | 固定 `1080p` | **`$4.50 / 条`** | 无附加 | 1080P 30s 长镜头一口价，支持 10 图 + 5 视频 + 5 音频（[详解](/docs/video/magi)） |
+
+## 通用调用示例（文生视频 / 首尾帧 / 多模态参考）
+
+### 1. 基础文生视频与单图直传
+
+<Tabs items={['JSON（文本 / URL / Base64）', 'multipart 本地文件直传', 'Python SDK 完整闭环']}>
 <Tab>
 
 ```bash
@@ -68,7 +97,7 @@ curl --fail-with-body \
   }'
 ```
 
-如需传入 Base64 图片，直接填入 `"input_reference": "data:image/jpeg;base64,..."` 即可；切换其他模型只需将 `"model"` 改为 `"seedance2.5"`、`"wan-3.0"`、`"minimax-h3"` 等名称。
+如需传入单张首帧或参考图（URL 或 Base64），直接增加 `"input_reference": "data:image/jpeg;base64,..."`（或 `"https://..."`）即可。
 
 </Tab>
 <Tab>
@@ -89,8 +118,6 @@ curl --fail-with-body \
 
 </Tab>
 <Tab>
-
-使用标准 `openai` Python SDK（或直接用 `httpx` / `requests`）完成提交、轮询与下载闭环：
 
 ```python
 import time
@@ -139,6 +166,118 @@ with httpx.Client(timeout=120) as client:
 </Tab>
 </Tabs>
 
+### 2. 首帧与首尾帧过渡控制实例（`first_frame` + `last_frame`）
+
+目前支持独立首尾帧精准过渡的模型共有 **7 款**：`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.0-fixed`、`seedance2.0-fast-fixed`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed`。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
+
+<Tabs items={['Grok 1.5 首尾帧 (JSON)', 'Seedance 2.0 首尾帧 (需 Auto 比例)', 'Seedance 2.5 一口价首尾帧', 'multipart 本地首尾帧直传']}>
+<Tab>
+
+`grok-imagine-video-1.5` 使用 `last_frame` 时分辨率请设为 `720p` 或 `480p`（首帧字段支持 `first_frame`、`image`、`input_reference` 或 `start_image_url`；尾帧支持 `last_frame` 或 `end_image_url`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "镜头从白天的城市天际线平滑延时过渡到璀璨夜景，车流拉出光轨",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/daytime_city.jpg",
+    "last_frame": "https://example.com/night_city.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`seedance2.0` 支持 `480p / 720p / 1080p / 4k` 首尾帧控制。**注意**：使用 `first_frame` / `last_frame` 时必须显式传入 `"aspect_ratio": "Auto"`（由模型自动贴合首帧画幅），传 `last_frame` 时必须同时提供 `first_frame`，且不可与 `references` 混传：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.0",
+    "prompt": "花苞在晨光中缓缓绽放成盛开的玫瑰，露珠滑落花瓣，微距电影镜头",
+    "seconds": 5,
+    "resolution": "1080p",
+    "aspect_ratio": "Auto",
+    "first_frame": "https://example.com/flower_bud.png",
+    "last_frame": "https://example.com/flower_bloom.png"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`seedance2.5-flash-fixed`（固定 `720p`，`4-30s` 按次一口价）支持单传 `first_frame`、单传 `last_frame` 或首尾帧同时传入（也兼容别名 `start_image_url` / `end_image_url`），不可与多参考数组同时混传：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-flash-fixed",
+    "prompt": "角色从室内推门走出到阳光海滩，长镜头一镜到底自然衔接",
+    "seconds": 15,
+    "first_frame": "https://example.com/indoor_door.jpg",
+    "last_frame": "https://example.com/sunny_beach.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+直接上传本地首尾帧图片文件（无需公网链接）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.0" \
+  -F "prompt=镜头平滑推进，机甲完成变形展开" \
+  -F "seconds=5" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=Auto" \
+  -F "first_frame=@./frame_start.png" \
+  -F "last_frame=@./frame_end.png"
+```
+
+</Tab>
+</Tabs>
+
+### 3. 多图 + 参考视频 + 参考音频组合示例
+
+支持多模态组合的模型（`seedance` 全系、`wan-3.0`、`magi2`；以及支持图+音频的 `minimax-h3`）可通过 `references` 数组或 `reference_images` / `reference_videos` / `reference_audios` 一次传入多种素材：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "让 @图1 与 @图2 中的两位主角按照 @视频1 的运镜轨迹并肩奔跑，动作卡准 @音频1 的鼓点节奏",
+    "seconds": 10,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "references": [
+      { "type": "image", "source": "https://example.com/hero_a.png" },
+      { "type": "image", "source": "https://example.com/hero_b.png" },
+      { "type": "video", "source": "https://example.com/camera_ref.mp4" },
+      { "type": "audio", "source": "https://example.com/drum_beat.mp3" }
+    ]
+  }'
+```
+
+## 查询任务进度与下载 MP4
+
 提交成功后立即返回任务 `id`：
 
 ```json
@@ -151,32 +290,14 @@ with httpx.Client(timeout=120) as client:
 }
 ```
 
-### 第二步：轮询任务进度（`GET /v1/videos/{task_id}`）
+轮询 `GET /v1/videos/{task_id}`，当 `status` 变为 `"completed"` 时，通过 `/content` 下载成品 MP4（有效期约 24 小时，请及时转存）：
 
 ```bash
+# 1. 查询状态
 curl https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg \
   -H "Authorization: Bearer <API_KEY>"
-```
 
-当 `status` 变为 `"completed"` 时，响应中包含成品下载链接 `url`（有效期约 24 小时，请及时下载保存）：
-
-```json
-{
-  "id": "task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg",
-  "object": "video",
-  "model": "grok-imagine-video-1.5",
-  "status": "completed",
-  "progress": 100,
-  "seconds": "6",
-  "resolution": "720p",
-  "url": "https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/content",
-  "video_url": "https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/content"
-}
-```
-
-### 第三步：下载 MP4 视频文件（`GET /v1/videos/{task_id}/content`）
-
-```bash
+# 2. 下载成品视频
 curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/content \
   -H "Authorization: Bearer <API_KEY>" \
   -o output.mp4
@@ -187,12 +308,15 @@ curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/co
 | 参数名 | 类型 | 说明 |
 | --- | --- | --- |
 | `model` | string | **必填**：选择上表中的任意一款视频模型名称 |
-| `prompt` | string | **必填**：视频画面与动作描述（Grok 仅传首帧时可省略） |
+| `prompt` | string | **必填**：视频画面与动作描述（`grok-imagine-video-1.5` 仅传单张首帧时可省略） |
 | `seconds` / `duration` | integer | 可选：视频时长（整数秒），取值范围见上方模型总表 |
-| `resolution` | string | 可选：输出分辨率档位（如 `480p`、`720p`、`1080p`、`4k`） |
-| `aspect_ratio` / `ratio` | string | 可选：宽高比（如 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`） |
+| `resolution` | string | 可选：输出分辨率档位（如 `480p`、`720p`、`768p`、`1080p`、`1088p`、`1440p`、`4k`） |
+| `aspect_ratio` / `ratio` | string | 可选：宽高比（如 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`；`seedance2.0` 首尾帧需填 `Auto`） |
+| `first_frame` | string / file | 可选：首帧图片（兼容别名 `start_image_url`；Grok 亦兼容 `image` / `input_reference`） |
+| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-flash-fixed` 支持） |
 | `input_reference` / `image` | string / file | 可选：单张参考图或首帧（支持 URL、Data URL、Base64 或 `multipart` 文件） |
-| `reference_images` | array / files | 可选：多张参考图片数组 |
-| `reference_videos` | array / files | 可选：参考视频数组（Seedance / Wan 3.0 / MAGI-2 支持） |
-| `reference_audios` | array / files | 可选：参考音频数组（Seedance / Wan 3.0 / MiniMax H3 / MAGI-2 支持） |
-| `first_frame` / `last_frame` | string / file | 可选：首帧与尾帧精准控制（`seedance2.0`、`seedance2.5-flash-fixed`、`grok-imagine-video-1.5` 支持） |
+| `reference_images` / `images` | array / files | 可选：多张参考图片数组（各模型张数上限见上方矩阵表） |
+| `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、Wan 3.0、MAGI-2 支持） |
+| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、Wan 3.0、MiniMax H3、MAGI-2 支持） |
+| `references` | array | 可选：统一多模态参考数组 `[{ "type": "image" \| "video" \| "audio", "source": "..." }]` |
+| `task_mode` | string | 可选：`generate`（默认）、`edit`（视频编辑）或 `extend`（视频延长，Seedance 全系支持） |

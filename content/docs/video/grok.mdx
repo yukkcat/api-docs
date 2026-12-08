@@ -1,9 +1,20 @@
 ---
 title: Grok Imagine 视频接口
-description: 使用 OpenAI 兼容的视频任务接口调用 xAI Grok Imagine 1.5 生成视频、首尾帧控制与多图参考
+description: 使用 OpenAI 兼容的视频任务接口调用 xAI Grok Imagine 1.5 生成视频、首尾帧过渡控制与最多 14 张参考图一致性出片
 ---
 
-`grok-imagine-video-1.5` 采用 OpenAI 兼容的异步视频任务流程：先提交请求获取任务 `id`，再轮询任务状态，完成后下载视频文件。支持 `1-15` 秒时长、`480p / 720p / 1080p` 三档分辨率、首尾帧过渡控制以及最多 `14` 张主体/风格参考图输入。
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`grok-imagine-video-1.5` 是 xAI 推出的多模态视频生成模型，采用标准 OpenAI 异步视频任务流程：先提交请求获取任务 `id`，再轮询任务状态，完成后下载 MP4 视频文件。
+
+### 模型核心能力简介
+
+- **时长与画质**：支持 `1-15` 秒任意整数时长（默认 `6` 秒），提供 `480p`、`720p`、`1080p` 三档分辨率及 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`3:2`、`2:3` 七种画幅比例。
+- **首尾帧精准控制**：原生支持 `first_frame`（首帧，亦兼容 `image` / `input_reference` / `start_image_url`）+ `last_frame`（尾帧，亦兼容 `end_image_url`）双关键帧平滑过渡。
+- **多参考素材额度**：
+  - **参考图片**：**最多 `14` 张**（单张 `≤ 30 MB`，单次请求上传总体积 `≤ 100 MB`），适合多角色同框、服装道具与画风一致性锁定；
+  - **参考视频**：**不支持（`0` 段）**；
+  - **参考音频**：**不支持（`0` 段）**。
 
 ## 接口与认证
 
@@ -25,9 +36,9 @@ description: 使用 OpenAI 兼容的视频任务接口调用 xAI Grok Imagine 1.
 | 支持时长 | `1-15` 秒（整数秒，默认 `6` 秒） |
 | 支持分辨率 | `480p`（默认）、`720p`、`1080p` |
 | 支持画幅比例 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`3:2`、`2:3` |
-| 首尾帧控制 | 支持 `image`（或 `input_reference`）首帧 + `last_frame` 尾帧 |
-| 参考图上限 | `reference_images` 最多 `14` 张（用于保持主体与画风一致性） |
-| 1080P 限制 | `1080p` 仅支持文生视频或单张首帧；传入 `last_frame` 或 `reference_images` 时请使用 `720p` 或 `480p` |
+| 首尾帧控制 | 支持 `first_frame`（或 `image` / `input_reference` / `start_image_url`）+ `last_frame`（或 `end_image_url`） |
+| 参考素材上限 | **最多 `14` 张参考图**（`reference_images`）；**不支持参考视频与参考音频（0 段）** |
+| 1080P 分辨率限制 | `1080p` 仅支持**纯文生视频**或**单张首帧**；当传入 `last_frame`（尾帧）或 `reference_images`（多参考图）时，请将 `resolution` 设为 `720p` 或 `480p` |
 
 | 分辨率档位 | 单价 |
 | --- | --- |
@@ -39,7 +50,7 @@ description: 使用 OpenAI 兼容的视频任务接口调用 xAI Grok Imagine 1.
 
 ## 1. 提交视频任务
 
-所有图片字段（`input_reference`、`image`、`last_frame`、`reference_images`）均支持 **公网 HTTP(S) URL**、**Data URL / Base64** 以及 **`multipart/form-data` 本地文件直传**，无需自行搭建公网图床。
+所有图片字段（`first_frame`、`image`、`input_reference`、`last_frame`、`reference_images`）均同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 以及 **`multipart/form-data` 本地文件直传**，无需自行搭建公网图床。
 
 ### 文生视频示例
 
@@ -52,12 +63,36 @@ curl --fail-with-body \
     "model": "grok-imagine-video-1.5",
     "prompt": "海面上的金色日出，海鸥掠过波光粼粼的浪花，镜头缓慢向前推进",
     "seconds": 6,
-    "resolution": "720p",
+    "resolution": "1080p",
     "aspect_ratio": "16:9"
   }'
 ```
 
-### 本地图片直传（首帧 / 首尾帧）示例
+### 首帧与首尾帧过渡示例（`first_frame` + `last_frame`）
+
+<Tabs items={['JSON（公网 URL 或 Base64）', 'multipart 本地首尾帧直传', '仅传单张首帧 (1080P 高清)']}>
+<Tab>
+
+传入 `last_frame` 时分辨率请使用 `720p` 或 `480p`（`first_frame` 与 `last_frame` 均可填 `https://` 链接或 `"data:image/png;base64,..."`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "镜头平滑推近，街角咖啡馆从清晨阳光逐渐过渡到夜晚霓虹亮起",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/cafe_morning.png",
+    "last_frame": "https://example.com/cafe_night.png"
+  }'
+```
+
+</Tab>
+<Tab>
 
 ```bash
 curl --fail-with-body \
@@ -67,11 +102,14 @@ curl --fail-with-body \
   -F "prompt=镜头平滑推近，画面中的霓虹灯牌依次亮起" \
   -F "seconds=6" \
   -F "resolution=720p" \
-  -F "input_reference=@first.png" \
-  -F "last_frame=@last.png"
+  -F "first_frame=@./first.png" \
+  -F "last_frame=@./last.png"
 ```
 
-### 多参考图一致性示例
+</Tab>
+<Tab>
+
+仅传单张首帧（不传 `last_frame` 和 `reference_images`）时，最高可直出 **`1080p`**，且 `prompt` 可选填：
 
 ```bash
 curl --fail-with-body \
@@ -80,13 +118,36 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "grok-imagine-video-1.5",
-    "prompt": "让这两个角色并肩走在秋日银杏大道上，电影感浅景深",
+    "prompt": "微风吹拂人物发丝，背景光斑柔和摇曳，电影感浅景深",
     "seconds": 6,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/portrait_start.png"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### 多参考图一致性示例（最多 14 张图）
+
+通过 `reference_images`（最多 `14` 张）传入多张角色、服装或场景设定图（分辨率请使用 `720p` 或 `480p`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "让这两位角色穿着图中的外套并肩走在秋日银杏大道上，电影感浅景深跟拍",
+    "seconds": 8,
     "resolution": "720p",
     "aspect_ratio": "16:9",
     "reference_images": [
       "https://example.com/char_a.png",
-      "https://example.com/char_b.png"
+      "https://example.com/char_b.png",
+      "https://example.com/jacket_ref.png"
     ]
   }'
 ```
@@ -96,18 +157,18 @@ curl --fail-with-body \
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `model` | string | 是 | 固定填 `grok-imagine-video-1.5`。 |
-| `prompt` | string | 条件必填 | 视频描述；仅当只传首帧（`image` / `input_reference`）且未传 `reference_images` 时可省略。 |
+| `prompt` | string | 条件必填 | 视频描述；仅当只传单张首帧且未传 `reference_images` 时可省略。 |
 | `seconds` / `duration` | integer | 否 | `1-15` 整数秒，默认 `6`。 |
-| `resolution` | string | 否 | `480p`（默认）、`720p`、`1080p`。 |
-| `aspect_ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`3:2`、`2:3`。 |
+| `resolution` | string | 否 | `480p`（默认）、`720p`、`1080p`（传 `last_frame` 或 `reference_images` 时仅支持 `480p` / `720p`）。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`3:2`、`2:3`。 |
 | `size` | string | 否 | 可选像素宽高（如 `1280x720`、`1920x1080`），自动映射最近宽高比并按短边推导分辨率档位；同时传入 `resolution` 或 `aspect_ratio` 时以显式字段为准。 |
-| `input_reference` / `image` | string / file | 否 | 首帧图片（支持公网 URL、Data URL、Base64 或 `multipart` 文件）。 |
-| `last_frame` | string / file | 否 | 尾帧图片（需使用 `480p` 或 `720p`）。 |
-| `reference_images` | array / files | 否 | 主体与风格参考图，最多 `14` 张（需使用 `480p` 或 `720p`）。 |
+| `first_frame` | string / file | 否 | 首帧图片（亦兼容别名 `image`、`input_reference`、`image_url`、`firstFrame`、`start_image_url`），支持 URL、Data URL、Base64 或 `multipart` 文件。 |
+| `last_frame` | string / file | 否 | 尾帧图片（亦兼容别名 `lastFrame`、`end_image_url`，需搭配 `480p` 或 `720p`）。 |
+| `reference_images` | array / files | 否 | 主体与风格参考图（亦兼容 `images`、`referenceImages`），**最多 `14` 张**（需搭配 `480p` 或 `720p`）。 |
 
 ## 2. 查询任务与下载视频
 
-轮询任务状态（建议间隔 3 秒）：
+轮询任务状态（建议间隔 3-5 秒）：
 
 ```bash
 curl https://api.klong.lat/v1/videos/task_xxx \

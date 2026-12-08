@@ -1,9 +1,19 @@
 ---
 title: MiniMax H3 视频接口
-description: 使用 OpenAI 兼容的视频任务接口调用 MiniMax H3 视频生成模型
+description: 使用 OpenAI 兼容的视频任务接口调用海螺 MiniMax H3 视频生成模型（最多 9 图 + 3 音频 + 文戏/武戏风格）
 ---
 
-`minimax-h3` 采用 OpenAI 兼容的异步视频任务接口：先提交任务获取 `id`，再轮询任务状态，完成后通过 `/content` 接口下载视频文件（自带原生音轨）。支持 3-15 秒时长、480P 至 1440P 四档分辨率、图+音频多参考素材，以及文戏/武戏风格切换。
+`minimax-h3` 是 MiniMax（海螺）推出的高性价比原生音画视频模型，采用 OpenAI 兼容的异步视频任务接口：先提交任务获取 `id`，再轮询任务状态，完成后通过 `/content` 接口下载 MP4 视频文件（自带原生音轨与台词音效）。
+
+### 模型核心能力简介
+
+- **高分辨率低单价**：支持 `3-15` 秒时长（默认 `5` 秒），提供 `480p / 768p / 1088p / 1440p` 四档分辨率（`1440P` 仅 `$0.11/秒`）及 `16:9 / 9:16` 横竖屏比例。
+- **多参考素材额度与标签引用**：
+  - **参考图片**：**最多 `9` 张**（单张 `≤ 30 MB`），可在提示词中通过 `<Picture 1>` 至 `<Picture 9>` 精准绑定多角色/道具；
+  - **参考音频**：**最多 `3` 段**（单段 `≤ 20 MB`），可在提示词中通过 `<Audio 1>` 至 `<Audio 3>` 绑定人声台词或配乐节奏；
+  - **参考视频**：**不支持（`0` 段）**；
+  - **首尾帧说明**：不支持独立 `last_frame` 尾帧字段，通过 `<Picture 1>` 等图片引用控制主体与起始画面。
+- **文戏 / 武戏专项风格**：独有 `style` 参数（`1`/`2` 细腻文戏表情叙事，`3`/`4` 高动态武戏动作打斗）与 `seed` 随机种子复现。
 
 ## 接口与认证
 
@@ -25,7 +35,9 @@ description: 使用 OpenAI 兼容的视频任务接口调用 MiniMax H3 视频�
 | 支持时长 | `3-15` 秒（整数秒，默认 `5` 秒） |
 | 支持分辨率 | `480p`（默认）、`768p`、`1088p`、`1440p` |
 | 支持画幅比例 | `16:9`（默认）与 `9:16` |
-| 参考素材上限 | 最多 `9` 张参考图、`3` 段参考音频（不支持参考视频） |
+| 参考图片上限 | **最多 `9` 张**（单张 `≤ 30 MB`，提示词用 `<Picture 1>` 引用） |
+| 参考音频上限 | **最多 `3` 段**（单段 `≤ 20 MB`，提示词用 `<Audio 1>` 引用） |
+| 参考视频 / 尾帧 | **不支持参考视频（0 段）**，不支持独立 `last_frame` 字段 |
 | 风格与种子 | 支持 `seed` 随机种子及 `style` 风格（`1`/`2` 文戏，`3`/`4` 武戏） |
 
 | 分辨率档位 | 单价 |
@@ -56,9 +68,9 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   }'
 ```
 
-### 参考图片与参考音频
+### 参考图片与参考音频（最多 9 图 + 3 音频）
 
-参考图片与参考音频同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 及 **`multipart/form-data` 本地文件直传**（如 `-F input_reference=@character.png`、`-F reference_audios=@voice.mp3`），可在提示词中用 `<Picture 1>`、`<Audio 1>` 按顺序引用：
+参考图片与参考音频同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 及 **`multipart/form-data` 本地文件直传**（如 `-F reference_images=@character.png`、`-F reference_audios=@voice.mp3`），可在提示词中用 `<Picture 1>`、`<Audio 1>` 按顺序引用：
 
 ```bash
 curl --fail-with-body \
@@ -67,16 +79,17 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "minimax-h3",
-    "prompt": "让 <Picture 1> 中的角色配合 <Audio 1> 的台词节奏完成高速格斗动作",
+    "prompt": "让 <Picture 1> 中的剑客与 <Picture 2> 中的对手在竹林中配合 <Audio 1> 的台词与鼓点完成高速武打交锋",
     "seconds": 6,
     "resolution": "1088p",
     "ratio": "16:9",
     "style": 3,
     "reference_images": [
-      "https://example.com/character.png"
+      "https://example.com/swordsman_a.png",
+      "https://example.com/swordsman_b.png"
     ],
     "reference_audios": [
-      "https://example.com/voice.mp3"
+      "https://example.com/dialogue_drum.mp3"
     ]
   }'
 ```
@@ -86,15 +99,15 @@ curl --fail-with-body \
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `model` | string | 是 | 固定填 `minimax-h3`。 |
-| `prompt` | string | 是 | 视频内容描述，最长 `5000` 字符。 |
+| `prompt` | string | 是 | 视频内容描述，最长 `5000` 字符（支持 `<Picture 1>`..`<Picture 9>` 与 `<Audio 1>`..`<Audio 3>` 引用）。 |
 | `seconds` / `duration` | integer | 否 | `3-15` 整数秒，默认 `5`；同时传入时必须一致。 |
 | `resolution` | string | 否 | `480p`（默认）、`768p`、`1088p` 或 `1440p`。 |
 | `ratio` / `aspect_ratio` | string | 否 | `16:9`（默认）或 `9:16`。 |
 | `size` | string | 否 | 可选尺寸简写（如 `854x480`、`1366x768`、`1920x1088`、`2560x1440`），不得与 `resolution` / `ratio` 冲突。 |
 | `style` | integer | 否 | 风格编号：`1`（默认）或 `2` 为文戏，`3` 或 `4` 为武戏（也兼容 `extra.style`）。 |
 | `seed` | integer | 否 | 随机种子 `0-2147483647`（也兼容 `extra.seed`）。 |
-| `reference_images` / `images` | array | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传），最多 `9` 张（单图也支持 `input_reference` / `image`）。 |
-| `reference_audios` | array | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传），最多 `3` 段。 |
+| `reference_images` / `images` | array / files | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传），**最多 `9` 张**（单图也支持 `input_reference` / `image`）。 |
+| `reference_audios` / `audios` | array / files | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传），**最多 `3` 段**。 |
 | `references` | array | 否 | 统一参考数组：`[{ "type": "image" \| "audio", "source": "https://..." }]`。 |
 
 ## 2. 查询任务状态

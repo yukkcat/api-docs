@@ -1,9 +1,18 @@
 ---
 title: MAGI-2 视频接口
-description: 使用 OpenAI 兼容的视频任务接口调用 MAGI-2 1080P 按次视频生成模型
+description: 使用 OpenAI 兼容的视频任务接口调用 MAGI-2 1080P 按次一口价长视频模型（最多 10 图 + 5 视频 + 5 音频）
 ---
 
-`magi2` 采用 OpenAI 兼容的异步视频任务接口，固定输出 **1080P** 高清画质，采用**按次一口价计费**（支持 4-30 秒任意整数时长同价生成），并支持图片、视频与音频多模态参考输入。
+`magi2` 采用 OpenAI 兼容的异步视频任务接口，固定输出 **1080P** 超清画质，采用**按次一口价计费**（支持 `4-30` 秒任意整数时长同价生成，生成 30 秒 1080P 视频折合仅 `$0.15/秒`），适合高清长镜头、影视分镜与全模态参考创作。
+
+### 模型核心能力简介
+
+- **高清一口价长镜头**：`4-30` 秒同价（默认 `5` 秒），固定 `1080p` 输出，支持 `16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9` 六种画幅比例。
+- **多参考素材额度**：
+  - **参考图片**：**最多 `10` 张**（单张 `≤ 30 MB`）；
+  - **参考视频**：**最多 `5` 段**（单段 `≤ 100 MB`）；
+  - **参考音频**：**最多 `5` 段**（单段 `≤ 20 MB`，单次上传总计 `≤ 100 MB`）；
+  - **首尾帧说明**：`magi2` 不支持独立 `last_frame` 尾帧字段，可通过 `input_reference` / `reference_images`（最多 10 张）搭配 `reference_videos`（最多 5 段）实现主体锁定与运镜控制。
 
 ## 接口与认证
 
@@ -22,15 +31,20 @@ description: 使用 OpenAI 兼容的视频任务接口调用 MAGI-2 1080P 按次
 
 | 项目 | 说明 |
 | --- | --- |
-| 计费方式 | **`$4.50 / 次`**（按次固定计费，失败自动退费） |
+| 计费方式 | **`$4.50 / 次`**（4-30 秒同价按次计费，失败自动退费） |
 | 支持时长 | `4-30` 秒（整数秒，默认 `5` 秒） |
 | 输出分辨率 | 固定 `1080p` |
 | 支持画幅比例 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
-| 参考素材上限 | 最多 `10` 张参考图、`5` 段参考视频、`5` 段参考音频 |
+| 参考图片上限 | **最多 `10` 张**（单张 `≤ 30 MB`） |
+| 参考视频上限 | **最多 `5` 段**（单段 `≤ 100 MB`） |
+| 参考音频上限 | **最多 `5` 段**（单段 `≤ 20 MB`，总上传 `≤ 100 MB`） |
+| 提示词上限 | 最长 `5000` 字符 |
 
 实时价格以 [模型广场](https://api.klong.lat/pricing) 当前展示为准。
 
 ## 1. 提交视频任务
+
+### 文生视频示例（30 秒 1080P 长镜头）
 
 ```bash
 curl --fail-with-body --connect-timeout 15 --max-time 60 \
@@ -39,10 +53,51 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -H "Content-Type: application/json" \
   -d '{
     "model": "magi2",
-    "prompt": "未来科技感太空站舷窗外，蓝色地球缓慢自转，日出金光掠过大气层，电影级超清镜头",
-    "seconds": 10,
+    "prompt": "未来科技感太空站舷窗外，蓝色地球缓慢自转，日出金光掠过大气层，电影级超清长镜头",
+    "seconds": 30,
     "aspect_ratio": "16:9"
   }'
+```
+
+### 多参考素材（多图 + 参考视频 + 参考音频）示例
+
+支持 **公网 HTTP(S) URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件直传**：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "参考角色设定图与场景概念图，沿用参考视频的环绕推镜风格与配乐节奏演绎史诗级开场镜头",
+    "seconds": 15,
+    "aspect_ratio": "21:9",
+    "reference_images": [
+      "https://example.com/hero_design.png",
+      "https://example.com/temple_concept.png"
+    ],
+    "reference_videos": [
+      "https://example.com/orbit_camera.mp4"
+    ],
+    "reference_audios": [
+      "https://example.com/epic_score.mp3"
+    ]
+  }'
+```
+
+本地文件直传（`multipart/form-data`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=magi2" \
+  -F "prompt=保持主体形象一致，在雨夜霓虹街道缓缓转身" \
+  -F "seconds=12" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./character.png" \
+  -F "reference_videos=@./camera_ref.mp4"
 ```
 
 ### 参数说明
@@ -51,13 +106,13 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 | --- | --- | --- | --- |
 | `model` | string | 是 | 固定填 `magi2`。 |
 | `prompt` | string | 是 | 视频提示词，最长 `5000` 字符。 |
-| `seconds` / `duration` | integer | 否 | `4-30` 整数秒，默认 `5` 秒。 |
+| `seconds` / `duration` | integer | 否 | `4-30` 整数秒，默认 `5` 秒（任意时长按次同价）。 |
 | `resolution` | string | 否 | 固定为 `1080p`（可省略）。 |
 | `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`。 |
-| `references` | array | 否 | 多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
-| `reference_images` / `images` | array | 否 | 参考图（支持 URL、Base64 或 `multipart` 本地文件上传，最多 10 张；单图也支持 `input_reference`）。 |
-| `reference_videos` | array | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地文件上传，最多 5 段）。 |
-| `reference_audios` | array | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地文件上传，最多 5 段）。 |
+| `references` | array | 否 | 统一多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
+| `reference_images` / `images` | array / files | 否 | 参考图（支持 URL、Base64 或 `multipart` 本地上传，**最多 `10` 张**；单图也支持 `input_reference` / `image`）。 |
+| `reference_videos` / `videos` | array / files | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传，**最多 `5` 段**）。 |
+| `reference_audios` / `audios` | array / files | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传，**最多 `5` 段**）。 |
 
 ## 2. 查询与下载视频
 

@@ -44,6 +44,7 @@ export const translations = i18n.translations().extend(uiTranslations()).add('ui
     themeSystem: '跟随系统',
     codeBlockCopy: '复制代码',
     codeBlockCopied: '已复制',
+    lastUpdate: '最后更新于',
     menuToggle: '切换菜单',
     pageActionsCopyMarkdown: '复制 Markdown',
     sidebarOpen: '打开侧边栏',

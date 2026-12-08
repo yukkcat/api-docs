@@ -1,9 +1,15 @@
 ---
-title: Wan 3.0 Video API
-description: Generate multimodal videos with Wan 3.0 through the OpenAI-compatible video task API
+title: Wan 3.0 & HappyWan Video API
+description: Generate multimodal long-form videos up to 45 seconds with Wan 3.0, HappyWan, and HappyWan Fixed through the OpenAI-compatible video task API
 ---
 
-`wan-3.0` uses the OpenAI-compatible asynchronous video task API: submit a task to obtain an `id`, poll its status, and download the resulting MP4 once completed. It supports 2-30 second durations, 480P/720P/1080P resolutions, full aspect ratios, and multimodal image/video/audio references.
+This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`, and `wan-3.0`) on the OpenAI-compatible asynchronous `/v1/videos` endpoint.
+
+| Model (`model`) | Billing | Duration | Resolutions | Multimodal Reference Limits | First / Last Frame |
+| --- | --- | --- | --- | --- | --- |
+| **`happywan`** | Per second | **`4-45` s** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`) |
+| **`happywan-fixed`** | **Flat per clip** | **`4-45` s flat** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`) |
+| **`wan-3.0`** | Per second | `2-30` s | `480p` / `720p` / `1080p` | 10 images + 5 videos + 5 audios (≤ 15s media total) | No separate tail frame |
 
 ## Endpoints and authentication
 
@@ -11,30 +17,22 @@ description: Generate multimodal videos with Wan 3.0 through the OpenAI-compatib
 | --- | --- |
 | API Root | `https://api.klong.lat` |
 | SDK Base URL | `https://api.klong.lat/v1` |
-| Model | `wan-3.0` |
+| Models | `happywan`, `happywan-fixed`, `wan-3.0` |
 | Authentication | `Authorization: Bearer <API_KEY>` |
 | Token Group | `视频分组` |
 | Submit Task | `POST https://api.klong.lat/v1/videos` |
 | Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## Capabilities and pricing
+## Pricing
 
-| Item | Details |
-| --- | --- |
-| Duration | `2-30` integer seconds (default `5`) |
-| Resolutions | `480p` (default), `720p`, `1080p` |
-| Aspect Ratios | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
-| Reference Limits | Up to `10` images (≤ 20 MB each), `5` videos (≤ 15 s total, ≤ 100 MB each), `5` audios (≤ 15 s total, ≤ 15 MB each) |
-| Prompt Limit | Up to `5000` characters |
+| Model | Resolution Tier | Generation / Flat Rate | Ref Video Surcharge (`$0` if omitted) |
+| --- | --- | --- | --- |
+| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.12 / s`**<br />**`$0.18 / s`**<br />**`$0.30 / s`** | `+$0.12 / s`<br />`+$0.18 / s`<br />`+$0.30 / s` |
+| **`happywan-fixed`** (`4-45s` flat) | `480P`<br />`720P`<br />`1080P` | **`$2.40 / clip`**<br />**`$4.95 / clip`**<br />**`$9.90 / clip`** | `+$0.12 / s`<br />`+$0.18 / s`<br />`+$0.30 / s` |
+| **`wan-3.0`** (`2-30s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.17 / s`**<br />**`$0.38 / s`**<br />**`$0.62 / s`** | None |
 
-| Resolution Tier | Rate |
-| --- | --- |
-| `480P` | `$0.17 / s` |
-| `720P` | `$0.38 / s` |
-| `1080P` | `$0.62 / s` |
-
-Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+Reference images, keyframes, and reference audio incur no surcharge (`happywan` / `happywan-fixed` require at least one image or video when passing reference audio). Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
 
 ## 1. Submit a video task
 
@@ -79,16 +77,17 @@ curl --fail-with-body \
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `model` | string | Yes | Set to `wan-3.0`. |
-| `prompt` | string | Yes | Video prompt up to `5000` characters. |
-| `seconds` / `duration` | integer | No | Integer seconds `2-30` (default `5`); must match if both are supplied. |
+| `model` | string | Yes | `happywan`, `happywan-fixed`, or `wan-3.0`. |
+| `prompt` | string | Yes | Video prompt up to `10000` chars on `happywan` (`5000` chars with keyframes or on `wan-3.0`). |
+| `seconds` / `duration` | integer | No | Integer seconds `4-45` on `happywan`/`happywan-fixed`, or `2-30` on `wan-3.0` (default `5`). |
 | `resolution` | string | No | `480p` (default), `720p`, or `1080p`. |
-| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. |
-| `size` | string | No | Optional shorthand such as `1280x720` or `1920x1080`. |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` (plus `adaptive` on `happywan` / `happywan-fixed`). |
+| `size` | string | No | Optional shorthand such as `1280x720`, `1920x1080`, or `adaptive-720p`. |
+| `first_frame` / `last_frame` | string / file | No | Supported on `happywan` and `happywan-fixed` (`last_frame` requires `first_frame`; cannot mix with `reference_*`). |
 | `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
-| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 10; single-image `input_reference` / `image` also accepted). |
-| `reference_videos` | array | No | Reference videos via URL, Base64, or `multipart` upload (up to 5). |
-| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` upload (up to 5). |
+| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 50 on `happywan`, 10 on `wan-3.0`). |
+| `reference_videos` | array | No | Reference videos via URL, Base64, or `multipart` upload (up to 10 on `happywan`, 5 on `wan-3.0`). |
+| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` upload (up to 10 on `happywan`, 5 on `wan-3.0`). |
 
 ## 2. Poll and download
 

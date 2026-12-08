@@ -1,13 +1,13 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.0.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.1.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 11 款模型并保存
-// 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/按次计费、失败自动退费与后台制品预览）。
+//    - 模型：一键填入全部 15 款模型并保存
+// 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
 
@@ -49,11 +49,35 @@ const MODEL_SPECS = {
     resolutions: ["480p", "720p"],
     defaultResolution: "480p",
   },
+  "seedance2.0-fast-fixed": {
+    billing: "flat_plus_ref",
+    defaultSeconds: 4,
+    minSeconds: 4,
+    maxSeconds: 15,
+    resolutions: ["480p", "720p"],
+    defaultResolution: "480p",
+  },
   "wan-3.0": {
     billing: "per_second",
     defaultSeconds: 5,
     minSeconds: 2,
     maxSeconds: 30,
+    resolutions: ["480p", "720p", "1080p"],
+    defaultResolution: "480p",
+  },
+  "happywan": {
+    billing: "per_second_plus_ref",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 45,
+    resolutions: ["480p", "720p", "1080p"],
+    defaultResolution: "480p",
+  },
+  "happywan-fixed": {
+    billing: "flat_plus_ref",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 45,
     resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "480p",
   },
@@ -63,6 +87,14 @@ const MODEL_SPECS = {
     minSeconds: 4,
     maxSeconds: 15,
     resolutions: ["480p", "720p", "1080p", "4k"],
+    defaultResolution: "480p",
+  },
+  "seedance2.0-fixed": {
+    billing: "flat_plus_ref",
+    defaultSeconds: 4,
+    minSeconds: 4,
+    maxSeconds: 15,
+    resolutions: ["480p", "720p"],
     defaultResolution: "480p",
   },
   "seedance2.5-flash": {
@@ -112,11 +144,12 @@ const MODEL_CASES = new Map(ALL_MODELS.map((m) => [m.toLowerCase(), m]));
 
 const ALLOWED_FIELDS = new Set([
   "model", "prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
+  "enable_audio", "extra_parameters",
   "task_mode", "mode", "video_url",
   "input_reference", "image", "image_url", "reference_image",
   "first_frame", "firstFrame", "start_image_url",
   "last_frame", "lastFrame", "end_image_url",
-  "images", "reference_images", "referenceImages",
+  "images", "reference_images", "referenceImages", "reference_image_urls",
   "video", "videos", "reference_videos", "referenceVideos",
   "audio", "audios", "reference_audios", "referenceAudios",
   "references", "filePaths", "file_paths",
@@ -124,15 +157,15 @@ const ALLOWED_FIELDS = new Set([
 ]);
 
 const ARRAY_FORM_FIELDS = new Set([
-  "images", "reference_images", "referenceImages",
+  "images", "reference_images", "referenceImages", "reference_image_urls",
   "videos", "reference_videos", "referenceVideos",
   "audios", "reference_audios", "referenceAudios",
   "filePaths", "file_paths",
 ]);
 
 const JSON_FORM_FIELDS = new Set([
-  "references", "extra", "metadata",
-  "images", "reference_images", "referenceImages",
+  "references", "extra", "extra_parameters", "metadata",
+  "images", "reference_images", "referenceImages", "reference_image_urls",
   "videos", "reference_videos", "referenceVideos",
   "audios", "reference_audios", "referenceAudios",
   "filePaths", "file_paths",
@@ -163,6 +196,19 @@ const REQUESTS_FIELD = {
   description: {en: "Video generation requests", zh: "视频生成次数"},
 };
 
+const REQUESTS_CLIP_FIELD = {
+  type: "number",
+  unit: "count",
+  unitLabel: {en: "clip", zh: "条"},
+  description: {en: "Flat price", zh: "一口价"},
+};
+
+const VIDEO_REF_SECONDS_FIELD = {
+  type: "number",
+  unit: "second",
+  description: {en: "Reference video", zh: "参考视频"},
+};
+
 function makeResEnum(values) {
   const enumLabels = {};
   for (const v of values) enumLabels[v] = {en: v.toUpperCase(), zh: v.toUpperCase()};
@@ -178,10 +224,26 @@ const SCHEMA_SD_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "7
 const SCHEMA_STD_3 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p"])};
 const SCHEMA_H3_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "768p", "1088p", "1440p"])};
 const SCHEMA_PER_REQ = {requests: REQUESTS_FIELD};
-const SCHEMA_ALL = {
+const SCHEMA_SD_FIXED_REF = {
+  resolution: makeResEnum(["480p", "720p"]),
+  requests: REQUESTS_CLIP_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
+const SCHEMA_HW_FIXED_REF = {
+  resolution: makeResEnum(["480p", "720p", "1080p"]),
+  requests: REQUESTS_CLIP_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
+const SCHEMA_HW_SEC_REF = {
+  resolution: makeResEnum(["480p", "720p", "1080p"]),
   seconds: SECONDS_FIELD,
-  requests: REQUESTS_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
+const SCHEMA_ALL = {
   resolution: makeResEnum(["480p", "720p", "768p", "1080p", "1088p", "1440p", "4k"]),
+  requests: REQUESTS_FIELD,
+  seconds: SECONDS_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
 
 export const meta = {
@@ -189,10 +251,10 @@ export const meta = {
   key: "klong-video-partner",
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   description: {
-    en: "Official Klong API downstream video plugin supporting all 11 models, direct file uploads, Base64, and tiered billing.",
-    zh: "小恐龙 API（api.klong.lat）官方全系视频下游对接插件，一键支持全部 11 款模型、本地文件直传、Base64、阶梯计费与制品预览。",
+    en: "Official Klong API downstream video plugin supporting all 15 models, direct file uploads, Base64, and measured reference-video billing.",
+    zh: "小恐龙 API（api.klong.lat）官方全系视频下游对接插件，一键支持全部 15 款模型、本地文件直传、Base64、阶梯/参考视频结算与制品预览。",
   },
-  version: "1.0.0",
+  version: "1.1.0",
   author: {name: "Klong AI"},
   baseUrl: DEFAULT_BASE_URL,
   upstreams: ["vendor", "new_api"],
@@ -207,6 +269,9 @@ export const meta = {
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
     {models: ["muse-video", "seedance2.5-flash-fixed", "magi2"], schema: SCHEMA_PER_REQ},
+    {models: ["seedance2.0-fixed", "seedance2.0-fast-fixed"], schema: SCHEMA_SD_FIXED_REF},
+    {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF},
+    {models: ["happywan"], schema: SCHEMA_HW_SEC_REF},
   ],
 };
 
@@ -269,6 +334,8 @@ function deriveResolutionFromSize(rawSize, spec) {
   if (typeof rawSize !== "string" || !rawSize.trim()) return undefined;
   const s = rawSize.trim().toLowerCase();
   if (spec.resolutions.includes(s)) return s;
+  const adaptiveMatch = /^adaptive-(\d{3,4}p)$/.exec(s);
+  if (adaptiveMatch && spec.resolutions.includes(adaptiveMatch[1])) return adaptiveMatch[1];
   const m = /^(\d{2,5})x(\d{2,5})$/.exec(s);
   if (!m) return undefined;
   const shortEdge = Math.min(Number(m[1]), Number(m[2]));
@@ -318,7 +385,12 @@ function decodeBody(body) {
       }
     } else {
       if (values.length !== 1) throw new Error("Each scalar form field must occur once: " + key);
-      out[key] = values[0];
+      if (key === "enable_audio") {
+        const low = values[0].trim().toLowerCase();
+        out[key] = low === "false" || low === "0" ? false : true;
+      } else {
+        out[key] = values[0];
+      }
     }
   }
 
@@ -347,7 +419,6 @@ function decodeBody(body) {
 
       if (SINGLE_FILE_FIELDS.has(cleanField)) {
         if (cleanField === "input_reference" && out.input_reference !== undefined) {
-          // Multiple files passed under input_reference -> promote to reference_images array
           const prev = out.input_reference;
           delete out.input_reference;
           out.reference_images = (Array.isArray(out.reference_images) ? out.reference_images : []).concat([prev, placeholder]);
@@ -398,6 +469,21 @@ function sanitizeAndNormalizeRequest(rawBody, modelValue) {
   return payload;
 }
 
+function countRefVideos(rawBody) {
+  if (!isObject(rawBody)) return 0;
+  let count = 0;
+  if (rawBody.video !== undefined && rawBody.video !== null && rawBody.video !== "") count += 1;
+  for (const k of ["reference_videos", "referenceVideos", "videos"]) {
+    if (Array.isArray(rawBody[k])) count += rawBody[k].length;
+  }
+  if (Array.isArray(rawBody.references)) {
+    for (const item of rawBody.references) {
+      if (isObject(item) && item.type === "video") count += 1;
+    }
+  }
+  return count;
+}
+
 function computeUsageFacts(rawBody, modelValue) {
   const model = canonicalModel(modelValue || (rawBody && rawBody.model));
   const spec = MODEL_SPECS[model];
@@ -415,6 +501,26 @@ function computeUsageFacts(rawBody, modelValue) {
   }
   if (!resolution || !spec.resolutions.includes(resolution)) {
     resolution = spec.defaultResolution;
+  }
+
+  if (spec.billing === "flat_plus_ref") {
+    return {
+      billing: "flat_plus_ref",
+      requests: 1,
+      seconds,
+      resolution,
+      video_ref_seconds: 0,
+      refVideoCount: countRefVideos(rawBody),
+    };
+  }
+  if (spec.billing === "per_second_plus_ref") {
+    return {
+      billing: "per_second_plus_ref",
+      seconds,
+      resolution,
+      video_ref_seconds: 0,
+      refVideoCount: countRefVideos(rawBody),
+    };
   }
   return {billing: "per_second", seconds, resolution};
 }
@@ -521,6 +627,20 @@ function inferAction(payload) {
   return "text_to_video";
 }
 
+function extractMeasuredRefVideoSeconds(savedUsage, body) {
+  if (isObject(body) && isObject(body.usage)) {
+    const st = typeof body.usage.state === "string" ? body.usage.state.toLowerCase() : "";
+    if (st === "provisional") return null;
+    if (st === "final" && typeof body.usage.reference_video_seconds === "number" && Number.isFinite(body.usage.reference_video_seconds) && body.usage.reference_video_seconds >= 0) {
+      return body.usage.reference_video_seconds;
+    }
+  }
+  if (savedUsage && savedUsage.refVideoCount > 0) {
+    return null;
+  }
+  return 0;
+}
+
 export function buildSubmitRequest(ctx) {
   const model = canonicalModel(ctx.upstreamModel || ctx.model);
   const body = sanitizeAndNormalizeRequest(ctx.requestBody || {}, model);
@@ -568,6 +688,20 @@ export function parseTaskResult(ctx, value, response) {
   }
   const body = responseObject(value, requiredString(ctx.taskId, "taskId"));
   const status = statusName(body.status);
+  const saved = isObject(ctx.state) && isObject(ctx.state.klong_partner) ? ctx.state.klong_partner.usage : null;
+
+  if (status === "SUCCESS" && saved && (saved.billing === "flat_plus_ref" || saved.billing === "per_second_plus_ref")) {
+    const refSec = extractMeasuredRefVideoSeconds(saved, body);
+    if (refSec === null) {
+      return {
+        status: "IN_PROGRESS",
+        progress: "99%",
+        taskData: body,
+        state: ctx.state,
+      };
+    }
+  }
+
   const result = {
     status,
     taskData: body,
@@ -583,33 +717,33 @@ export function parseTaskResult(ctx, value, response) {
 export function extractUsage(ctx) {
   const u = computeUsageFacts(ctx.requestBody || {}, ctx.upstreamModel || ctx.model);
   if (u.billing === "per_request") return {requests: 1};
+  if (u.billing === "flat_plus_ref") {
+    return {resolution: u.resolution, requests: 1, video_ref_seconds: 0};
+  }
+  if (u.billing === "per_second_plus_ref") {
+    return {resolution: u.resolution, seconds: u.seconds, video_ref_seconds: 0};
+  }
   return {seconds: u.seconds, resolution: u.resolution};
 }
 
-export function extractUsageOnSubmit(ctx) {
-  return extractUsage(ctx);
-}
-
 export function extractUsageOnComplete(task, result, data) {
+  if (!result || result.status !== "SUCCESS") return {};
   const saved = isObject(task) && isObject(task.state) && isObject(task.state.klong_partner)
     ? task.state.klong_partner.usage
     : null;
-  const isFailure = result && result.status === "FAILURE";
 
   if (saved && saved.billing === "per_request") {
-    return {requests: isFailure ? 0 : 1};
-  }
-
-  const baseRes = saved && saved.resolution ? saved.resolution : "480p";
-  if (isFailure) {
-    return {seconds: 0, resolution: baseRes};
+    return {requests: 1};
   }
 
   const body = unwrapBody(data || (task && task.data));
+  const baseRes = saved && saved.resolution ? saved.resolution : "480p";
   let finalSeconds = saved && Number.isFinite(Number(saved.seconds)) ? Number(saved.seconds) : 5;
   let finalRes = baseRes;
   if (isObject(body)) {
-    const repSec = Number(body.seconds);
+    const repSec = isObject(body.usage) && Number.isFinite(Number(body.usage.seconds))
+      ? Number(body.usage.seconds)
+      : Number(body.seconds);
     if (Number.isFinite(repSec) && repSec > 0 && repSec <= 60) {
       finalSeconds = repSec;
     }
@@ -617,6 +751,23 @@ export function extractUsageOnComplete(task, result, data) {
       finalRes = body.resolution.trim().toLowerCase();
     }
   }
+
+  if (saved && saved.billing === "flat_plus_ref") {
+    const refSec = extractMeasuredRefVideoSeconds(saved, body);
+    return {
+      requests: 1,
+      video_ref_seconds: refSec !== null ? refSec : 0,
+    };
+  }
+
+  if (saved && saved.billing === "per_second_plus_ref") {
+    const refSec = extractMeasuredRefVideoSeconds(saved, body);
+    return {
+      seconds: finalSeconds,
+      video_ref_seconds: refSec !== null ? refSec : 0,
+    };
+  }
+
   return {seconds: finalSeconds, resolution: finalRes};
 }
 
@@ -627,13 +778,27 @@ export function listArtifacts(task) {
 
 export function buildContentRequest(ctx) {
   if (ctx.artifactKey !== "video") throw new Error("artifact_not_found");
-  const method = (ctx.clientRequest && ctx.clientRequest.method) || "GET";
+  const method = String((ctx.clientRequest && ctx.clientRequest.method) || "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD") throw new Error("Content method must be GET or HEAD");
   const upstreamId = requiredString(ctx.upstreamTaskId, "upstreamTaskId");
+  const headers = {...authHeaders(ctx)};
+  const incoming = (ctx.clientRequest && ctx.clientRequest.headers) || {};
+  const passthrough = {
+    range: "Range",
+    "if-range": "If-Range",
+    "if-none-match": "If-None-Match",
+    "if-modified-since": "If-Modified-Since",
+  };
+  for (const key of Object.keys(incoming)) {
+    const target = passthrough[key.toLowerCase()];
+    if (target && typeof incoming[key] === "string") {
+      headers[target] = incoming[key];
+    }
+  }
   return {
     url: endpoint(ctx, "/v1/videos/" + encodeURIComponent(upstreamId) + "/content"),
     method,
-    headers: authHeaders(ctx),
+    headers,
   };
 }
 
@@ -669,7 +834,7 @@ export const protocols = {
         model: ctx.model,
         status: statuses[task.status] || "queued",
       };
-      for (const field of ["created_at", "completed_at", "progress", "resolution", "aspect_ratio"]) {
+      for (const field of ["created_at", "completed_at", "progress", "resolution", "aspect_ratio", "size", "usage"]) {
         if (data[field] !== undefined) result[field] = data[field];
       }
       if (data.seconds !== undefined) result.seconds = String(data.seconds);

@@ -25,8 +25,8 @@ description: Generate videos with xAI Grok Imagine 1.5 using the OpenAI-compatib
 | Duration | `1-15` integer seconds (default `6`) |
 | Resolutions | `480p` (default), `720p`, `1080p` |
 | Aspect ratios | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3` |
-| First / last frame | `image` (or `input_reference`) + `last_frame` |
-| Reference images | Up to `14` images via `reference_images` |
+| First / last frame | `first_frame` (or `image` / `input_reference` / `start_image_url`) + `last_frame` (or `end_image_url`) |
+| Reference limits | **Up to `14` reference images** via `reference_images` (≤ 30 MB each, ≤ 100 MB total); **0 reference videos / 0 reference audios** |
 | 1080p constraint | `1080p` supports text-to-video or a single first frame only; use `720p` or `480p` when passing `last_frame` or `reference_images` |
 
 | Resolution tier | Price |
@@ -57,7 +57,25 @@ curl --fail-with-body \
   }'
 ```
 
-### Direct local file upload (first & last frame)
+### First & last frame control (JSON & direct local upload)
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "Smooth camera dolly forward as morning sunlight transitions into glowing night neon",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/cafe_morning.png",
+    "last_frame": "https://example.com/cafe_night.png"
+  }'
+```
+
+Or upload local frame files directly via `multipart/form-data`:
 
 ```bash
 curl --fail-with-body \
@@ -67,7 +85,7 @@ curl --fail-with-body \
   -F "prompt=Smooth camera dolly forward as neon signs flicker on one by one" \
   -F "seconds=6" \
   -F "resolution=720p" \
-  -F "input_reference=@first.png" \
+  -F "first_frame=@first.png" \
   -F "last_frame=@last.png"
 ```
 

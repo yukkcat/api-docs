@@ -1,16 +1,17 @@
 ---
-title: Unified Video API Overview (All 11 Models)
-description: Call all 11 video generation models through one standard OpenAI-compatible video endpoint and a single Video group API key
+title: Unified Video API Overview (All 15 Models)
+description: Call all 15 video generation models through one standard OpenAI-compatible video endpoint, including first/last frame control and multimodal image/video/audio reference limits
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Klong API unifies all **11 video generation models** (ByteDance Seedance series, xAI Grok Imagine 1.5, Wan 3.0, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+Klong API unifies all **15 video generation models** (ByteDance Seedance 8-model lineup, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
 - **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"`.
+- **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) to onboard all 11 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.1.0`) to onboard all 15 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -24,32 +25,60 @@ Klong API unifies all **11 video generation models** (ByteDance Seedance series,
 | 2. Poll task status | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## Complete 11-model specifications and pricing
+## Complete 15-model multimodal reference limits & capability matrix
 
-### 1. Per-second tiered models (8 models)
+| Model ID (`model`) | Duration | Resolutions | Max Ref Images | Max Ref Videos | Max Ref Audios | First / Last Frame (`first_frame` / `last_frame`) | Video Edit / Extend (`edit` / `extend`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `grok-imagine-video-1.5` | `1-15s` | `480p` / `720p` / `1080p` | **Up to 14** | 0 (Not supported) | 0 (Not supported) | **Supported** (`last_frame` requires `480p` or `720p`) | Not supported |
+| `seedance2.0` | `4-15s` | `480p` / `720p` / `1080p` / `4k` | **Up to 9** | **Up to 3** (`480p/720p`) | **Up to 3** (≤ 12 total) | **Supported** (requires `"aspect_ratio": "Auto"`) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.0-fixed` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** (≤ 15s) | **Up to 3** (≤ 12 total) | **Supported** (native face support, `adaptive` ratio) | Not supported (use `reference_videos`) |
+| `seedance2.0-fast` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | No separate tail frame (use image refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.0-fast-fixed` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** (≤ 15s) | **Up to 3** (≤ 12 total) | **Supported** (native face support, `adaptive` ratio) | Not supported (use `reference_videos`) |
+| `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | No separate tail frame (use image refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (`480p/720p`) | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.5-flash-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | **Supported** (`first_frame` and/or `last_frame`) | **Supported** (`video_url` or 1 ref video) |
+| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
+| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
+| `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
+| `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
+| `magi2` | `4-30s` | Fixed `1080p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (use image+video refs) | Not supported |
+| `muse-video` | Default `6s` | `720p` / `1080p` | **Up to 10** | 0 (Not supported) | 0 (Not supported) | No separate tail frame (up to 10 ordered image refs) | Not supported |
 
-| Model ID (`model`) | Duration | 480P | 720P / 768P | 1080P / 1088P | 4K / 1440P | Multimodal capabilities |
-| --- | --- | --- | --- | --- | --- | --- |
-| `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | First/last frame + up to 14 reference images ([Guide](/en/docs/video/grok)) |
-| `minimax-h3` | `3-15s` | `$0.06/s` | `$0.08/s` (768P) | `$0.09/s` (1088P) | `$0.11/s` (1440P) | 9 images + 3 audios + drama/action `style` ([Guide](/en/docs/video/h3)) |
-| `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | 9 images + 3 videos + 3 audios + edit/extend ([Guide](/en/docs/video/seedance)) |
-| `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | Fast generation + multi-reference + edit/extend ([Guide](/en/docs/video/seedance)) |
-| `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/wan)) |
-| `seedance2.0` | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | First/last frame + up to 4K Ultra-HD ([Guide](/en/docs/video/seedance)) |
-| `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | Up to 30s + 50 multimodal references ([Guide](/en/docs/video/seedance)) |
-| `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.10/s` (1080P) | `$2.68/s` (4K) | Flagship 30s native audio-visual + 4K ([Guide](/en/docs/video/seedance)) |
+> **Upload file size limits**: Up to `30 MB` per image (`40 MiB` on `muse-video`), `100 MB` per reference video, `15-20 MB` per reference audio, and `100 MB` total per `multipart` request (public HTTP(S) URLs support up to `200 MB` per image/video).
 
-### 2. Flat-rate per-request models (3 models)
+## Pricing summary
 
-| Model ID (`model`) | Duration | Resolution | Flat price | Multimodal capabilities |
-| --- | --- | --- | --- | --- |
-| `muse-video` | Fixed | `720p` / `1080p` | **`$0.20 / call`** | Up to 10 reference images ([Guide](/en/docs/video/muse)) |
-| `seedance2.5-flash-fixed` | `4-30s` flat | Fixed `720p` | **`$3.90 / call`** | Equivalent to `$0.13/s` at 30s; multi-ref, frames, edit/extend ([Guide](/en/docs/video/seedance)) |
-| `magi2` | `4-30s` flat | Fixed `1080p` | **`$4.50 / call`** | 1080P long-form flat rate; 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/magi)) |
+### 1. Per-second tiered models (9 models)
 
-## Universal 3-step workflow
+| Model ID (`model`) | Duration | 480P | 720P / 768P | 1080P / 1088P | 4K / 1440P | Ref Video Surcharge | Guide |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | None | [Grok Guide](/en/docs/video/grok) |
+| `minimax-h3` | `3-15s` | `$0.06/s` | `$0.08/s` (768P) | `$0.09/s` (1088P) | `$0.11/s` (1440P) | None | [MiniMax H3 Guide](/en/docs/video/h3) |
+| `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
+| `happywan` | `4-45s` | `$0.12/s` | `$0.18/s` (720P) | `$0.30/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Wan & HappyWan Guide](/en/docs/video/wan) |
+| `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
+| `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Wan & HappyWan Guide](/en/docs/video/wan) |
+| `seedance2.0` | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
+| `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
+| `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.10/s` (1080P) | `$2.68/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
 
-<Tabs items={['JSON (Text / URL / Base64)', 'multipart Local Upload', 'Python Example']}>
+### 2. Flat-rate per-clip models (6 models)
+
+| Model ID (`model`) | Duration | Resolution | Flat price | Ref Video Surcharge (`$0` if omitted) | Highlights |
+| --- | --- | --- | --- | --- | --- |
+| `muse-video` | Default `6s` | `720p` / `1080p` | **`$0.20 / clip`** | None | Up to 10 reference images ([Guide](/en/docs/video/muse)) |
+| `seedance2.0-fast-fixed` | `4-15s` flat | `480p` / `720p` | **480P `$0.60 / clip`**<br />**720P `$0.98 / clip`** | 480P `+$0.05/s`<br />720P `+$0.08/s` | Native face support + `first_frame`/`last_frame` + 9 img / 3 vid / 3 aud ([Guide](/en/docs/video/seedance)) |
+| `seedance2.0-fixed` | `4-15s` flat | `480p` / `720p` | **480P `$1.20 / clip`**<br />**720P `$2.70 / clip`** | 480P `+$0.08/s`<br />720P `+$0.15/s` | High-quality 15s flat rate; native face support + `first_frame`/`last_frame` ([Guide](/en/docs/video/seedance)) |
+| `happywan-fixed` | `4-45s` flat | `480p` / `720p` / `1080p` | **480P `$2.40 / clip`**<br />**720P `$4.95 / clip`**<br />**1080P `$9.90 / clip`** | 480P `+$0.12/s`<br />720P `+$0.18/s`<br />1080P `+$0.30/s` | Up to **45s continuous shots**; 50 images + 10 videos + 10 audios (≤ 70 total) + keyframes ([Guide](/en/docs/video/wan)) |
+| `seedance2.5-flash-fixed` | `4-30s` flat | Fixed `720p` | **`$3.90 / clip`** | None | `$0.13/s` at 30s; first/last frame + 10 img / 5 vid / 5 aud + edit/extend ([Guide](/en/docs/video/seedance)) |
+| `magi2` | `4-30s` flat | Fixed `1080p` | **`$4.50 / clip`** | None | 1080P long-form flat rate; 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/magi)) |
+
+## Quick-start & first/last frame examples
+
+### 1. Text-to-video & direct local upload
+
+<Tabs items={['JSON (Text / URL / Base64)', 'multipart Local Upload', 'Python Full Loop']}>
 <Tab>
 
 ```bash
@@ -120,6 +149,86 @@ with httpx.Client(timeout=120) as client:
     video_resp.raise_for_status()
     with open("output.mp4", "wb") as out:
         out.write(video_resp.content)
+```
+
+</Tab>
+</Tabs>
+
+### 2. First & last frame transition examples (`first_frame` + `last_frame`)
+
+Seven models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `seedance2.0`, `seedance2.0-fixed`, `seedance2.0-fast-fixed`, `seedance2.5-flash-fixed`, `happywan`, and `happywan-fixed`) via URL, Data URL / Base64, or `multipart/form-data`:
+
+<Tabs items={['Grok 1.5 (JSON)', 'Seedance 2.0 (aspect_ratio: Auto)', 'Seedance 2.5 Flat-Rate', 'multipart Local Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-video-1.5",
+    "prompt": "Smooth timelapse transition from daytime skyline to glowing night traffic trails",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/daytime_city.jpg",
+    "last_frame": "https://example.com/night_city.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+On `seedance2.0`, `first_frame` / `last_frame` require `"aspect_ratio": "Auto"`, `last_frame` requires `first_frame`, and frame fields cannot be combined with `references`:
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.0",
+    "prompt": "Rosebud blooming smoothly into a full rose in morning light, macro lens",
+    "seconds": 5,
+    "resolution": "1080p",
+    "aspect_ratio": "Auto",
+    "first_frame": "https://example.com/flower_bud.png",
+    "last_frame": "https://example.com/flower_bloom.png"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-flash-fixed",
+    "prompt": "Character pushes open an indoor door and steps directly onto a sunlit beach in one continuous shot",
+    "seconds": 15,
+    "first_frame": "https://example.com/indoor_door.jpg",
+    "last_frame": "https://example.com/sunny_beach.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.0" \
+  -F "prompt=Smooth camera push-in as the mech transforms" \
+  -F "seconds=5" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=Auto" \
+  -F "first_frame=@./frame_start.png" \
+  -F "last_frame=@./frame_end.png"
 ```
 
 </Tab>

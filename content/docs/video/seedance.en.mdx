@@ -25,7 +25,9 @@ You can submit tasks with `Content-Type: application/json` (using public HTTP(S)
 | --- | --- | --- | --- | --- |
 | `seedance2.0-mini` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
 | `seedance2.0-fast` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
-| `seedance2.0` | `4-15` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
+| `seedance2.0-fast-fixed` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive` | 9 images / 3 videos / 3 audios (≤ 12 total; native face support + `first_frame`/`last_frame`) |
+| `seedance2.0` | `4-15` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | 9 images / 3 videos / 3 audios (≤ 12 total; also supports `first_frame` / `last_frame` with `aspect_ratio: "Auto"`) |
+| `seedance2.0-fixed` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive` | 9 images / 3 videos / 3 audios (≤ 12 total; native face support + `first_frame`/`last_frame`) |
 | `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
 | `seedance2.5-flash-fixed` | `4-30` s | Fixed `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | 10 images / 5 videos / 5 audios (also supports `first_frame` / `last_frame`) |
 | `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
@@ -34,14 +36,16 @@ You can submit tasks with `Content-Type: application/json` (using public HTTP(S)
 
 ### Pricing
 
-| Model | Billing | 480P Rate | 720P Rate | 1080P Rate | 4K Rate |
-| --- | --- | --- | --- | --- | --- |
-| `seedance2.0-mini` | Per second | `$0.08 / s` | `$0.15 / s` | - | - |
-| `seedance2.0-fast` | Per second | `$0.15 / s` | `$0.20 / s` | - | - |
-| `seedance2.0` | Per second | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` |
-| `seedance2.5-flash` | Per second | `$0.20 / s` | `$0.30 / s` | - | - |
-| `seedance2.5-flash-fixed` | **Flat per video** | - | **`$3.90 / video`** (`4-30` s flat rate) | - | - |
-| `seedance2.5` | Per second | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` |
+| Model | Billing | 480P Rate | 720P Rate | 1080P Rate | 4K Rate | Ref Video Surcharge (`$0` if omitted) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `seedance2.0-mini` | Per second | `$0.08 / s` | `$0.15 / s` | - | - | None |
+| `seedance2.0-fast` | Per second | `$0.15 / s` | `$0.20 / s` | - | - | None |
+| `seedance2.0-fast-fixed` | **Flat per clip** | **`$0.60 / clip`** | **`$0.98 / clip`** | - | - | 480P `+$0.05/s` · 720P `+$0.08/s` |
+| `seedance2.0` | Per second | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` | None |
+| `seedance2.0-fixed` | **Flat per clip** | **`$1.20 / clip`** | **`$2.70 / clip`** | - | - | 480P `+$0.08/s` · 720P `+$0.15/s` |
+| `seedance2.5-flash` | Per second | `$0.20 / s` | `$0.30 / s` | - | - | None |
+| `seedance2.5-flash-fixed` | **Flat per clip** | - | **`$3.90 / clip`** (`4-30` s flat rate) | - | - | None |
+| `seedance2.5` | Per second | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` | None |
 
 Tasks are billed by requested duration and resolution tier, and reserved quota is automatically refunded if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates and group multipliers.
 
@@ -75,6 +79,8 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 | `size` | string | No | Optional shorthand: `854x480`, `480x854`, `1280x720`, `720x1280`, `1920x1080`, `1080x1920`, `3840x2160`, `2160x3840`, or `480p`/`720p`/`1080p`/`4k`. Must not conflict with `resolution` or `aspect_ratio`. |
 | `n` | integer | No | Must be `1` if supplied. |
 | `task_mode` | string | No | `generate` (default), `edit`, or `extend`. |
+| `first_frame` | string / file | No | First-frame image (URL, Data URL, Base64, or `multipart` file). Supported on `seedance2.0` (requires `"aspect_ratio": "Auto"`) and `seedance2.5-flash-fixed` (alias `start_image_url`). |
+| `last_frame` | string / file | No | Last-frame image (URL, Data URL, Base64, or `multipart` file). Supported on `seedance2.0` (requires `first_frame` and `"aspect_ratio": "Auto"`) and `seedance2.5-flash-fixed` (alias `end_image_url`). |
 | `references` | array | No | Unified multimodal reference list supporting `image`, `video`, and `audio` items in a single request. |
 | `reference_images` / `images` | array | No | Image-only reference array (single-image fields `input_reference`, `image`, `image_url`, and `reference_image` are also accepted). |
 | `reference_videos` / `referenceVideos` | array | No | Video-only reference array. |
@@ -83,6 +89,26 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
 Unknown fields are rejected. Supply **only one** reference field per request—when combining multiple media types (e.g. an image plus an audio clip), pass all items inside `references`.
 
 ## 2. Advanced modes
+
+### First and last frame control (`first_frame` / `last_frame`)
+
+Use `seedance2.0` (requires `"aspect_ratio": "Auto"`, up to `4k`) or `seedance2.5-flash-fixed` (fixed `720p`, `4-30s` flat rate) to lock start and end frames. Do not mix `first_frame` / `last_frame` with `references`.
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.0",
+    "prompt": "Smooth macro camera orbit as a frozen crystal orb melts into golden light",
+    "seconds": 6,
+    "resolution": "1080p",
+    "aspect_ratio": "Auto",
+    "first_frame": "https://example.com/frozen_orb.png",
+    "last_frame": "https://example.com/golden_orb.png"
+  }'
+```
 
 ### Multimodal references (image + video + audio)
 

@@ -5,16 +5,22 @@
 - [GPT Image series: OpenAI generation and editing](/en/docs/image/gpt-image-2)
 - [Banana group: Gemini protocol](/en/docs/image/gemini)
 - [Drawing group: OpenAI Images calls](/en/docs/image/nano-banana)
+- [Grok Imagine image API](/en/docs/image/grok)
+- [Seedream image API](/en/docs/image/seedream)
+- [Async image tasks (`/v1/images/tasks`)](/en/docs/image/async-tasks)
 - [Image dimensions, delivery, and file encoding](/en/docs/image/openai-parameters)
 - [Chat / Responses image generation](/en/docs/image/openai-chat-responses)
 
 ## Video API
 
-- [Seedance video API](/en/docs/video/seedance)
-- [Wan 3.0 video API](/en/docs/video/wan)
+- [Unified Video API Overview (All 15 Models, First/Last Frame & Multimodal Limits)](/en/docs/video/overview)
+- [Seedance video API (2.0 / 2.5 8-model lineup)](/en/docs/video/seedance)
+- [Grok Imagine 1.5 video API](/en/docs/video/grok)
+- [Wan 3.0 & HappyWan 45s video API](/en/docs/video/wan)
 - [MAGI-2 video API](/en/docs/video/magi)
 - [MiniMax H3 video API](/en/docs/video/h3)
 - [Muse video API](/en/docs/video/muse)
+- [Official downstream New API partner plugin](/en/docs/video/new-api-plugin)
 
 ## Chat API
 
