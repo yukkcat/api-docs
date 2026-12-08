@@ -370,13 +370,13 @@ for part in resp.json()["candidates"][0]["content"]["parts"]:
 </Tab>
 </Tabs>
 
-### Channel note on `task: "SVG_LAYERING"`
+### Route note on `task: "SVG_LAYERING"`
 
-The gateway and protocol layer fully wire `generationConfig.imageConfig.task: "SVG_LAYERING"` (and OpenAI `task: "svg_layering"`), preserving editable `<g>` groups and live `<text>` elements in `image/svg+xml` (`.svg`) alongside the flattened `.png` preview.
+The protocol layer accepts `generationConfig.imageConfig.task: "SVG_LAYERING"` (and OpenAI `task: "svg_layering"`), preserving editable `<g>` groups and live `<text>` elements in `image/svg+xml` (`.svg`) alongside the flattened `.png` preview.
 
-Note the upstream channel boundary:
-- **Official single-turn Interactions API key channels:** Single-turn requests return `.svg` + `.png` directly (multi-turn chaining and grounding tools are not supported).
-- **AI Studio web-protocol pool channels:** Google's web upstream wraps `GenerateContent` inside a multi-turn session envelope and rejects `SVG_LAYERING` with `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`. On pool channels, use **multi-layer spatial decomposition** above for layered transparent assets.
+Note the route difference across groups:
+- **Single-turn Interactions routes:** Single-turn requests return `.svg` + `.png` directly (multi-turn chaining and grounding tools are not supported).
+- **Standard `generateContent` and Drawing group routes:** Standard routes carry a stateful session envelope and reject `SVG_LAYERING` with `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`. On standard groups, use **multi-layer spatial decomposition** above for layered transparent assets.
 
 ---
 
@@ -468,5 +468,5 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 | --- | --- | --- |
 | `400 INVALID_ARGUMENT` during `UPSCALE` | Request included text `prompt`, `aspectRatio`, or attempted `1K -> 8K` in one jump | Send image(s) only with no text; upscale sub-2K inputs to `"2K"` first, then `"2K"` to `"8K"` |
 | `400 INVALID_ARGUMENT` with `TRANSPARENT` | Request forced `"output_format": "jpeg"` or `IMAGE_JPEG` | Remove the JPEG override; transparency requires `PNG` (default) or `WebP` |
-| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | Routed to an AI Studio web-protocol pool upstream where `GenerateContent` is stateful | Use **multi-layer spatial decomposition** (Section 4) for layered transparent PNGs, or route through an official Interactions API key channel |
+| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | Standard `generateContent` group route uses a stateful session envelope | Use **multi-layer spatial decomposition** (Section 4) for layered transparent PNGs |
 | Client timeout on `4K` / `8K` or multi-layer decomposition | High-tier and multi-layer outputs consume `3,780`–`11,340` image tokens and take longer than `1K` | Set synchronous HTTP timeout to `300s+`, or submit asynchronously via `POST /v1/images/tasks` |

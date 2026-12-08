@@ -370,13 +370,13 @@ for part in resp.json()["candidates"][0]["content"]["parts"]:
 </Tab>
 </Tabs>
 
-### 关于官方矢量分层参数（`task: "SVG_LAYERING"`）的渠道说明
+### 关于矢量分层参数（`task: "SVG_LAYERING"`）的路由说明
 
-平台网关与协议层已完整接通 `generationConfig.imageConfig.task: "SVG_LAYERING"`（及 OpenAI 接口 `task: "svg_layering"`），可识别并转存包含可编辑 `<g>` 分组与 `<text>` 文本节点的 `image/svg+xml`（`.svg`）与光栅预览图（`.png`）。
+平台协议层已支持 `generationConfig.imageConfig.task: "SVG_LAYERING"`（及 OpenAI 接口 `task: "svg_layering"`）字段解析，可识别并转存包含可编辑 `<g>` 分组与 `<text>` 文本节点的 `image/svg+xml`（`.svg`）与光栅预览图（`.png`）。
 
-需要注意上游渠道差异：
-- **官方单轮 Interactions API Key 渠道**：单轮调用可直接返回 `.svg` + `.png` 双产物（不支持多轮会话与联网搜索工具）。
-- **AI Studio 网页协议号池渠道**：Google 网页端上游目前强制将 `GenerateContent` 包装为多轮会话上下文，尚未开放单轮 `SVG_LAYERING`，直接传入会返回 `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`。在常规号池分组需要分层素材时，请直接使用上方的**多图层空间拆解**方案。
+需要注意分组路由差异：
+- **单轮 Interactions 专属路由**：单轮调用可直接返回 `.svg` + `.png` 双产物（不支持多轮会话与联网搜索工具）。
+- **常规 `generateContent` 与画图分组路由**：常规生成路由默认包含会话上下文封装，暂未开放单轮 `SVG_LAYERING`，直接传入会返回 `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`。在常规分组需要分层素材时，请直接使用上方的**多图层空间拆解**方案。
 
 ---
 
@@ -468,5 +468,5 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 | --- | --- | --- |
 | `400 INVALID_ARGUMENT`（调用 `UPSCALE` 时） | 同时传了文字 `prompt` / `text`、传了 `aspectRatio`，或拿低于 `2K` 的小图直接直超 `8K` | `UPSCALE` 仅传图片、去掉文字提示词；`1K` 小图先直超 `"2K"` 再直超 `"8K"` |
 | `400 INVALID_ARGUMENT`（调用 `TRANSPARENT` 时） | 同时请求了 `"output_format": "jpeg"` 或 `IMAGE_JPEG` | 透明通道必须使用 `PNG`（默认）或 `WebP`，删除 `jpeg` 格式限制 |
-| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | 当前路由落在 AI Studio 网页协议号池上游，该上游暂未开放单轮 `SVG_LAYERING` | 改用本页第 4 节的**全画布多图层空间拆解**获取独立透明 PNG 图层，或切换至官方 Interactions API Key 渠道 |
+| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | 当前分组走常规 `generateContent` 会话路由，暂未开放单轮 `SVG_LAYERING` | 改用本页第 4 节的**全画布多图层空间拆解**获取独立透明 PNG 图层 |
 | `4K` / `8K` 或多图层拆解客户端超时断连 | 超高分辨率与多图层单次输出达 `3780`–`11340` image tokens，耗时较 `1K` 更长 | 同步调用将 HTTP 客户端 `timeout` 调至 `300s` 以上，或改用 `POST /v1/images/tasks` 异步轮询 |
