@@ -30,6 +30,7 @@ You can submit tasks with `Content-Type: application/json` (using public HTTP(S)
 | `seedance2.0-fixed` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive` | 9 images / 3 videos / 3 audios (≤ 12 total; native face support + `first_frame`/`last_frame`) |
 | `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
 | `seedance2.5-flash-fixed` | `4-30` s | Fixed `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | 10 images / 5 videos / 5 audios (also supports `first_frame` / `last_frame`) |
+| `seedance2.5-fixed` | `4-30` s | Fixed `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 10 images / 5 videos / 5 audios (≤ 20 total; no standalone `last_frame`; combined ref + output duration ≤ 25s) |
 | `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
 
 > `1080p` and `4k` are supported on `seedance2.0` and `seedance2.5` for text, image, and audio-referenced generation; `1080p` and `4k` do not support video references (`reference_videos`) or video `edit` / `extend` modes.
@@ -45,6 +46,7 @@ You can submit tasks with `Content-Type: application/json` (using public HTTP(S)
 | `seedance2.0-fixed` | **Flat per clip** | **`$1.20 / clip`** | **`$2.70 / clip`** | - | - | 480P `+$0.08/s` · 720P `+$0.15/s` |
 | `seedance2.5-flash` | Per second | `$0.20 / s` | `$0.30 / s` | - | - | None |
 | `seedance2.5-flash-fixed` | **Flat per clip** | - | **`$3.90 / clip`** (`4-30` s flat rate) | - | - | None |
+| `seedance2.5-fixed` | **Flat per clip** | - | **`$4.50 / clip`** (`4-30` s flat rate) | - | - | None |
 | `seedance2.5` | Per second | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` | None |
 
 Tasks are billed by requested duration and resolution tier, and reserved quota is automatically refunded if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates and group multipliers.

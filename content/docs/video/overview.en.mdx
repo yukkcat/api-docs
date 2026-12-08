@@ -1,17 +1,17 @@
 ---
-title: Unified Video API Overview (All 15 Models)
-description: Call all 15 video generation models through one standard OpenAI-compatible video endpoint, including first/last frame control and multimodal image/video/audio reference limits
+title: Unified Video API Overview (All 16 Models)
+description: Call all 16 video generation models through one standard OpenAI-compatible video endpoint, including first/last frame control and multimodal image/video/audio reference limits
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Klong API unifies all **15 video generation models** (ByteDance Seedance 8-model lineup, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+Klong API unifies all **16 video generation models** (ByteDance Seedance 9-model lineup, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
 - **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"`.
 - **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.1.0`) to onboard all 15 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.2.0`) to onboard all 16 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -25,7 +25,7 @@ Klong API unifies all **15 video generation models** (ByteDance Seedance 8-model
 | 2. Poll task status | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## Complete 15-model multimodal reference limits & capability matrix
+## Complete 16-model multimodal reference limits & capability matrix
 
 | Model ID (`model`) | Duration | Resolutions | Max Ref Images | Max Ref Videos | Max Ref Audios | First / Last Frame (`first_frame` / `last_frame`) | Video Edit / Extend (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,7 @@ Klong API unifies all **15 video generation models** (ByteDance Seedance 8-model
 | `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (`480p/720p`) | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.5-flash-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | **Supported** (`first_frame` and/or `last_frame`) | **Supported** (`video_url` or 1 ref video) |
+| `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (ref + output ≤ 25s) | Not supported |
 | `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
 | `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
@@ -63,7 +64,7 @@ Klong API unifies all **15 video generation models** (ByteDance Seedance 8-model
 | `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.10/s` (1080P) | `$2.68/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
 
-### 2. Flat-rate per-clip models (6 models)
+### 2. Flat-rate per-clip models (7 models)
 
 | Model ID (`model`) | Duration | Resolution | Flat price | Ref Video Surcharge (`$0` if omitted) | Highlights |
 | --- | --- | --- | --- | --- | --- |
@@ -72,6 +73,7 @@ Klong API unifies all **15 video generation models** (ByteDance Seedance 8-model
 | `seedance2.0-fixed` | `4-15s` flat | `480p` / `720p` | **480P `$1.20 / clip`**<br />**720P `$2.70 / clip`** | 480P `+$0.08/s`<br />720P `+$0.15/s` | High-quality 15s flat rate; native face support + `first_frame`/`last_frame` ([Guide](/en/docs/video/seedance)) |
 | `happywan-fixed` | `4-45s` flat | `480p` / `720p` / `1080p` | **480P `$2.40 / clip`**<br />**720P `$4.95 / clip`**<br />**1080P `$9.90 / clip`** | 480P `+$0.12/s`<br />720P `+$0.18/s`<br />1080P `+$0.30/s` | Up to **45s continuous shots**; 50 images + 10 videos + 10 audios (≤ 70 total) + keyframes ([Guide](/en/docs/video/wan)) |
 | `seedance2.5-flash-fixed` | `4-30s` flat | Fixed `720p` | **`$3.90 / clip`** | None | `$0.13/s` at 30s; first/last frame + 10 img / 5 vid / 5 aud + edit/extend ([Guide](/en/docs/video/seedance)) |
+| `seedance2.5-fixed` | `4-30s` flat | Fixed `720p` | **`$4.50 / clip`** | None | `$0.15/s` at 30s; flagship 720P flat rate, 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/seedance)) |
 | `magi2` | `4-30s` flat | Fixed `1080p` | **`$4.50 / clip`** | None | 1080P long-form flat rate; 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/magi)) |
 
 ## Quick-start & first/last frame examples

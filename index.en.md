@@ -13,8 +13,8 @@
 
 ## Video API
 
-- [Unified Video API Overview (All 15 Models, First/Last Frame & Multimodal Limits)](/en/docs/video/overview)
-- [Seedance video API (2.0 / 2.5 8-model lineup)](/en/docs/video/seedance)
+- [Unified Video API Overview (All 16 Models, First/Last Frame & Multimodal Limits)](/en/docs/video/overview)
+- [Seedance video API (2.0 / 2.5 9-model lineup)](/en/docs/video/seedance)
 - [Grok Imagine 1.5 video API](/en/docs/video/grok)
 - [Wan 3.0 & HappyWan 45s video API](/en/docs/video/wan)
 - [MAGI-2 video API](/en/docs/video/magi)

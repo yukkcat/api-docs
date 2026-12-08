@@ -13,8 +13,8 @@
 
 ## 视频接口
 
-- [统一视频接口总览（全系 15 款规格、首尾帧与多参考总表）](/docs/video/overview)
-- [Seedance 视频接口（2.0 / 2.5 全系 8 款）](/docs/video/seedance)
+- [统一视频接口总览（全系 16 款规格、首尾帧与多参考总表）](/docs/video/overview)
+- [Seedance 视频接口（2.0 / 2.5 全系 9 款）](/docs/video/seedance)
 - [Grok Imagine 1.5 视频接口](/docs/video/grok)
 - [Wan 3.0 & HappyWan 45s 视频接口](/docs/video/wan)
 - [MAGI-2 视频接口](/docs/video/magi)

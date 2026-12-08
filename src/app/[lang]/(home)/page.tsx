@@ -19,7 +19,7 @@ const copy = {
     shop: '购买额度',
     sections: [
       ['图像接口', 'GPT Image、香蕉分组与画图分组的接口说明'],
-      ['视频接口', '全系 15 款模型总览：Seedance、Wan / HappyWan、Grok、MiniMax H3、MAGI-2 与 Muse'],
+      ['视频接口', '全系 16 款模型总览：Seedance、Wan / HappyWan、Grok、MiniMax H3、MAGI-2 与 Muse'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
     ],
   },
@@ -30,7 +30,7 @@ const copy = {
     shop: 'Buy Credits',
     sections: [
       ['Image API', 'API guides for the GPT Image, Banana, and Drawing groups'],
-      ['Video API', '15 video models: Seedance, Wan / HappyWan, Grok, MiniMax H3, MAGI-2, and Muse'],
+      ['Video API', '16 video models: Seedance, Wan / HappyWan, Grok, MiniMax H3, MAGI-2, and Muse'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
     ],
   },
