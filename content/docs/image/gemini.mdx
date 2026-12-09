@@ -12,11 +12,11 @@ Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates
 | Gemini 模型 ID | 对应画图分组别名 | 分辨率档位 | 高阶专属能力 |
 | --- | --- | --- | --- |
 | `gemini-nano-banana-3` | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | 原生 RGBA 透明背景（`TRANSPARENT`）、无损直超分（`UPSCALE`）、3–6 层空间图层拆解、PDF 与视频理解生图（[查看专篇](/docs/image/nano-banana-3)） |
-| `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | 增强多参考图一致性与图文排版 |
-| `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | 复杂空间构图与深度推理精绘（兼容 `gemini-3-pro-image`） |
-| `gemini-3.1-flash-image-preview` | `nano-banana2` | `512` / `1K` / `2K` / `4K` | 高速高性价比主力生图与改图（兼容 `gemini-3.1-flash-image`） |
-| `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | `512` / `1K` / `2K` / `4K` | 极低延迟批量轻量生图 |
-| `gemini-2.5-flash-image` | `nano-banana` | `1K` | 一代经典快速单图生成与局部改图 |
+| `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | 支持文本/图片/PDF/视频输入（最多 14 张参考图）、14 种宽高比与多轮连续编辑 |
+| `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | 内置 Thinking 推理排版、10 种常规宽高比（**仅支持文本与图片输入，不支持 PDF/视频**；兼容 `gemini-3-pro-image`） |
+| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K` | 支持文本/图片/PDF/视频输入（最多 14 张参考图）与 14 种宽高比（兼容 `gemini-3.1-flash-image`） |
+| `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | 仅 `1K` | 支持文本/图片/PDF/视频输入与 10 种常规宽高比，面向低延迟单次生图与单图编辑 |
+| `gemini-2.5-flash-image` | `nano-banana` | 固定 `1K`（省略 `imageSize`） | 一代经典单图生成与编辑（10 种常规宽高比，**仅支持文本与图片输入，不支持 PDF/视频**） |
 
 香蕉分组中的模型使用 Gemini 协议时，按本页格式调用。部分模型名也可能出现在其他分组或协议路由中；不要仅凭名称推断可跨组调用或渠道能力相同。画图分组的 OpenAI Images 示例见[画图分组（Nano Banana）](/docs/image/nano-banana)。
 

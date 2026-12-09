@@ -7,7 +7,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana illustration" width="220" />
 
-The pricing page currently lists `nano-banana-3` (alias `nano-banana3`), `nano-banana-2.1` (alias `nana-banana-2.1`), `nano-banana-pro`, `nano-banana2` (alias `nano-banana-2`), `nano-banana-2-lite`, and `nano-banana` in the Drawing group. This guide covers shared OpenAI Images requests across the lineup; **for Nano Banana 3's exclusive native `8K` output, `background: "transparent"` RGBA alpha channel, `task: "upscale"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)**. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
+The pricing page currently lists `nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, `nano-banana-2`, `nano-banana-2-lite`, and `nano-banana` in the Drawing group. This guide covers shared OpenAI Images requests across the lineup; **for Nano Banana 3's exclusive native `8K` output, `background: "transparent"` RGBA alpha channel, `task: "upscale"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)**. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
 
 The examples on this page use OpenAI Images. To use `contents` and `generationConfig`, first confirm that the assigned group enables a Gemini route, then follow the [Banana group (Gemini protocol)](/en/docs/image/gemini) or [Nano Banana 3 Guide](/en/docs/image/nano-banana-3). Do not infer protocol availability from the model name alone. Availability depends on your key's group.
 
@@ -16,11 +16,11 @@ The examples on this page use OpenAI Images. To use `contents` and `generationCo
 | Drawing group model ID | Underlying Gemini model | Resolution tiers | Native alpha (`background`) | Direct lossless `upscale` | Recommended use cases |
 | --- | --- | --- | --- | --- | --- |
 | `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **Supported** (RGBA PNG) | **Supported** (`2K` / `4K` / `8K`) | Flagship: 8K commercial visuals, transparent icons/cutouts, lossless upscaling & layer decomposition ([dedicated guide](/en/docs/image/nano-banana-3)) |
-| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | Not supported | Not supported | Balanced workhorse: multi-reference consistency, typography, everyday 2K/4K creation |
-| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | Not supported | Not supported | Pro reasoning: complex scene composition, long-prompt adherence, detailed retouching |
-| `nano-banana2` | `gemini-3.1-flash-image-preview` | `512` / `1K` / `2K` / `4K` | Not supported | Not supported | Fast mainstream: strong speed-to-quality ratio and accurate text rendering |
-| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `512` / `1K` / `2K` / `4K` | Not supported | Not supported | Ultra-lightweight: high-concurrency drafts, thumbnails, and low-latency previews |
-| `nano-banana` | `gemini-2.5-flash-image` | `1K` | Not supported | Not supported | Classic 1st-gen: fast 1K generation and editing for legacy workflows |
+| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | Not supported | Not supported | Balanced workhorse: up to 14 reference images & 14 aspect ratios for multi-turn editing and 2K/4K creation |
+| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | Not supported | Not supported | Pro reasoning: Thinking layout, 10 standard ratios (`1:1`–`21:9`), text & image references only |
+| `nano-banana-2` | `gemini-3.1-flash-image-preview` | `512` / `1K` / `2K` / `4K` | Not supported | Not supported | Fast mainstream: up to 14 reference images & 14 aspect ratios, strong speed-to-quality ratio |
+| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `1K` only | Not supported | Not supported | Ultra-lightweight: fixed `1K` & 10 standard ratios (`1:1`–`21:9`) for low-latency single-image tasks |
+| `nano-banana` | `gemini-2.5-flash-image` | Fixed `1K` (omit `image_size`) | Not supported | Not supported | Classic 1st-gen: 10 standard ratios (≤3 reference images recommended) for legacy 1K workflows |
 
 ## Endpoints and authentication
 
@@ -32,7 +32,7 @@ The examples on this page use OpenAI Images. To use `contents` and `generationCo
 | Image generation | `POST /v1/images/generations` |
 | Image editing | `POST /v1/images/edits` |
 | Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
-| Example models | `nano-banana-3`, `nano-banana-2.1`, `nano-banana2`, `nano-banana-pro` |
+| Example models | `nano-banana-3`, `nano-banana-2.1`, `nano-banana-2`, `nano-banana-pro` |
 
 ## Generate an image
 
@@ -46,7 +46,7 @@ curl https://api.klong.lat/v1/images/generations \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "nano-banana2",
+    "model": "nano-banana-2",
     "prompt": "A red apple on a wooden table, soft studio light, minimal background",
     "size": "1024x1024",
     "n": 1,
@@ -68,7 +68,7 @@ client = OpenAI(
     base_url="https://api.klong.lat/v1",
 )
 result = client.images.generate(
-    model="nano-banana2",
+    model="nano-banana-2",
     prompt="A red apple on a wooden table, soft studio light, minimal background",
     response_format="url",
     size="1024x1024",
@@ -115,7 +115,7 @@ Replace the example URL with an image the service can access, or use `data:image
 ```bash
 curl https://api.klong.lat/v1/images/edits \
   -H "Authorization: Bearer <API_KEY>" \
-  -F "model=nano-banana2" \
+  -F "model=nano-banana-2" \
   -F "prompt=Restyle as Japanese watercolor, preserving the subject and composition" \
   -F "image=@input.png" \
   -F "size=1024x1024" \

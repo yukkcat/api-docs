@@ -12,11 +12,11 @@ Gemini image requests use `contents` and `generationConfig`, with results in `ca
 | Gemini model ID | Drawing group alias | Resolution tiers | Key capabilities |
 | --- | --- | --- | --- |
 | `gemini-nano-banana-3` | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | Native RGBA transparency (`TRANSPARENT`), lossless `UPSCALE`, 3–6 layer spatial decomposition, PDF & video inputs ([dedicated guide](/en/docs/image/nano-banana-3)) |
-| `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | Enhanced multi-reference consistency and typography |
-| `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | Complex spatial reasoning and detailed retouching (alias `gemini-3-pro-image`) |
-| `gemini-3.1-flash-image-preview` | `nano-banana2` | `512` / `1K` / `2K` / `4K` | High-speed mainstream generation and editing (alias `gemini-3.1-flash-image`) |
-| `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | `512` / `1K` / `2K` / `4K` | Ultra-low-latency lightweight batch generation |
-| `gemini-2.5-flash-image` | `nano-banana` | `1K` | Classic 1st-gen fast single-image generation and editing |
+| `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | Text/image/PDF/video inputs (up to 14 reference images), 14 aspect ratios, and multi-turn editing |
+| `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | Thinking layout & 10 standard ratios (**text & image inputs only, no PDF/video**; alias `gemini-3-pro-image`) |
+| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K` | Text/image/PDF/video inputs (up to 14 reference images) & 14 aspect ratios (alias `gemini-3.1-flash-image`) |
+| `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | `1K` only | Text/image/PDF/video inputs & 10 standard ratios for low-latency single-image generation and editing |
+| `gemini-2.5-flash-image` | `nano-banana` | Fixed `1K` (omit `imageSize`) | Classic 1st-gen 1K generation and editing (10 standard ratios; **text & image inputs only, no PDF/video**) |
 
 Use this request format for models enabled for Gemini protocol in the Banana group. A model name can appear under more than one group or protocol route; do not infer cross-group access or identical channel capabilities from its name. For OpenAI Images examples, see the [Drawing group (Nano Banana)](/en/docs/image/nano-banana).
 

@@ -16,7 +16,7 @@ The platform exposes Nano Banana 3 across both the **native Gemini protocol** (B
 | Item | Banana group (Gemini protocol) | Drawing group (OpenAI-compatible) |
 | --- | --- | --- |
 | API root | `https://api.klong.lat` | `https://api.klong.lat` (SDK Base URL: `https://api.klong.lat/v1`) |
-| Model ID | `gemini-nano-banana-3` | `nano-banana-3` (alias: `nano-banana3`) |
+| Model ID | `gemini-nano-banana-3` | `nano-banana-3` |
 | Authentication | `Authorization: Bearer <API_KEY>` or `x-goog-api-key: <API_KEY>` | `Authorization: Bearer <API_KEY>` |
 | Synchronous generate / edit | `POST /v1beta/models/gemini-nano-banana-3:generateContent` | `POST /v1/images/generations`, `POST /v1/images/edits` |
 | Streaming / Async tasks | `POST /v1beta/models/gemini-nano-banana-3:streamGenerateContent?alt=sse` | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` |
@@ -25,13 +25,13 @@ The platform exposes Nano Banana 3 across both the **native Gemini protocol** (B
 
 ## Banana lineup capability comparison
 
-| Capability | Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`) | Nano Banana 2.1 / Pro (`nano-banana-2.1` / `nano-banana-pro`) | Nano Banana 2 / Lite / 1 (`nano-banana2` / `nano-banana-2-lite` / `nano-banana`) |
+| Capability | Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`) | Nano Banana 2.1 / Pro (`nano-banana-2.1` / `nano-banana-pro`) | Nano Banana 2 / Lite / 1 (`nano-banana-2` / `nano-banana-2-lite` / `nano-banana`) |
 | --- | --- | --- | --- |
-| Max resolution tier | **Native `8K`** (`8192×8192` at `1:1`) | `4K` | `4K` (Banana 2 / Lite also support `512`; Banana 1 outputs `1K`) |
+| Max resolution tier | **Native `8K`** (`8192×8192` at `1:1`) | `4K` (`1K` / `2K` / `4K`) | Banana 2 supports `512`–`4K`; **Banana 2 Lite & Banana 1 output `1K` only** |
 | Native alpha transparency (`background`) | **Supported** (true 8-bit RGBA PNG, `alpha = 0`) | Not supported via parameter | Not supported via parameter |
 | Direct lossless upsampling (`task: "UPSCALE"`) | **Supported** (`2K` / `4K` / `8K` preserving exact composition) | Not supported (prompt-based upscale only) | Not supported |
 | Multi-layer spatial decomposition | **Supported** (3–6 registered full-canvas layers in one response) | Not supported natively | Not supported |
-| PDF & video multimodal input | **Supported** (`application/pdf`, `video/mp4`, YouTube URLs) | Primarily text & image references | Primarily text & image references |
+| PDF & video multimodal input | **Supported** (`application/pdf`, `video/mp4`, YouTube URLs) | **`2.1` supported**; `Pro` text & image only | **`2` & `2-lite` supported**; 1st-gen `1` text & image only |
 | Thinking levels (`thinkingLevel`) | `MINIMAL`, `MEDIUM` (default), `HIGH` | Depends on base model | Depends on base model |
 
 ---

@@ -16,7 +16,7 @@ curl https://api.klong.lat/v1/chat/completions \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "nano-banana2",
+    "model": "nano-banana-2",
     "messages": [{"role": "user", "content": "画一棵树，极简插画风"}],
     "size": "1024x1024",
     "output_format": "jpeg",
@@ -36,7 +36,7 @@ curl https://api.klong.lat/v1/chat/completions \
 
 ```json
 {
-  "model": "nano-banana2",
+  "model": "nano-banana-2",
   "messages": [
     {
       "role": "user",
@@ -84,7 +84,7 @@ from openai import OpenAI
 
 client = OpenAI(api_key="<API_KEY>", base_url="https://api.klong.lat/v1")
 result = client.chat.completions.create(
-    model="nano-banana2",
+    model="nano-banana-2",
     messages=[{"role": "user", "content": "画一棵树"}],
     extra_body={
         "size": "1024x1024",

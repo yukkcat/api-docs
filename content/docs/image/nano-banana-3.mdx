@@ -16,7 +16,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 项目 | 香蕉分组（Gemini 原生协议） | 画图分组（OpenAI 兼容协议） |
 | --- | --- | --- |
 | API 根地址 | `https://api.klong.lat` | `https://api.klong.lat`（SDK 填 `https://api.klong.lat/v1`） |
-| 标准模型 ID | `gemini-nano-banana-3` | `nano-banana-3`（兼容别名 `nano-banana3`） |
+| 标准模型 ID | `gemini-nano-banana-3` | `nano-banana-3` |
 | 认证请求头 | `Authorization: Bearer <API_KEY>` 或 `x-goog-api-key: <API_KEY>` | `Authorization: Bearer <API_KEY>` |
 | 同步生成 / 编辑 | `POST /v1beta/models/gemini-nano-banana-3:generateContent` | `POST /v1/images/generations`、`POST /v1/images/edits` |
 | 流式 / 异步任务 | `POST /v1beta/models/gemini-nano-banana-3:streamGenerateContent?alt=sse` | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` |
@@ -25,13 +25,13 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 ## 香蕉全系核心能力世代对比
 
-| 能力维度 | 香蕉 3（`gemini-nano-banana-3` / `nano-banana-3`） | 香蕉 2.1 / Pro（`nano-banana-2.1` / `nano-banana-pro`） | 香蕉 2 / Lite / 1（`nano-banana2` / `nano-banana-2-lite` / `nano-banana`） |
+| 能力维度 | 香蕉 3（`gemini-nano-banana-3` / `nano-banana-3`） | 香蕉 2.1 / Pro（`nano-banana-2.1` / `nano-banana-pro`） | 香蕉 2 / Lite / 1（`nano-banana-2` / `nano-banana-2-lite` / `nano-banana`） |
 | --- | --- | --- | --- |
-| 最高输出档位 | **原生 `8K`**（`1:1` 达 `8192×8192`） | `4K` | `4K`（香蕉 2 / Lite 另支持 `512` 轻量档；香蕉 1 为 `1K`） |
+| 最高输出档位 | **原生 `8K`**（`1:1` 达 `8192×8192`） | `4K`（`1K` / `2K` / `4K`） | 香蕉 2 支持 `512`–`4K`；**香蕉 2 Lite 与香蕉 1 固定仅 `1K`** |
 | 原生透明背景（`background`） | **原生支持**（真 8-bit RGBA PNG，`alpha = 0`） | 不支持参数级透明控制 | 不支持参数级透明控制 |
 | 无损构图直超分（`task: "UPSCALE"`） | **原生支持**（原构图无损放大至 `2K` / `4K` / `8K`） | 不支持（仅支持提示词重绘放大） | 不支持 |
 | 全画布多图层空间拆解 | **原生支持**（单次返回 3–6 张像素对齐底图 + 透明前景层） | 不支持原生多图层同步拆解 | 不支持 |
-| PDF / 视频多模态输入生图 | **原生支持**（`application/pdf`、`video/mp4`、YouTube 链接） | 以图片与文本输入为主 | 以图片与文本输入为主 |
+| PDF / 视频多模态输入生图 | **原生支持**（`application/pdf`、`video/mp4`、YouTube 链接） | **`2.1` 原生支持**；`Pro` 不支持（仅文本与图片） | **`2` 与 `2-lite` 原生支持**；初代 `1` 不支持（仅文本与图片） |
 | 思考档位（`thinkingLevel`） | `MINIMAL`、`MEDIUM`（默认）、`HIGH` | 依具体底座支持 | 依具体底座支持 |
 
 ---
