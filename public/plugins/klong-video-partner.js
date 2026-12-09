@@ -262,7 +262,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin supporting all 16 models, direct file uploads, Base64, and measured reference-video billing.",
     zh: "小恐龙 API（api.klong.lat）官方全系视频下游对接插件，一键支持全部 16 款模型、本地文件直传、Base64、阶梯/参考视频结算与制品预览。",
   },
-  version: "1.2.0",
+  version: "1.2.1",
   author: {name: "Klong AI"},
   baseUrl: DEFAULT_BASE_URL,
   upstreams: ["vendor", "new_api"],
@@ -640,7 +640,8 @@ function extractMeasuredRefVideoSeconds(savedUsage, body) {
     const st = typeof body.usage.state === "string" ? body.usage.state.toLowerCase() : "";
     if (st === "provisional") return null;
     if (st === "final" && typeof body.usage.reference_video_seconds === "number" && Number.isFinite(body.usage.reference_video_seconds) && body.usage.reference_video_seconds >= 0) {
-      return body.usage.reference_video_seconds;
+      const rawRef = body.usage.reference_video_seconds;
+      return rawRef > 0 ? Math.max(1, Math.round(rawRef)) : 0;
     }
   }
   if (savedUsage && savedUsage.refVideoCount > 0) {
