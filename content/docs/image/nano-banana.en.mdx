@@ -9,7 +9,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 The pricing page currently lists `nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, `nano-banana-2`, `nano-banana-2-lite`, and `nano-banana` in the Drawing group. This guide covers shared OpenAI Images requests across the lineup; **for Nano Banana 3's exclusive native `8K` output, `background: "transparent"` RGBA alpha channel, `task: "upscale"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)**. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
 
-The examples on this page use OpenAI Images. To use `contents` and `generationConfig`, first confirm that the assigned group enables a Gemini route, then follow the [Banana group (Gemini protocol)](/en/docs/image/gemini) or [Nano Banana 3 Guide](/en/docs/image/nano-banana-3). Do not infer protocol availability from the model name alone. Availability depends on your key's group.
+The examples on this page use OpenAI Images. **All 6 Nano Banana models in both `画图分组` (Drawing group) and `香蕉分组` (Banana group) natively support all three protocols**: with a single `画图分组` key and the `nano-banana-*` IDs below, you can call OpenAI Images (`/v1/images/generations`, `/v1/images/edits`), Asynchronous Tasks (`/v1/images/tasks`), and native Gemini `/v1beta/models/{model}:generateContent` (see [Banana group](/en/docs/image/gemini) and [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)). Note that the standalone promotional group **`香蕉2大甩卖`** only serves `gemini-3.1-flash-image-preview` at **`1K` / `2K` maximum (`4K` not supported)**.
 
 ## Model lineup and selection matrix
 
@@ -31,6 +31,7 @@ The examples on this page use OpenAI Images. To use `contents` and `generationCo
 | Authentication | `Authorization: Bearer <API_KEY>` |
 | Image generation | `POST /v1/images/generations` |
 | Image editing | `POST /v1/images/edits` |
+| Native Gemini generate / SSE (same key) | `POST /v1beta/models/{model}:generateContent`, `POST /v1beta/models/{model}:streamGenerateContent?alt=sse` |
 | Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
 | Example models | `nano-banana-3`, `nano-banana-2.1`, `nano-banana-2`, `nano-banana-pro` |
 

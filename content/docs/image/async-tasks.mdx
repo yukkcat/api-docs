@@ -9,7 +9,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 异步模式适合**批量并发抽卡（`n = 1`–`10`）**、**4K / 8K 超高分辨率出图**、**全画布多图层拆解**、**PDF / 视频多模态生图**、**小程序 / 移动端防长连接断连**以及**队列化业务后台**：请求在百毫秒内返回任务 ID，后台自动完成生图并将产物转存至 R2 高速图床直链，任务失败自动按 `0` 张全额退回预扣额度。
 
-> **下游 New API 站长提示**：如果你运营着自己的 New API 站点，可直接安装官方任务插件 **`klong-image-partner.js`（v1.0.0）** 一键转发全系异步画图任务与本地文件上传，详见 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin)。
+> **下游 New API 站长提示**：如果你运营着自己的 New API 站点，可直接安装官方任务插件 **`klong-image-partner.js`（v1.1.0，全参数动态无损透传）** 一键转发全系异步画图任务与本地文件上传，详见 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin)。
 
 ## 接口概览
 
@@ -32,6 +32,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `画图分组`（Grok Imagine） | `grok-imagine-image-2.0` | `1`–`10` | `$0.03 / 张`；失败自动全额退费 |
 | `画图分组`（即梦 Seedream） | `seedream-5.5`、`seedream-5.5-b`、`seedream-5.0-pro` | `1`–`10` | `$0.08`–`$0.09 / 张`；失败自动全额退费 |
 | `画图分组`（Nano Banana 全系） | **`nano-banana-3`**、`nano-banana-2.1`、`nano-banana-pro`、`nano-banana-2`、`nano-banana-2-lite`、`nano-banana` | `1`–`10` | 按张结算（价格以[定价页](https://api.klong.lat/pricing)为准）；失败自动全额退费 |
+| `香蕉分组`（Gemini 香蕉全系） | **`gemini-nano-banana-3`**、`gemini-nano-banana-2.1`、`gemini-3-pro-image-preview`、`gemini-3.1-flash-image-preview`、`gemini-3.1-flash-lite-image`、`gemini-2.5-flash-image` | `1`–`10` | 与同组同步单价一致；失败自动全额退费 |
 
 ## 1. 提交异步任务
 

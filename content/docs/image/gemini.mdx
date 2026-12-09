@@ -1,11 +1,15 @@
 ---
-title: 香蕉分组（Gemini 协议）
-description: 香蕉分组中 Gemini 图像接口的请求、URL 与 Base64 参数及 SSE 返回结构
+title: 香蕉分组（Gemini / OpenAI / 异步三协议）
+description: 香蕉分组中 Gemini 原生、OpenAI Images 与异步任务三协议调用说明，以及香蕉2大甩卖 2K 分组规则
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates[].content.parts[]`。定价页当前列出的香蕉分组包括 **`gemini-nano-banana-3`**、`gemini-nano-banana-2.1`、`gemini-3-pro-image-preview`、`gemini-3.1-flash-image-preview`、`gemini-3.1-flash-lite-image` 和 `gemini-2.5-flash-image`。其中**香蕉 3 的原生 `8K`、`background: "TRANSPARENT"` 透明通道、`task: "UPSCALE"` 无损直超分、全画布多图层拆解以及 PDF / 视频输入详见[香蕉 3 专篇（Nano Banana 3）](/docs/image/nano-banana-3)**。具体模型及协议以控制台分组和[定价页](https://api.klong.lat/pricing)为准；本页示例展示全系通用的 Gemini 协议规则。
+Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates[].content.parts[]`。定价页当前列出的香蕉分组包括 **`gemini-nano-banana-3`**、`gemini-nano-banana-2.1`、`gemini-3-pro-image-preview`、`gemini-3.1-flash-image-preview`、`gemini-3.1-flash-lite-image` 和 `gemini-2.5-flash-image`。其中**香蕉 3 的原生 `8K`、`background: "TRANSPARENT"` 透明通道、`task: "UPSCALE"` 无损直超分、全画布多图层拆解以及 PDF / 视频输入详见[香蕉 3 专篇（Nano Banana 3）](/docs/image/nano-banana-3)**。具体模型及单价以控制台分组和[定价页](https://api.klong.lat/pricing)为准。
+
+> **三协议互通与 `香蕉2大甩卖` 分组说明**：
+> - **`香蕉分组` 与 `画图分组` 三协议全通**：在 **`香蕉分组`**（使用 `gemini-*` 模型 ID）和 **`画图分组`**（使用 `nano-banana-*` 模型 ID）中，同一把分组令牌均同时支持 **Gemini 原生协议**（`:generateContent` / `:streamGenerateContent`）、**OpenAI 图像与对话协议**（`/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`）以及 **统一异步任务协议**（`POST /v1/images/tasks`）。
+> - **`香蕉2大甩卖` 分组仅支持最高 `2K`**：控制台中的 **`香蕉2大甩卖`** 为独立特惠分组，仅包含 `gemini-3.1-flash-image-preview`（香蕉 2），**仅支持 `1K` / `2K` 分辨率（最高 `2K`，不支持 `4K`）**，且仅开放 Gemini 原生协议。若需 `4K` 出图或使用 OpenAI / 异步协议，请使用 **`香蕉分组`** 或 **`画图分组`**。
 
 ## 香蕉分组全系模型规格对照
 
@@ -14,20 +18,22 @@ Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates
 | `gemini-nano-banana-3` | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | 原生 RGBA 透明背景（`TRANSPARENT`）、无损直超分（`UPSCALE`）、3–6 层空间图层拆解、PDF 与视频理解生图（[查看专篇](/docs/image/nano-banana-3)） |
 | `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | 支持文本/图片/PDF/视频输入（最多 14 张参考图）、14 种宽高比与多轮连续编辑 |
 | `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | 内置 Thinking 推理排版、10 种常规宽高比（**仅支持文本与图片输入，不支持 PDF/视频**；兼容 `gemini-3-pro-image`） |
-| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K` | 支持文本/图片/PDF/视频输入（最多 14 张参考图）与 14 种宽高比（兼容 `gemini-3.1-flash-image`） |
+| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K`（注：`香蕉2大甩卖` 分组最高仅 `2K`） | 支持文本/图片/PDF/视频输入（最多 14 张参考图）与 14 种宽高比（兼容 `gemini-3.1-flash-image`） |
 | `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | 仅 `1K` | 支持文本/图片/PDF/视频输入与 10 种常规宽高比，面向低延迟单次生图与单图编辑 |
 | `gemini-2.5-flash-image` | `nano-banana` | 固定 `1K`（省略 `imageSize`） | 一代经典单图生成与编辑（10 种常规宽高比，**仅支持文本与图片输入，不支持 PDF/视频**） |
 
-香蕉分组中的模型使用 Gemini 协议时，按本页格式调用。部分模型名也可能出现在其他分组或协议路由中；不要仅凭名称推断可跨组调用或渠道能力相同。画图分组的 OpenAI Images 示例见[画图分组（Nano Banana）](/docs/image/nano-banana)。
+本页主要展示 Gemini 原生协议格式；使用 `香蕉分组` 令牌同样可直接按 OpenAI Images 格式（`/v1/images/generations`、`/v1/images/edits`）或异步任务格式（`/v1/images/tasks`）传入上表 `gemini-*` 模型 ID 调用，OpenAI 参数写法详见[画图分组（Nano Banana）](/docs/image/nano-banana)，异步轮询详见[异步任务生图接口](/docs/image/async-tasks)。
 
 本页描述 Klong 的 Gemini 兼容接口。下文用 `responseModalities` 选择 URL/Base64，是本平台的兼容约定，不应套用到所有 Google Gemini 服务。
 
 ## 接口与认证
 
-| 用途 | POST 地址 |
+| 用途 | 接口地址 |
 | --- | --- |
-| 普通生成或编辑 | `https://api.klong.lat/v1beta/models/{model}:generateContent` |
-| SSE 流式生成或编辑 | `https://api.klong.lat/v1beta/models/{model}:streamGenerateContent?alt=sse` |
+| Gemini 同步生成或编辑 | `POST https://api.klong.lat/v1beta/models/{model}:generateContent` |
+| Gemini SSE 流式生成或编辑 | `POST https://api.klong.lat/v1beta/models/{model}:streamGenerateContent?alt=sse` |
+| OpenAI 同步文生图 / 编辑（同组直通） | `POST https://api.klong.lat/v1/images/generations`、`POST https://api.klong.lat/v1/images/edits` |
+| 异步任务提交 / 状态查询（同组直通） | `POST https://api.klong.lat/v1/images/tasks` + `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
 
 将 `{model}` 换为完整模型名。使用 JSON 请求体，认证示例为 `Authorization: Bearer <API_KEY>`；平台也支持 `x-goog-api-key: <API_KEY>`。推荐放在请求头中，不要把密钥放进可记录、分享的 URL。
 

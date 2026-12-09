@@ -1,11 +1,15 @@
 ---
-title: Banana group (Gemini protocol)
-description: Gemini image requests, URL and Base64 selectors, and SSE response shapes for the Banana group
+title: Banana group (Gemini, OpenAI & Async)
+description: Gemini native, OpenAI Images, and Async Task protocols for the Banana group, plus Banana 2 Flash Sale 2K tier rules
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists **`gemini-nano-banana-3`**, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-2.5-flash-image` in the Banana group. **For Nano Banana 3's exclusive native `8K` tier, `background: "TRANSPARENT"` alpha PNGs, `task: "UPSCALE"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).** Use the model and protocol enabled for your group in the Console; see the [pricing page](https://api.klong.lat/pricing).
+Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists **`gemini-nano-banana-3`**, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-2.5-flash-image` in the Banana group. **For Nano Banana 3's exclusive native `8K` tier, `background: "TRANSPARENT"` alpha PNGs, `task: "UPSCALE"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).** Check your group and rates on the [pricing page](https://api.klong.lat/pricing).
+
+> **Triple-protocol support & `香蕉2大甩卖` (Banana 2 Sale) 2K notice**:
+> - **All 3 protocols enabled on `香蕉分组` and `画图分组`**: Every Banana model in **`香蕉分组`** (`gemini-*` IDs) and **`画图分组`** (`nano-banana-*` IDs) natively supports **Gemini protocol** (`:generateContent` / `:streamGenerateContent`), **OpenAI Images & Chat** (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`), and **Asynchronous Image Tasks** (`POST /v1/images/tasks`) with a single group key.
+> - **`香蕉2大甩卖` supports up to `2K` only**: The special promotional group **`香蕉2大甩卖`** includes only `gemini-3.1-flash-image-preview` and **supports `1K` and `2K` resolutions only (maximum `2K`; `4K` is not supported)** via the Gemini protocol. For `4K` output or OpenAI / Async protocols, use **`香蕉分组`** or **`画图分组`**.
 
 ## Banana group model lineup
 
@@ -14,20 +18,22 @@ Gemini image requests use `contents` and `generationConfig`, with results in `ca
 | `gemini-nano-banana-3` | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | Native RGBA transparency (`TRANSPARENT`), lossless `UPSCALE`, 3–6 layer spatial decomposition, PDF & video inputs ([dedicated guide](/en/docs/image/nano-banana-3)) |
 | `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | Text/image/PDF/video inputs (up to 14 reference images), 14 aspect ratios, and multi-turn editing |
 | `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | Thinking layout & 10 standard ratios (**text & image inputs only, no PDF/video**; alias `gemini-3-pro-image`) |
-| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K` | Text/image/PDF/video inputs (up to 14 reference images) & 14 aspect ratios (alias `gemini-3.1-flash-image`) |
+| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K` (`香蕉2大甩卖` group max `2K`) | Text/image/PDF/video inputs (up to 14 reference images) & 14 aspect ratios (alias `gemini-3.1-flash-image`) |
 | `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | `1K` only | Text/image/PDF/video inputs & 10 standard ratios for low-latency single-image generation and editing |
 | `gemini-2.5-flash-image` | `nano-banana` | Fixed `1K` (omit `imageSize`) | Classic 1st-gen 1K generation and editing (10 standard ratios; **text & image inputs only, no PDF/video**) |
 
-Use this request format for models enabled for Gemini protocol in the Banana group. A model name can appear under more than one group or protocol route; do not infer cross-group access or identical channel capabilities from its name. For OpenAI Images examples, see the [Drawing group (Nano Banana)](/en/docs/image/nano-banana).
+This page focuses on the native Gemini request shape; your `香蕉分组` key can also call `/v1/images/generations`, `/v1/images/edits`, and `/v1/images/tasks` directly using the `gemini-*` model IDs above. For OpenAI Images examples, see [Drawing group (Nano Banana)](/en/docs/image/nano-banana); for async polling, see [Asynchronous Image Tasks](/en/docs/image/async-tasks).
 
 This page describes Klong's Gemini-compatible endpoint. Using `responseModalities` to select URL/Base64 is this platform's compatibility convention, not a rule to apply to every Google Gemini service.
 
 ## Endpoints and authentication
 
-| Purpose | POST URL |
+| Purpose | Endpoint |
 | --- | --- |
-| Generate or edit | `https://api.klong.lat/v1beta/models/{model}:generateContent` |
-| Generate or edit with SSE | `https://api.klong.lat/v1beta/models/{model}:streamGenerateContent?alt=sse` |
+| Gemini generate or edit | `POST https://api.klong.lat/v1beta/models/{model}:generateContent` |
+| Gemini SSE streaming | `POST https://api.klong.lat/v1beta/models/{model}:streamGenerateContent?alt=sse` |
+| OpenAI Images generate / edit (same key) | `POST https://api.klong.lat/v1/images/generations`, `POST https://api.klong.lat/v1/images/edits` |
+| Async task submit / poll (same key) | `POST https://api.klong.lat/v1/images/tasks` + `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
 
 Replace `{model}` with the complete model name. Send a JSON body. Examples use `Authorization: Bearer <API_KEY>`; the platform also accepts `x-goog-api-key: <API_KEY>`. Prefer a header rather than putting credentials in URLs that may be logged or shared.
 

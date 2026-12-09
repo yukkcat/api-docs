@@ -9,7 +9,7 @@ In addition to synchronous `/v1/images/generations` and `/v1/images/edits`, the 
 
 Asynchronous tasks return a task ID within milliseconds, avoiding client or reverse-proxy HTTP timeouts on **multi-image batches (`n = 1`–`10`)**, **4K / 8K ultra-HD renders**, **multi-layer decomposition**, **PDF / video multimodal generation**, and **mobile or queued backend workloads**. Completed images are delivered as fast R2 CDN URLs, and failed tasks automatically settle at `0` images for a full quota refund.
 
-> **Downstream New API gateway administrators**: Install our official turnkey task plugin **`klong-image-partner.js` (`v1.0.0`)** to relay `/v1/images/tasks` and local multipart uploads in 2 minutes — see [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin).
+> **Downstream New API gateway administrators**: Install our official turnkey task plugin **`klong-image-partner.js` (`v1.1.0`, full dynamic parameter passthrough)** to relay `/v1/images/tasks` and local multipart uploads in 2 minutes — see [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin).
 
 ## Endpoints
 
@@ -32,6 +32,7 @@ Use the exact same API keys and groups as synchronous image endpoints:
 | `画图分组` (Grok Imagine) | `grok-imagine-image-2.0` | `1`–`10` | `$0.03 / image`; automatic full refund on failure |
 | `画图分组` (Seedream) | `seedream-5.5`, `seedream-5.5-b`, `seedream-5.0-pro` | `1`–`10` | `$0.08`–`$0.09 / image`; automatic full refund on failure |
 | `画图分组` (Nano Banana lineup) | **`nano-banana-3`**, `nano-banana-2.1`, `nano-banana-pro`, `nano-banana-2`, `nano-banana-2-lite`, `nano-banana` | `1`–`10` | Billed per image (see [pricing page](https://api.klong.lat/pricing)); automatic full refund on failure |
+| `香蕉分组` (Gemini Banana lineup) | **`gemini-nano-banana-3`**, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, `gemini-2.5-flash-image` | `1`–`10` | Same per-image rate as sync calls in the group; automatic full refund on failure |
 
 ## 1. Submit an asynchronous task
 

@@ -18,7 +18,7 @@ If you operate your own **New API gateway (`v1.0.0-rc.48` or newer with Task Plu
 
 Download the plugin file directly or pull it via CLI:
 
-- **Direct download**: <a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">Download klong-image-partner.js (v1.0.0)</a>
+- **Direct download**: <a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">Download klong-image-partner.js (v1.1.0 — full dynamic passthrough)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
@@ -26,14 +26,14 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
 
 1. Open your New API admin console and navigate to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and select `klong-image-partner.js`.
-3. Verify that **Klong Image Official** (`klong-image-partner`, version `1.0.0`) is **Enabled**.
+3. Verify that **Klong Image Official** (`klong-image-partner`, version `1.1.0`) is **Enabled**. Version `1.1.0` dynamically forwards all custom JSON and multipart parameters automatically so future model parameters work without upgrading the plugin.
 
 ---
 
 ### Step 2: Create Task Plugin channel(s)
 
 1. In the [Klong API Console](https://api.klong.lat/keys), create an API key in the corresponding group:
-   - **`画图分组` (Draw Group)** for Nano Banana (`nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, etc.), Seedream, and Grok Imagine.
+   - **`画图分组` (Draw Group)** for Nano Banana (`nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, etc.), Seedream, and Grok Imagine — or **`香蕉分组` (Banana Group)** for `gemini-*` Banana model IDs.
    - **`gpt-image`** (or `gpt-image codex` / `gpt-image ad` / `gpt-image 官转`) for GPT-Image 2 / 2.5 / 2.6 models.
 2. In your New API admin console, go to **Channels -> Add Channel**:
    - **Type**: Select **Task Plugin**, then select **Klong Image Official**
@@ -43,6 +43,10 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
      - **For `画图分组` (10 models)**:
        ```text
        nano-banana-3,nano-banana-2.1,nano-banana-pro,nano-banana-2,nano-banana-2-lite,nano-banana,seedream-5.5,seedream-5.5-b,seedream-5.0-pro,grok-imagine-image-2.0
+       ```
+     - **For `香蕉分组` (6 models)**:
+       ```text
+       gemini-nano-banana-3,gemini-nano-banana-2.1,gemini-3-pro-image-preview,gemini-3.1-flash-image-preview,gemini-3.1-flash-lite-image,gemini-2.5-flash-image
        ```
      - **For `gpt-image` channels**:
        ```text

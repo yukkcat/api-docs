@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Async Image Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.0.0
+// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.1.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「系统设置 -> 任务插件」上传本文件并确认状态为「已启用」。
@@ -23,6 +23,12 @@ const SUPPORTED_MODELS = [
   "nano-banana-2",
   "nano-banana-2-lite",
   "nano-banana",
+  "gemini-nano-banana-3",
+  "gemini-nano-banana-2.1",
+  "gemini-3-pro-image-preview",
+  "gemini-3.1-flash-image-preview",
+  "gemini-3.1-flash-lite-image",
+  "gemini-2.5-flash-image",
   "seedream-5.5",
   "seedream-5.5-b",
   "seedream-5.0-pro",
@@ -52,6 +58,9 @@ const MODEL_ALIASES = new Map([
   ["nano-banana3", "nano-banana-3"],
   ["nano-banana2", "nano-banana-2"],
   ["nana-banana-2.1", "nano-banana-2.1"],
+  ["gemini-3-pro-image", "gemini-3-pro-image-preview"],
+  ["gemini-3.1-flash-image", "gemini-3.1-flash-image-preview"],
+  ["gemini-2.5-flash-image-preview", "gemini-2.5-flash-image"],
   ["seedream-5.0", "seedream-5.0-pro"],
 ]);
 
@@ -99,7 +108,7 @@ export const meta = {
     en: "Official Klong API downstream async image plugin (/v1/images/tasks) supporting Nano Banana 3 (8K, RGBA transparent, lossless upscale, multi-layer, PDF/MP4/YouTube), GPT-Image, Seedream, and Grok with direct file uploads and automatic failure refunds.",
     zh: "小恐龙 API（api.klong.lat）官方全系画图异步任务下游对接插件（/v1/images/tasks），一键接入香蕉 3 满血 8K/透明背景/无损直超分/多图层拆解/PDF与视频生图、即梦 Seedream、Grok 与 GPT-Image 全系列，免对象存储支持本地文件直传，失败自动退费。",
   },
-  version: "1.0.0",
+  version: "1.1.0",
   author: {name: "Klong AI"},
   baseUrl: DEFAULT_BASE_URL,
   allowedHosts: ["api.klong.lat", "api.klong-ai.com"],
@@ -110,7 +119,7 @@ export const meta = {
   usageSchema: SCHEMA_ALL_4,
   usageProfiles: [
     {
-      models: ["nano-banana-3"],
+      models: ["nano-banana-3", "gemini-nano-banana-3"],
       schema: SCHEMA_ALL_4,
     },
     {
@@ -120,6 +129,11 @@ export const meta = {
         "nano-banana-2",
         "nano-banana-2-lite",
         "nano-banana",
+        "gemini-nano-banana-2.1",
+        "gemini-3-pro-image-preview",
+        "gemini-3.1-flash-image-preview",
+        "gemini-3.1-flash-lite-image",
+        "gemini-2.5-flash-image",
         "seedream-5.5",
         "seedream-5.5-b",
         "seedream-5.0-pro",
@@ -194,18 +208,21 @@ function detectResolutionTier(body, modelName) {
   const m = trimmed(modelName).toLowerCase();
   if (m.endsWith("-1k")) return "1k";
   if (m.endsWith("-2k")) return "2k";
-  const isB3 = m === "nano-banana-3" || m === "nano-banana3";
-  const candidates = [body.image_size, body.imageSize, body.resolution, body.size, body.quality];
+  const isB3 = m.includes("banana-3") || m.includes("banana3");
+  const genCfg = isObject(body.generationConfig) ? body.generationConfig : (isObject(body.generation_config) ? body.generation_config : null);
+  const imgCfg = genCfg && (isObject(genCfg.imageConfig) ? genCfg.imageConfig : (isObject(genCfg.image_config) ? genCfg.image_config : null));
+  const nestedSize = imgCfg ? (imgCfg.imageSize || imgCfg.image_size) : undefined;
+  const candidates = [body.image_size, body.imageSize, nestedSize, body.resolution, body.size, body.quality];
   for (const c of candidates) {
     const s = trimmed(c).toLowerCase();
     if (!s) continue;
-    if (s === "8k" || s === "8192" || s === "max" || s === "xhigh" || /^([6-9]\d{3}|1\d{4})x\d+$/.test(s) || /^\d+x([6-9]\d{3}|1\d{4})$/.test(s)) {
+    if (s === "8k" || s === "8192" || s === "image_size_eight_k" || s === "max" || s === "xhigh" || /^([6-9]\d{3}|1\d{4})x\d+$/.test(s) || /^\d+x([6-9]\d{3}|1\d{4})$/.test(s)) {
       return isB3 ? "8k" : "4k";
     }
-    if (s === "4k" || s === "4096" || s === "high" || /^([3-5]\d{3})x\d+$/.test(s) || /^\d+x([3-5]\d{3})$/.test(s)) {
+    if (s === "4k" || s === "4096" || s === "image_size_four_k" || s === "high" || /^([3-5]\d{3})x\d+$/.test(s) || /^\d+x([3-5]\d{3})$/.test(s)) {
       return "4k";
     }
-    if (s === "2k" || s === "2048" || s === "medium" || /^(2\d{3})x\d+$/.test(s) || /^\d+x(2\d{3})$/.test(s)) {
+    if (s === "2k" || s === "2048" || s === "image_size_two_k" || s === "medium" || /^(2\d{3})x\d+$/.test(s) || /^\d+x(2\d{3})$/.test(s)) {
       return "2k";
     }
   }
@@ -216,34 +233,6 @@ function detectResolutionTier(body, modelName) {
   return "1k";
 }
 
-const PASSTHROUGH_KEYS = [
-  "size",
-  "aspect_ratio",
-  "aspectRatio",
-  "image_size",
-  "imageSize",
-  "resolution",
-  "quality",
-  "background",
-  "task",
-  "thinking_level",
-  "thinkingLevel",
-  "reasoning_effort",
-  "output_format",
-  "style",
-  "image",
-  "images",
-  "image_url",
-  "reference_images",
-  "file",
-  "files",
-  "file_url",
-  "video",
-  "video_url",
-  "youtube_url",
-  "mask",
-];
-
 function normalizeImageRequestBody(rawBody, fallbackModel) {
   if (!isObject(rawBody)) throw new Error("Request body must be an object");
   const model = canonicalModel(fallbackModel || rawBody.model);
@@ -252,9 +241,11 @@ function normalizeImageRequestBody(rawBody, fallbackModel) {
   const n = parseCountN(rawBody.n);
 
   const out = isUpscale && !prompt ? {model, n} : {model, prompt, n};
-  for (const k of PASSTHROUGH_KEYS) {
-    if (rawBody[k] !== undefined && rawBody[k] !== null && rawBody[k] !== "") {
-      out[k] = rawBody[k];
+  for (const k of Object.keys(rawBody)) {
+    if (k === "model" || k === "prompt" || k === "n") continue;
+    const v = rawBody[k];
+    if (v !== undefined && v !== null && v !== "") {
+      out[k] = v;
     }
   }
   return out;

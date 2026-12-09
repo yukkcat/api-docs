@@ -9,25 +9,26 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 **Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`)** is Google's flagship multimodal image generation and editing model. Beyond high-fidelity text-to-image synthesis and multi-reference editing, it introduces **native `8K` output**, **native RGBA alpha transparency**, **lossless-composition direct upsampling (`UPSCALE`)**, **3–6 layer full-canvas spatial decomposition**, and **direct PDF and video (`video/mp4` & YouTube URL) multimodal understanding**.
 
-The platform exposes Nano Banana 3 across both the **native Gemini protocol** (Banana group) and **OpenAI Images / Async Tasks endpoints** (Drawing group); downstream New API gateway administrators can also onboard both async and sync endpoints in one click via the [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin). Check your Console group assignment and the [pricing page](https://api.klong.lat/pricing) for current availability and per-image rates.
+Both **`香蕉分组` (Banana group, `gemini-nano-banana-3`)** and **`画图分组` (Drawing group, `nano-banana-3`)** natively support **all three protocols — Gemini native + OpenAI Images + Async Tasks (`/v1/images/tasks`)** — with a single group key; downstream New API gateway administrators can also onboard both async and sync endpoints in one click via the [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin). Check your Console group assignment and the [pricing page](https://api.klong.lat/pricing) for current availability and per-image rates.
 
-## Endpoints, model IDs, and dual-protocol matrix
+## Endpoints, model IDs, and triple-protocol matrix
 
-| Item | Banana group (Gemini protocol) | Drawing group (OpenAI-compatible) |
+| Item | Banana group (`gemini-nano-banana-3`) | Drawing group (`nano-banana-3`) |
 | --- | --- | --- |
-| API root | `https://api.klong.lat` | `https://api.klong.lat` (SDK Base URL: `https://api.klong.lat/v1`) |
+| API root | `https://api.klong.lat` (OpenAI SDK: `https://api.klong.lat/v1`) | `https://api.klong.lat` (OpenAI SDK: `https://api.klong.lat/v1`) |
 | Model ID | `gemini-nano-banana-3` | `nano-banana-3` |
-| Authentication | `Authorization: Bearer <API_KEY>` or `x-goog-api-key: <API_KEY>` | `Authorization: Bearer <API_KEY>` |
-| Synchronous generate / edit | `POST /v1beta/models/gemini-nano-banana-3:generateContent` | `POST /v1/images/generations`, `POST /v1/images/edits` |
-| Streaming / Async tasks | `POST /v1beta/models/gemini-nano-banana-3:streamGenerateContent?alt=sse` | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` |
+| Authentication | `Authorization: Bearer <API_KEY>` or `x-goog-api-key: <API_KEY>` | `Authorization: Bearer <API_KEY>` or `x-goog-api-key: <API_KEY>` |
+| Gemini sync / SSE streaming | `POST /v1beta/models/gemini-nano-banana-3:generateContent`, `:streamGenerateContent?alt=sse` | `POST /v1beta/models/nano-banana-3:generateContent`, `:streamGenerateContent?alt=sse` |
+| OpenAI Images generate / edit | `POST /v1/images/generations`, `POST /v1/images/edits` | `POST /v1/images/generations`, `POST /v1/images/edits` |
+| Async tasks submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` |
 | Resolution tiers | `1K` (default), `2K`, `4K`, **`8K`** | `1K`, `2K`, `4K`, **`8K`** (or `quality: "max"`) |
-| Aspect ratios | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus extreme ratios `1:4`, `4:1`, `1:8`, `8:1` | Same (via `aspect_ratio` or pixel `size`) |
+| Aspect ratios | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus extreme ratios `1:4`, `4:1`, `1:8`, `8:1` | Same (via `aspect_ratio`, `imageConfig.aspectRatio`, or pixel `size`) |
 
 ## Banana lineup capability comparison
 
 | Capability | Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`) | Nano Banana 2.1 / Pro (`nano-banana-2.1` / `nano-banana-pro`) | Nano Banana 2 / Lite / 1 (`nano-banana-2` / `nano-banana-2-lite` / `nano-banana`) |
 | --- | --- | --- | --- |
-| Max resolution tier | **Native `8K`** (`8192×8192` at `1:1`) | `4K` (`1K` / `2K` / `4K`) | Banana 2 supports `512`–`4K`; **Banana 2 Lite & Banana 1 output `1K` only** |
+| Max resolution tier | **Native `8K`** (`8192×8192` at `1:1`) | `4K` (`1K` / `2K` / `4K`) | Banana 2 supports `512`–`4K` (`香蕉2大甩卖` group max `2K`); **Banana 2 Lite & Banana 1 output `1K` only** |
 | Native alpha transparency (`background`) | **Supported** (true 8-bit RGBA PNG, `alpha = 0`) | Not supported via parameter | Not supported via parameter |
 | Direct lossless upsampling (`task: "UPSCALE"`) | **Supported** (`2K` / `4K` / `8K` preserving exact composition) | Not supported (prompt-based upscale only) | Not supported |
 | Multi-layer spatial decomposition | **Supported** (3–6 registered full-canvas layers in one response) | Not supported natively | Not supported |

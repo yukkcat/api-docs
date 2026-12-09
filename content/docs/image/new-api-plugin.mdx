@@ -18,7 +18,7 @@ description: 面向下游 New API 站点管理员的官方异步画图任务插�
 
 点击下方链接直接下载插件文件（或通过服务器命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">点击下载 klong-image-partner.js（v1.0.0）</a>
+- **直接下载**：<a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">点击下载 klong-image-partner.js（v1.1.0，全参数动态透传版）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
@@ -26,14 +26,14 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择 `klong-image-partner.js` 上传。
-3. 上传后在列表中确认 **「小恐龙画图官方插件」**（标识 `klong-image-partner`，版本 `1.0.0`）状态为 **已启用**。
+3. 上传后在列表中确认 **「小恐龙画图官方插件」**（标识 `klong-image-partner`，版本 `1.1.0`）状态为 **已启用**。`v1.1.0` 采用动态字段透传引擎，上游未来新增任何图像参数均无需重新升级插件。
 
 ---
 
 ### 第二步：按分组新建任务插件渠道
 
 1. 前往 [小恐龙 API 控制台](https://api.klong.lat/keys) 创建上游令牌：
-   - 接入 **香蕉全系 / 即梦 Seedream / Grok 画图**：令牌分组选择 **`画图分组`**。
+   - 接入 **香蕉全系 / 即梦 Seedream / Grok 画图**：令牌分组选择 **`画图分组`**（或使用 **`香蕉分组`** 令牌接入 `gemini-*` 香蕉全系模型）。
    - 接入 **GPT-Image 2 / 2.5 / 2.6 系列**：按需创建对应 **`gpt-image`**（或 `gpt-image codex` / `gpt-image ad` / `gpt-image 官转`）分组令牌。
 2. 回到你自己的 New API 后台 **「渠道 -> 添加渠道」**：
    - **类型**：选择 **「任务插件」**，插件下拉框选择 **「小恐龙画图官方插件」**
@@ -43,6 +43,10 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
      - **`画图分组` 渠道推荐填入（10 款）**：
        ```text
        nano-banana-3,nano-banana-2.1,nano-banana-pro,nano-banana-2,nano-banana-2-lite,nano-banana,seedream-5.5,seedream-5.5-b,seedream-5.0-pro,grok-imagine-image-2.0
+       ```
+     - **`香蕉分组` 渠道可填入（6 款）**：
+       ```text
+       gemini-nano-banana-3,gemini-nano-banana-2.1,gemini-3-pro-image-preview,gemini-3.1-flash-image-preview,gemini-3.1-flash-lite-image,gemini-2.5-flash-image
        ```
      - **`gpt-image` 渠道可按需填入**：
        ```text
