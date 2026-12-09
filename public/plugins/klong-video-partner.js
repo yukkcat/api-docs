@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.2.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.3.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 16 款模型并保存
+//    - 模型：一键填入全部 17 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -41,6 +41,14 @@ const MODEL_SPECS = {
     resolutions: ["480p", "720p"],
     defaultResolution: "480p",
   },
+  "seedance2.0-mini-fixed": {
+    billing: "per_request",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 15,
+    resolutions: ["720p"],
+    defaultResolution: "720p",
+  },
   "seedance2.0-fast": {
     billing: "per_second",
     defaultSeconds: 4,
@@ -50,12 +58,12 @@ const MODEL_SPECS = {
     defaultResolution: "480p",
   },
   "seedance2.0-fast-fixed": {
-    billing: "flat_plus_ref",
-    defaultSeconds: 4,
+    billing: "per_request",
+    defaultSeconds: 5,
     minSeconds: 4,
     maxSeconds: 15,
-    resolutions: ["480p", "720p"],
-    defaultResolution: "480p",
+    resolutions: ["720p"],
+    defaultResolution: "720p",
   },
   "wan-3.0": {
     billing: "per_second",
@@ -90,12 +98,12 @@ const MODEL_SPECS = {
     defaultResolution: "480p",
   },
   "seedance2.0-fixed": {
-    billing: "flat_plus_ref",
-    defaultSeconds: 4,
-    minSeconds: 4,
+    billing: "per_request",
+    defaultSeconds: 5,
+    minSeconds: 2,
     maxSeconds: 15,
-    resolutions: ["480p", "720p"],
-    defaultResolution: "480p",
+    resolutions: ["720p"],
+    defaultResolution: "720p",
   },
   "seedance2.5-flash": {
     billing: "per_second",
@@ -259,10 +267,10 @@ export const meta = {
   key: "klong-video-partner",
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   description: {
-    en: "Official Klong API downstream video plugin supporting all 16 models, direct file uploads, Base64, and measured reference-video billing.",
-    zh: "小恐龙 API（api.klong.lat）官方全系视频下游对接插件，一键支持全部 16 款模型、本地文件直传、Base64、阶梯/参考视频结算与制品预览。",
+    en: "Official Klong API downstream video plugin supporting all 17 models, direct file uploads, Base64, and measured reference-video billing.",
+    zh: "小恐龙 API（api.klong.lat）官方全系视频下游对接插件，一键支持全部 17 款模型、本地文件直传、Base64、阶梯/参考视频结算与制品预览。",
   },
-  version: "1.2.1",
+  version: "1.3.0",
   author: {name: "Klong AI"},
   baseUrl: DEFAULT_BASE_URL,
   upstreams: ["vendor", "new_api"],
@@ -276,8 +284,7 @@ export const meta = {
     {models: ["seedance2.0", "seedance2.5"], schema: SCHEMA_SD_4},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
-    {models: ["muse-video", "seedance2.5-flash-fixed", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
-    {models: ["seedance2.0-fixed", "seedance2.0-fast-fixed"], schema: SCHEMA_SD_FIXED_REF},
+    {models: ["muse-video", "seedance2.0-mini-fixed", "seedance2.0-fast-fixed", "seedance2.0-fixed", "seedance2.5-flash-fixed", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF},
     {models: ["happywan"], schema: SCHEMA_HW_SEC_REF},
   ],

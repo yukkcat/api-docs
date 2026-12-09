@@ -1,100 +1,91 @@
 ---
-title: Seedance Video API
-description: Generate, edit, and extend Seedance 2.0 / 2.5 videos through the OpenAI-compatible video task API
+title: Seedance Video API (Per-Second & Flat-Rate Tracks)
+description: Call all 10 Seedance 2.0 / 2.5 models through the OpenAI-compatible video task API, clearly split into Full-Featured Per-Second models (edit/extend & up to 4K) and Flat-Rate (-fixed) 720P models
 ---
 
-The Seedance video API follows an OpenAI-compatible asynchronous task workflow: submit a generation job to obtain a task `id`, poll its status, and download the resulting MP4 (with native audio) once completed. It supports text-to-video, multimodal image/video/audio references, and single-video `edit` and `extend` modes.
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-## Endpoints and authentication
+All 10 Seedance models share the same OpenAI-compatible asynchronous workflow (`POST /v1/videos` -> poll -> download `/content`), include native audio, and accept public HTTP(S) URLs, Data URLs / raw Base64, and `multipart/form-data` direct local file uploads.
+
+Because underlying capabilities differ across routes, the platform splits Seedance into **two clearly named tracks**:
+
+| Track | Naming Rule | Billing | Video Edit / Extend (`edit` / `extend`) | Max Resolution | Best For |
+| --- | --- | --- | --- | --- | --- |
+| **Part 1: Per-Second Full-Featured (5 models)** | **No suffix**<br />(e.g., `seedance2.0`, `seedance2.5`) | Per second × resolution tier | **Supported on all 5 models** (`480p`/`720p`) | Up to **`4K`** | Short clips (4–8s), **video edit & extend**, 4K output, up to 50 multimodal refs, 4K keyframes |
+| **Part 2: Flat-Rate Per-Clip (5 models)** | **`-fixed` suffix**<br />(e.g., `seedance2.0-fast-fixed`) | Fixed `720p` flat rate per clip<br />(same price for any duration; `$0` ref-video surcharge) | Only **`seedance2.5-flash-fixed`**;<br />other 4 are **`generate` only** | Fixed **`720p`** | High-value 10–30s generation at flat pricing (starting at `$0.60/clip`) |
+
+## Unified endpoints and authentication
 
 | Item | Value |
 | --- | --- |
 | API Root | `https://api.klong.lat` |
 | SDK Base URL | `https://api.klong.lat/v1` |
 | Authentication | `Authorization: Bearer <API_KEY>` |
-| Token Access | A New API key with access to `视频分组` |
+| Token Access | API key with `视频分组` access |
 | Submit Task | `POST https://api.klong.lat/v1/videos` |
 | Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-You can submit tasks with `Content-Type: application/json` (using public HTTP(S) URLs, Data URLs, or raw Base64) or upload local image, video (`.mp4`/`.mov`), and audio (`.mp3`/`.wav`) files directly via `multipart/form-data`—no external object storage required.
+---
 
-## Available models and limits
+## Part 1: Per-Second Full-Featured Series (5 models, no suffix)
 
-| Model | Duration | Resolutions | Supported Ratios (`aspect_ratio` / `ratio`) | Multimodal Reference Limit |
-| --- | --- | --- | --- | --- |
-| `seedance2.0-mini` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
-| `seedance2.0-fast` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 9 images / 3 videos / 3 audios (≤ 12 total) |
-| `seedance2.0-fast-fixed` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive` | 9 images / 3 videos / 3 audios (≤ 12 total; native face support + `first_frame`/`last_frame`) |
-| `seedance2.0` | `4-15` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | 9 images / 3 videos / 3 audios (≤ 12 total; also supports `first_frame` / `last_frame` with `aspect_ratio: "Auto"`) |
-| `seedance2.0-fixed` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive` | 9 images / 3 videos / 3 audios (≤ 12 total; native face support + `first_frame`/`last_frame`) |
-| `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
-| `seedance2.5-flash-fixed` | `4-30` s | Fixed `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | 10 images / 5 videos / 5 audios (also supports `first_frame` / `last_frame`) |
-| `seedance2.5-fixed` | `4-30` s | Fixed `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 10 images / 5 videos / 5 audios (≤ 20 total; no standalone `last_frame`; combined ref + output duration ≤ 25s) |
-| `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | 30 images / 10 videos / 10 audios (≤ 50 total) |
+All 5 per-second models support full text/multimodal generation plus **`task_mode: "edit"` (clip editing) and `"extend"` (video continuation)**, with resolutions up to `4k`.
 
-> `1080p` and `4k` are supported on `seedance2.0` and `seedance2.5` for text, image, and audio-referenced generation; `1080p` and `4k` do not support video references (`reference_videos`) or video `edit` / `extend` modes.
+### 1.1 Capabilities & limits (5 per-second models)
 
-### Pricing
+| Model (`model`) | Duration | Resolutions | Supported Ratios | Max Images | Max Videos | Max Audios | Total Limit | First / Last Frame | Edit & Extend (`edit` / `extend`) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `seedance2.0-mini` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | **9** | **3** | **3** | **≤ 12** | No | **Supported** (`480p`/`720p`) |
+| `seedance2.0-fast` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | **9** | **3** | **3** | **≤ 12** | No | **Supported** (`480p`/`720p`) |
+| `seedance2.0` | `4-15` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | **9** | **3** | **3** | **≤ 12** | **Supported** (`aspect_ratio: "Auto"`) | **Supported** (`480p`/`720p`) |
+| `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | **30** | **10** | **10** | **≤ 50** | No | **Supported** (`480p`/`720p`) |
+| `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | **30** | **10** | **10** | **≤ 50** | No | **Supported** (`480p`/`720p`) |
 
-| Model | Billing | 480P Rate | 720P Rate | 1080P Rate | 4K Rate | Ref Video Surcharge (`$0` if omitted) |
-| --- | --- | --- | --- | --- | --- | --- |
-| `seedance2.0-mini` | Per second | `$0.08 / s` | `$0.15 / s` | - | - | None |
-| `seedance2.0-fast` | Per second | `$0.15 / s` | `$0.20 / s` | - | - | None |
-| `seedance2.0-fast-fixed` | **Flat per clip** | **`$0.60 / clip`** | **`$0.98 / clip`** | - | - | 480P `+$0.05/s` · 720P `+$0.08/s` |
-| `seedance2.0` | Per second | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` | None |
-| `seedance2.0-fixed` | **Flat per clip** | **`$1.20 / clip`** | **`$2.70 / clip`** | - | - | 480P `+$0.08/s` · 720P `+$0.15/s` |
-| `seedance2.5-flash` | Per second | `$0.20 / s` | `$0.30 / s` | - | - | None |
-| `seedance2.5-flash-fixed` | **Flat per clip** | - | **`$3.90 / clip`** (`4-30` s flat rate) | - | - | None |
-| `seedance2.5-fixed` | **Flat per clip** | - | **`$4.50 / clip`** (`4-30` s flat rate) | - | - | None |
-| `seedance2.5` | Per second | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` | None |
+### 1.2 Per-second pricing
 
-Tasks are billed by requested duration and resolution tier, and reserved quota is automatically refunded if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates and group multipliers.
+| Model | 480P Rate | 720P Rate | 1080P Rate | 4K Rate | Recommended Use |
+| --- | --- | --- | --- | --- | --- |
+| `seedance2.0-mini` | `$0.08 / s` | `$0.15 / s` | - | - | High-frequency 4–6s short tests |
+| `seedance2.0-fast` | `$0.15 / s` | `$0.20 / s` | - | - | Fast short generation & editing |
+| `seedance2.0` | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` | Up to **4K** output & 4K first/last frame |
+| `seedance2.5-flash` | `$0.20 / s` | `$0.30 / s` | - | - | 30s shots + up to 50 multimodal references |
+| `seedance2.5` | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` | Flagship 30s 4K + 50 multimodal references |
 
-## 1. Submit a video task
+> **Per-second rules**:
+> - `1080p` and `4k` (`seedance2.0` / `seedance2.5`) support text, keyframes (`seedance2.0`), image, and audio inputs only — **`1080p` / `4k` do not support `reference_videos` or `edit` / `extend`**.
+> - Prompt up to `10000` chars; default `seconds: 4`, `resolution: "480p"`, `aspect_ratio: "16:9"`; reference assets via `@图1`, `@视频1`, `@音频1`.
+> - Upload limits: ≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per `multipart` request.
 
-### Basic text-to-video
+### 1.3 Per-second examples
+
+<Tabs items={['Multimodal Generation', 'seedance2.0 First/Last Frame (Auto)', 'Video Edit / Extend']}>
+<Tab>
 
 ```bash
-curl --fail-with-body --connect-timeout 15 --max-time 60 \
+curl --fail-with-body \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "seedance2.0",
-    "prompt": "Rainy neon street at night, pedestrian in a trench coat walking across wet pavement, crisp reflections, cinematic push-in",
-    "seconds": 5,
+    "model": "seedance2.5",
+    "prompt": "Have the character from @图1 walk through @图2 following the camera movement of @视频1, paced to @音频1",
+    "seconds": 8,
     "resolution": "720p",
-    "aspect_ratio": "16:9"
+    "aspect_ratio": "16:9",
+    "references": [
+      { "type": "image", "role": "reference", "source": "https://example.com/character.png" },
+      { "type": "image", "role": "reference", "source": "https://example.com/courtyard_bg.png" },
+      { "type": "video", "role": "reference", "source": "https://example.com/camera-motion.mp4" },
+      { "type": "audio", "role": "reference", "source": "https://example.com/beat.mp3" }
+    ]
   }'
 ```
 
-### Accepted request parameters
+</Tab>
+<Tab>
 
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `model` | string | Yes | One of the model IDs listed above, such as `seedance2.0` or `seedance2.5`. |
-| `prompt` | string | Yes | Non-empty text prompt up to `10000` characters. Reference uploaded URLs in the prompt via `@图1`, `@视频1`, `@音频1` as needed. |
-| `seconds` / `duration` | integer | Conditional | Positive integer seconds (`4-15` for 2.0 series, `4-30` for 2.5 series). Defaults to `4` in `generate` mode; required in `edit` and `extend` modes. If both are provided, they must match. |
-| `resolution` | string | No | `480p` (default), `720p`, plus `1080p` and `4k` on `seedance2.0` and `seedance2.5`. |
-| `aspect_ratio` / `ratio` | string | No | Defaults to `16:9`. Must match supported ratios for the chosen model; if both fields are set, they must agree. |
-| `size` | string | No | Optional shorthand: `854x480`, `480x854`, `1280x720`, `720x1280`, `1920x1080`, `1080x1920`, `3840x2160`, `2160x3840`, or `480p`/`720p`/`1080p`/`4k`. Must not conflict with `resolution` or `aspect_ratio`. |
-| `n` | integer | No | Must be `1` if supplied. |
-| `task_mode` | string | No | `generate` (default), `edit`, or `extend`. |
-| `first_frame` | string / file | No | First-frame image (URL, Data URL, Base64, or `multipart` file). Supported on `seedance2.0` (requires `"aspect_ratio": "Auto"`) and `seedance2.5-flash-fixed` (alias `start_image_url`). |
-| `last_frame` | string / file | No | Last-frame image (URL, Data URL, Base64, or `multipart` file). Supported on `seedance2.0` (requires `first_frame` and `"aspect_ratio": "Auto"`) and `seedance2.5-flash-fixed` (alias `end_image_url`). |
-| `references` | array | No | Unified multimodal reference list supporting `image`, `video`, and `audio` items in a single request. |
-| `reference_images` / `images` | array | No | Image-only reference array (single-image fields `input_reference`, `image`, `image_url`, and `reference_image` are also accepted). |
-| `reference_videos` / `referenceVideos` | array | No | Video-only reference array. |
-| `reference_audios` / `referenceAudios` | array | No | Audio-only reference array. |
-
-Unknown fields are rejected. Supply **only one** reference field per request—when combining multiple media types (e.g. an image plus an audio clip), pass all items inside `references`.
-
-## 2. Advanced modes
-
-### First and last frame control (`first_frame` / `last_frame`)
-
-Use `seedance2.0` (requires `"aspect_ratio": "Auto"`, up to `4k`) or `seedance2.5-flash-fixed` (fixed `720p`, `4-30s` flat rate) to lock start and end frames. Do not mix `first_frame` / `last_frame` with `references`.
+On `seedance2.0`, `first_frame` / `last_frame` require `"aspect_ratio": "Auto"`, `last_frame` requires `first_frame`, and frame fields cannot be combined with `references`:
 
 ```bash
 curl --fail-with-body \
@@ -112,61 +103,10 @@ curl --fail-with-body \
   }'
 ```
 
-### Multimodal references (image + video + audio)
+</Tab>
+<Tab>
 
-Reference media accepts **public HTTP(S) URLs**, **Data URLs / Base64**, or **`multipart/form-data` local file uploads** (up to 30 MB per image, 100 MB per video, 20 MB per audio, 100 MB total per request):
-
-```bash
-curl --fail-with-body \
-  https://api.klong.lat/v1/videos \
-  -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "seedance2.5",
-    "prompt": "Have the character from @图1 follow the camera movement of @视频1, paced to the beat of @音频1",
-    "seconds": 8,
-    "resolution": "720p",
-    "aspect_ratio": "16:9",
-    "references": [
-      {
-        "type": "image",
-        "role": "reference",
-        "source": "https://example.com/character.png"
-      },
-      {
-        "type": "video",
-        "role": "reference",
-        "source": "https://example.com/camera-motion.mp4"
-      },
-      {
-        "type": "audio",
-        "role": "reference",
-        "source": "https://example.com/beat.mp3"
-      }
-    ]
-  }'
-```
-
-To upload local files directly without hosting public URLs, submit `multipart/form-data` (`input_reference` auto-detects image/video/audio by MIME/extension, or use `reference_images`, `reference_videos`, `reference_audios`):
-
-```bash
-curl --fail-with-body \
-  https://api.klong.lat/v1/videos \
-  -H "Authorization: Bearer <API_KEY>" \
-  -F "model=seedance2.5-flash" \
-  -F "prompt=Have the character in @图1 smile and wave naturally" \
-  -F "seconds=5" \
-  -F "resolution=720p" \
-  -F "input_reference=@./character.jpg;type=image/jpeg"
-```
-
-### Video edit and extend (`edit` / `extend`)
-
-When `task_mode` is `"edit"` or `"extend"` (recommended with `seedance2.5` or `seedance2.5-flash` at `720p`):
-
-- `seconds` (or `duration`) is required and must be an integer within the model's supported range (`4-15` or `4-30`); specify added duration for `extend` and source duration for `edit`;
-- Provide **exactly one** video reference and no image or audio inputs;
-- Resolution supports `480p` or `720p` (`seedance2.5` + `720p` is recommended as lightweight `480p` tiers may not expose edit workers upstream).
+All 5 per-second models support `task_mode: "edit"` and `"extend"` at `480p` or `720p` (explicit `seconds` required; provide **exactly 1** source video and no image/audio inputs):
 
 ```bash
 curl --fail-with-body \
@@ -176,22 +116,117 @@ curl --fail-with-body \
   -d '{
     "model": "seedance2.5",
     "task_mode": "extend",
-    "prompt": "Follow the visual style and camera motion of @视频1 and seamlessly continue for 4 seconds from the ending",
-    "seconds": 4,
+    "prompt": "Follow the visual style and camera motion of @视频1 and seamlessly continue for 6 seconds",
+    "seconds": 6,
     "resolution": "720p",
     "aspect_ratio": "16:9",
     "references": [
-      {
-        "type": "video",
-        "source": "https://example.com/source.mp4"
-      }
+      { "type": "video", "source": "https://example.com/source.mp4" }
     ]
   }'
 ```
 
-## 3. Poll task status
+</Tab>
+</Tabs>
 
-Save the `id` from the submit response and poll every `5-10` seconds:
+---
+
+## Part 2: Flat-Rate Per-Clip Series (5 models, `-fixed` suffix)
+
+All 5 flat-rate models output fixed **`720p`** at a **single flat price regardless of requested duration**, with **`$0` reference-video surcharge**, making them ideal for cost-effective 10–30s clips.
+
+> **Important capability boundary**:
+> - Within the `-fixed` lineup, **only `seedance2.5-flash-fixed` supports dedicated `first_frame` / `last_frame` transitions and `edit` / `extend` modes**.
+> - The other 4 models (`seedance2.0-mini-fixed`, `seedance2.0-fast-fixed`, `seedance2.0-fixed`, `seedance2.5-fixed`) are **`generate`-only** — sending `task_mode: "edit" | "extend"` or `last_frame` returns HTTP `400` with zero billing. Use the Part 1 per-second series or `seedance2.5-flash-fixed` when you need editing, extension, or end-frame locking.
+
+### 2.1 Flat-rate specs, pricing & capability limits (5 `-fixed` models)
+
+| Model (`model`) | Flat Price (Fixed 720P) | Duration (Default 5s) | Supported Ratios | Multimodal Limits & Constraints | Native Face Support | Standalone `last_frame` | Edit / Extend (`edit` / `extend`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `seedance2.0-mini-fixed` | **`$0.60 / clip`** | `4-15` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | Up to **9 images** (≤20MB), **3 videos** (≤15s), **3 audios** (≤15s, ≤20MB); **videos + audios ≤ 3 combined** (≤ 12 total) | Standard | No | **Not supported** |
+| `seedance2.0-fast-fixed` | **`$0.90 / clip`** | `4-15` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | Up to **9 images** (≤20MB), **3 videos** (≤15s), **3 audios** (≤15s, ≤20MB); **videos + audios ≤ 3 combined** (≤ 12 total) | Standard | No | **Not supported** |
+| `seedance2.0-fixed` | **`$2.70 / clip`** | `2-15` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | Up to **9 images**, **3 videos**, **3 audios** (≤ 15 total; combined ref video + output ≤ 25s) | **Supported** | No | **Not supported** |
+| `seedance2.5-flash-fixed` | **`$3.90 / clip`** | `4-30` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | Up to **10 images**, **5 videos**, **5 audios** | Standard | **Supported** | **Supported** (with optional img/audio) |
+| `seedance2.5-fixed` | **`$4.50 / clip`** | `4-30` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | Up to **10 images**, **5 videos**, **5 audios** (≤ 20 total; combined ref video + output ≤ 25s) | Standard | No | **Not supported** |
+
+### 2.2 Flat-rate examples
+
+<Tabs items={['Flat-Rate Generation (2.0-mini / fast / 2.0 / 2.5-fixed)', 'multipart Local Upload', 'seedance2.5-flash-fixed Keyframes & Extend']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.0-fast-fixed",
+    "prompt": "Have the character in @Image1 turn around and smile on a neon rainy street, cinematic tracking shot",
+    "seconds": 15,
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/character.jpg"
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.0-mini-fixed" \
+  -F "prompt=Keep the character consistent as they step into a sunlit cafe, smooth tracking shot" \
+  -F "seconds=15" \
+  -F "aspect_ratio=9:16" \
+  -F "reference_images=@./actor.jpg"
+```
+
+</Tab>
+<Tab>
+
+Only `seedance2.5-flash-fixed` supports flat-rate `first_frame` / `last_frame` (aliases `start_image_url` / `end_image_url`, mutually exclusive with reference arrays) and `task_mode: "edit" | "extend"`:
+
+```bash
+# First & last frame transition ($3.90 flat for 4-30s)
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-flash-fixed",
+    "prompt": "Train emerges from a snowy mountain tunnel into a blooming spring valley, continuous aerial shot",
+    "seconds": 20,
+    "first_frame": "https://example.com/snow_tunnel.jpg",
+    "last_frame": "https://example.com/spring_valley.jpg"
+  }'
+
+# Video extend (pass 1 source video; optional reference images/audios also supported)
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-flash-fixed",
+    "task_mode": "extend",
+    "prompt": "Continue the aerial push-in smoothly for 10 more seconds",
+    "seconds": 10,
+    "reference_videos": ["https://example.com/source.mp4"]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## Part 3: Poll, Download & Troubleshooting
+
+Polling and download endpoints are identical across all 10 Seedance models.
+
+### 3.1 Poll task status
 
 ```bash
 curl --fail-with-body --connect-timeout 15 --max-time 30 \
@@ -199,34 +234,14 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
   -H "Authorization: Bearer <API_KEY>"
 ```
 
-Example completed response:
-
-```json
-{
-  "id": "task_xxx",
-  "object": "video",
-  "model": "seedance2.0",
-  "status": "completed",
-  "progress": 100,
-  "created_at": 1796243895,
-  "completed_at": 1796244243,
-  "url": "https://...",
-  "video_url": "https://..."
-}
-```
-
 | Status (`status`) | Action |
 | --- | --- |
-| `queued` | Task is queued; continue polling the same `id`. |
-| `in_progress` | Generation is running; inspect `progress` and continue polling. |
-| `completed` | Generation succeeded; download via `/content` or `video_url`. |
-| `failed` | Stop polling and inspect `error`; reserved quota is refunded automatically. |
+| `queued` | Task is queued; continue polling the same `id` every `5-10` seconds. |
+| `in_progress` | Generation is running; monitor `progress` and keep polling. |
+| `completed` | Ready to download via `/content`. |
+| `failed` | Stop polling and inspect `error`; reserved quota is automatically refunded 100%. |
 
-Do not resubmit the POST request while a task is `queued` or `in_progress`.
-
-## 4. Download the video
-
-Download via the authenticated `/content` endpoint (include `-L` to follow redirects):
+### 3.2 Download MP4
 
 ```bash
 curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
@@ -235,11 +250,13 @@ curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
   -o result.mp4
 ```
 
-You can also fetch `video_url` directly without forwarding your `Authorization` header to external storage hosts. Output URLs expire after roughly 24 hours, so persist completed videos to your own storage promptly.
+Persist completed videos within 24 hours.
 
-## Troubleshooting
+### 3.3 Troubleshooting
 
-- `400 Unsupported field`: Remove any request fields not listed in the parameter table above.
-- `400 Uploaded ... exceeds size limit`: Keep uploaded files within 30 MB (images), 100 MB (videos), and 20 MB (audio), 100 MB total.
-- `400 ... cannot be a local file path string`: Upload local files via `multipart/form-data` (`-F input_reference=@file`) or Base64 rather than passing local filesystem path strings in JSON.
-- `401` / `403`: Verify your `Authorization: Bearer <API_KEY>` header and confirm the key has access to `视频分组`.
+- `400 ... only supports generate mode`: `task_mode: "edit" | "extend"` was sent to a generate-only `-fixed` model (`seedance2.0-mini-fixed`, `seedance2.0-fast-fixed`, `seedance2.0-fixed`, or `seedance2.5-fixed`); switch to the Part 1 per-second series or `seedance2.5-flash-fixed`.
+- `400 当前模型不支持独立尾帧（last_frame）`: For first/last frame control, use `seedance2.0` (with `"aspect_ratio": "Auto"`) or `seedance2.5-flash-fixed`.
+- `400 ... supports at most 3 combined reference videos and audios`: On `seedance2.0-mini-fixed` and `seedance2.0-fast-fixed`, keep `reference_videos.length + reference_audios.length <= 3`.
+- `400 first_frame/last_frame require aspect_ratio Auto`: Include `"aspect_ratio": "Auto"` when passing keyframes to `seedance2.0`.
+- `400 Uploaded ... exceeds size limit`: Keep images ≤ 20 MB on `2.0-mini-fixed` / `2.0-fast-fixed` (≤ 30 MB on others), videos ≤ 100 MB, audios ≤ 20 MB, and total multipart upload ≤ 100 MB.
+- `401` / `403`: Verify `Authorization: Bearer <API_KEY>` and `视频分组` access.
