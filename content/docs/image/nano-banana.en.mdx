@@ -13,14 +13,14 @@ The examples on this page use OpenAI Images. **All 6 Nano Banana models in both 
 
 ## Model lineup and selection matrix
 
-| Drawing group model ID | Underlying Gemini model | Resolution tiers | Aspect ratios & max refs | PDF / Video / YouTube input | Thinking & Search Grounding | Native alpha / direct `upscale` |
+| Drawing group model ID | Price per image | Resolution tiers | Aspect ratios & max refs | PDF / Video / YouTube input | Thinking & Search Grounding | Native alpha / direct `upscale` |
 | --- | --- | --- | --- | --- | --- | --- |
-| `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + Web/Image Search | **Supported** (RGBA PNG + `upscale` + layers, [guide](/en/docs/image/nano-banana-3)) |
-| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + Web/Image Search | Not supported |
-| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | 10 standard (`1:1`–`21:9`), up to 14 imgs | Not supported (text & images only) | Built-in Thinking + Web Search | Not supported |
-| `nano-banana-2` | `gemini-3.1-flash-image-preview` | **`512`** / `1K` / `2K` / `4K` | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + **Web & Image Search** | Not supported |
-| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `1K` only | 10 standard (`1:1`–`21:9`), image refs | **Supported** (PDF, MP4, YouTube) | Lightweight thinking control | Not supported |
-| `nano-banana` | `gemini-2.5-flash-image` | Fixed `1K` (omit `image_size`) | 10 standard (`1:1`–`21:9`), ≤3 imgs recommended | Not supported (text & images only) | Not supported | Not supported |
+| `nano-banana-3` | **`$0.08 / img`** | `1K` / `2K` / `4K` / **`8K`** | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + Web/Image Search | **Supported** (RGBA PNG + `upscale` + layers, [guide](/en/docs/image/nano-banana-3)) |
+| `nano-banana-2.1` | **`$0.05 / img`** | `1K` / `2K` / `4K` | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + Web/Image Search | Not supported |
+| `nano-banana-pro` | **`$0.05 / img`** | `1K` / `2K` / `4K` | 10 standard (`1:1`–`21:9`), up to 14 imgs | Not supported (text & images only) | Built-in Thinking + Web Search | Not supported |
+| `nano-banana-2` | **`$0.05 / img`** | **`512`** / `1K` / `2K` / `4K` | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + **Web & Image Search** | Not supported |
+| `nano-banana-2-lite` | **`$0.03 / img`** | `1K` only | 10 standard (`1:1`–`21:9`), image refs | **Supported** (PDF, MP4, YouTube) | Lightweight thinking control | Not supported |
+| `nano-banana` | **`$0.03 / img`** | Fixed `1K` (omit `image_size`) | 10 standard (`1:1`–`21:9`), ≤3 imgs recommended | Not supported (text & images only) | Not supported | Not supported |
 
 ## Endpoints and authentication
 
@@ -35,11 +35,11 @@ The examples on this page use OpenAI Images. **All 6 Nano Banana models in both 
 | Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
 | Example models | `nano-banana-3`, `nano-banana-2.1`, `nano-banana-2`, `nano-banana-pro` |
 
-## Generate an image
+## Generate an image (OpenAI, Gemini & Async with one key)
 
-For an initial integration, specify pixel size, delivery, and file encoding explicitly, and use `n: 1`. To use Pro, change `model` to `nano-banana-pro`.
+`画图分组` uses the 6 canonical `nano-banana-*` model IDs (`香蕉分组` uses the 6 `gemini-*` IDs). Your single `画图分组` token can call any of the 6 models across **OpenAI Images**, **native Gemini `:generateContent`**, and **Async Tasks (`/v1/images/tasks`)**:
 
-<Tabs items={['cURL', 'Python']}>
+<Tabs items={['OpenAI Images (cURL)', 'Native Gemini (same key)', 'Async Task (/v1/images/tasks)', 'Python (OpenAI SDK)']}>
 <Tab>
 
 ```bash
@@ -53,6 +53,45 @@ curl https://api.klong.lat/v1/images/generations \
     "n": 1,
     "response_format": "url",
     "output_format": "webp"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Call `:generateContent` directly using `nano-banana-2` (or any `nano-banana-*` ID above) without switching tokens (`responseModalities: ["TEXT"]` returns an R2 URL; `["IMAGE"]` returns inline Base64):
+
+```bash
+curl "https://api.klong.lat/v1beta/models/nano-banana-2:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "A red apple on a wooden table, soft studio light, minimal background"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "1:1", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+For batch generation (`n = 1`–`10`) or high-resolution outputs, submit an async task and poll `GET /v1/images/tasks/<TASK_ID>`:
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-2",
+    "prompt": "A red apple on a wooden table, soft studio light, minimal background",
+    "aspect_ratio": "1:1",
+    "image_size": "2K",
+    "n": 1
   }'
 ```
 

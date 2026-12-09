@@ -13,14 +13,14 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 ## 全系模型规格与选型对照
 
-| 画图分组模型 ID | 对应 Gemini 底座 | 分辨率档位范围 | 支持宽高比与参考图上限 | PDF / 视频 / YouTube 输入 | 思考与搜索联网增强 | 原生透明 / 直超分 |
+| 画图分组模型 ID | 统一单价 | 分辨率档位范围 | 支持宽高比与参考图上限 | PDF / 视频 / YouTube 输入 | 思考与搜索联网增强 | 原生透明 / 直超分 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **14 种**（含 `1:4`、`4:1`、`1:8`、`8:1`），最多 14 张图 | **支持**（PDF、MP4、YouTube） | Thinking + 网页/图片搜索 | **支持**（真 RGBA PNG + 直超分 + 图层拆解，[专篇](/docs/image/nano-banana-3)） |
-| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | **14 种**（含 `1:4`、`4:1`、`1:8`、`8:1`），最多 14 张图 | **支持**（PDF、MP4、YouTube） | Thinking + 网页/图片搜索 | 不支持 |
-| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | 10 种常规（`1:1`–`21:9`），最多 14 张图 | 不支持（仅文本与图片） | 内置 Thinking + 网页搜索 | 不支持 |
-| `nano-banana-2` | `gemini-3.1-flash-image-preview` | **`512`** / `1K` / `2K` / `4K` | **14 种**（含 `1:4`、`4:1`、`1:8`、`8:1`），最多 14 张图 | **支持**（PDF、MP4、YouTube） | Thinking + **网页与图片搜索** | 不支持 |
-| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | 仅 `1K` | 10 种常规（`1:1`–`21:9`），单图/多图参考 | **支持**（PDF、MP4、YouTube） | 轻量思考控制 | 不支持 |
-| `nano-banana` | `gemini-2.5-flash-image` | 固定 `1K`（省略 `image_size`） | 10 种常规（`1:1`–`21:9`），建议 ≤3 张图 | 不支持（仅文本与图片） | 不支持 | 不支持 |
+| `nano-banana-3` | **`$0.08 / 张`** | `1K` / `2K` / `4K` / **`8K`** | **14 种**（含 `1:4`、`4:1`、`1:8`、`8:1`），最多 14 张图 | **支持**（PDF、MP4、YouTube） | Thinking + 网页/图片搜索 | **支持**（真 RGBA PNG + 直超分 + 图层拆解，[专篇](/docs/image/nano-banana-3)） |
+| `nano-banana-2.1` | **`$0.05 / 张`** | `1K` / `2K` / `4K` | **14 种**（含 `1:4`、`4:1`、`1:8`、`8:1`），最多 14 张图 | **支持**（PDF、MP4、YouTube） | Thinking + 网页/图片搜索 | 不支持 |
+| `nano-banana-pro` | **`$0.05 / 张`** | `1K` / `2K` / `4K` | 10 种常规（`1:1`–`21:9`），最多 14 张图 | 不支持（仅文本与图片） | 内置 Thinking + 网页搜索 | 不支持 |
+| `nano-banana-2` | **`$0.05 / 张`** | **`512`** / `1K` / `2K` / `4K` | **14 种**（含 `1:4`、`4:1`、`1:8`、`8:1`），最多 14 张图 | **支持**（PDF、MP4、YouTube） | Thinking + **网页与图片搜索** | 不支持 |
+| `nano-banana-2-lite` | **`$0.03 / 张`** | 仅 `1K` | 10 种常规（`1:1`–`21:9`），单图/多图参考 | **支持**（PDF、MP4、YouTube） | 轻量思考控制 | 不支持 |
+| `nano-banana` | **`$0.03 / 张`** | 固定 `1K`（省略 `image_size`） | 10 种常规（`1:1`–`21:9`），建议 ≤3 张图 | 不支持（仅文本与图片） | 不支持 | 不支持 |
 
 ## 接口与认证
 
@@ -35,11 +35,11 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 异步任务提交 / 查询 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（详见[异步任务生图接口](/docs/image/async-tasks)） |
 | 常见示例模型 | `nano-banana-3`、`nano-banana-2.1`、`nano-banana-2`、`nano-banana-pro` |
 
-## 文生图
+## 文生图（同令牌支持 OpenAI / Gemini / 异步三协议）
 
-首次接入建议明确像素尺寸、返回方式和文件编码，并使用 `n: 1`。使用 Pro 时将 `model` 改为 `nano-banana-pro`。
+`画图分组` 固定使用 `nano-banana-*` 模型命名（`香蕉分组` 则使用 `gemini-*` 命名），同一把 `画图分组` 令牌可直接任选 **OpenAI Images**、**Gemini 原生 `:generateContent`** 或 **异步任务 `/v1/images/tasks`** 调用上表全部 6 款模型：
 
-<Tabs items={['cURL', 'Python']}>
+<Tabs items={['OpenAI Images（cURL）', 'Gemini 原生协议（同组直通）', '异步任务（/v1/images/tasks）', 'Python（OpenAI SDK）']}>
 <Tab>
 
 ```bash
@@ -55,6 +55,47 @@ curl https://api.klong.lat/v1/images/generations \
     "output_format": "webp"
   }'
 ```
+
+</Tab>
+<Tab>
+
+无需切换分组令牌，直接在 `:generateContent` 路径中使用 `nano-banana-2`（或上表任一 `nano-banana-*` 名称）即可按 Gemini 原生格式调用（`responseModalities: ["TEXT"]` 返回 R2 URL，`["IMAGE"]` 返回原生 Base64）：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/nano-banana-2:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "木桌上的红苹果，柔和棚拍光线，极简背景"}]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "1:1", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+批量并发（`n = 1`–`10`）或高分辨率生图推荐使用异步接口，百毫秒内返回 `task_id`，失败自动全额退费：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-2",
+    "prompt": "木桌上的红苹果，柔和棚拍光线，极简背景",
+    "aspect_ratio": "1:1",
+    "image_size": "2K",
+    "n": 1
+  }'
+```
+
+提交后使用 `GET https://api.klong.lat/v1/images/tasks/<TASK_ID>` 轮询 `data[].url`。
 
 </Tab>
 <Tab>

@@ -13,14 +13,14 @@ Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates
 
 ## 香蕉分组全系模型规格对照
 
-| Gemini 模型 ID | 对应画图分组别名 | 分辨率档位 | 高阶专属能力 |
-| --- | --- | --- | --- |
-| `gemini-nano-banana-3` | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | 原生 RGBA 透明背景（`TRANSPARENT`）、无损直超分（`UPSCALE`）、3–6 层空间图层拆解、PDF 与视频理解生图（[查看专篇](/docs/image/nano-banana-3)） |
-| `gemini-nano-banana-2.1` | `nano-banana-2.1` | `1K` / `2K` / `4K` | 支持文本/图片/PDF/视频输入（最多 14 张参考图）、14 种宽高比与多轮连续编辑 |
-| `gemini-3-pro-image-preview` | `nano-banana-pro` | `1K` / `2K` / `4K` | 内置 Thinking 推理排版、10 种常规宽高比（**仅支持文本与图片输入，不支持 PDF/视频**；兼容 `gemini-3-pro-image`） |
-| `gemini-3.1-flash-image-preview` | `nano-banana-2` | `512` / `1K` / `2K` / `4K`（注：`香蕉2大甩卖` 分组最高仅 `2K`） | 支持文本/图片/PDF/视频输入（最多 14 张参考图）与 14 种宽高比（兼容 `gemini-3.1-flash-image`） |
-| `gemini-3.1-flash-lite-image` | `nano-banana-2-lite` | 仅 `1K` | 支持文本/图片/PDF/视频输入与 10 种常规宽高比，面向低延迟单次生图与单图编辑 |
-| `gemini-2.5-flash-image` | `nano-banana` | 固定 `1K`（省略 `imageSize`） | 一代经典单图生成与编辑（10 种常规宽高比，**仅支持文本与图片输入，不支持 PDF/视频**） |
+| 香蕉分组模型 ID | 统一单价 | 对应画图分组模型 | 分辨率档位 | 高阶官方能力 |
+| --- | --- | --- | --- | --- |
+| `gemini-nano-banana-3` | **`$0.08 / 张`** | `nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | 原生 RGBA 透明背景（`TRANSPARENT`）、无损直超分（`UPSCALE`）、3–6 层空间拆解、14 种比例、PDF/视频与搜索联网（[专篇](/docs/image/nano-banana-3)） |
+| `gemini-nano-banana-2.1` | **`$0.05 / 张`** | `nano-banana-2.1` | `1K` / `2K` / `4K` | 文本/图片/PDF/MP4/YouTube 输入（最多 14 张参考图）、14 种宽高比（含 `1:4`–`8:1`）、Thinking 与网页/图片搜索联网 |
+| `gemini-3-pro-image-preview` | **`$0.05 / 张`** | `nano-banana-pro` | `1K` / `2K` / `4K` | 内置 Thinking 深度构图推理、网页搜索联网、10 种常规宽高比（**仅支持文本与最多 14 张图片输入，不支持 PDF/视频**） |
+| `gemini-3.1-flash-image-preview` | **`$0.05 / 张`** | `nano-banana-2` | **`512`** / `1K` / `2K` / `4K`（`香蕉2大甩卖` 分组为 `$0.035`，最高仅 `2K`） | 文本/图片/PDF/MP4/YouTube 输入（最多 14 张参考图）、14 种宽高比（含 `1:4`–`8:1`）、Thinking 与网页/图片搜索联网 |
+| `gemini-3.1-flash-lite-image` | **`$0.03 / 张`** | `nano-banana-2-lite` | 仅 `1K` | 文本/图片/PDF/MP4/YouTube 输入与 10 种常规宽高比，面向高性价比低延迟生图与改图 |
+| `gemini-2.5-flash-image` | **`$0.03 / 张`** | `nano-banana` | 固定 `1K`（省略 `imageSize`） | 一代经典单图生成与编辑（10 种常规宽高比，**仅支持文本与图片输入，不支持 PDF/视频**） |
 
 本页主要展示 Gemini 原生协议格式；使用 `香蕉分组` 令牌同样可直接按 OpenAI Images 格式（`/v1/images/generations`、`/v1/images/edits`）或异步任务格式（`/v1/images/tasks`）传入上表 `gemini-*` 模型 ID 调用，OpenAI 参数写法详见[画图分组（Nano Banana）](/docs/image/nano-banana)，异步轮询详见[异步任务生图接口](/docs/image/async-tasks)。
 
@@ -35,7 +35,82 @@ Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates
 | OpenAI 同步文生图 / 编辑（同组直通） | `POST https://api.klong.lat/v1/images/generations`、`POST https://api.klong.lat/v1/images/edits` |
 | 异步任务提交 / 状态查询（同组直通） | `POST https://api.klong.lat/v1/images/tasks` + `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
 
-将 `{model}` 换为完整模型名。使用 JSON 请求体，认证示例为 `Authorization: Bearer <API_KEY>`；平台也支持 `x-goog-api-key: <API_KEY>`。推荐放在请求头中，不要把密钥放进可记录、分享的 URL。
+将 `{model}` 换为上表 6 个标准 `gemini-*` 模型名之一。使用 JSON 请求体，认证示例为 `Authorization: Bearer <API_KEY>`；平台也支持 `x-goog-api-key: <API_KEY>`。推荐放在请求头中，不要把密钥放进可记录、分享的 URL。
+
+## 同分组三协议快速调用示例（Gemini / OpenAI / 异步）
+
+使用同一把 `香蕉分组` 令牌与上表 6 个 `gemini-*` 模型 ID，除了调用 Gemini `:generateContent` 外，也可直接调用 OpenAI `/v1/images/*` 与异步 `/v1/images/tasks`：
+
+<Tabs items={['Gemini 原生（返回 Base64）', 'Gemini 原生（返回 R2 URL）', 'OpenAI Images（同组直通）', '异步任务（/v1/images/tasks）']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{"role": "user", "parts": [{"text": "木桌上的红苹果，柔和棚拍光线，极简背景"}]}],
+    "generationConfig": {
+      "responseModalities": ["IMAGE"],
+      "imageConfig": {"aspectRatio": "1:1", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{"role": "user", "parts": [{"text": "木桌上的红苹果，柔和棚拍光线，极简背景"}]}],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": {"aspectRatio": "1:1", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-3.1-flash-image-preview",
+    "prompt": "木桌上的红苹果，柔和棚拍光线，极简背景",
+    "aspect_ratio": "1:1",
+    "image_size": "2K",
+    "response_format": "url"
+  }'
+```
+
+图片或 PDF 改图同理直接调用 `POST https://api.klong.lat/v1/images/edits` 并传 `"model": "gemini-3.1-flash-image-preview"`。
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-3.1-flash-image-preview",
+    "prompt": "木桌上的红苹果，柔和棚拍光线，极简背景",
+    "aspect_ratio": "1:1",
+    "image_size": "2K",
+    "n": 1
+  }'
+```
+
+提交后使用 `GET https://api.klong.lat/v1/images/tasks/<TASK_ID>` 轮询 `data[].url`。
+
+</Tab>
+</Tabs>
 
 ## 文生图：返回 URL
 
