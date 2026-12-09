@@ -5,7 +5,7 @@ description: 香蕉分组中 Gemini 原生、OpenAI Images 与异步任务三协
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates[].content.parts[]`。定价页当前列出的香蕉分组包括 **`gemini-nano-banana-3`**、`gemini-nano-banana-2.1`、`gemini-3-pro-image-preview`、`gemini-3.1-flash-image-preview`、`gemini-3.1-flash-lite-image` 和 `gemini-2.5-flash-image`。其中**香蕉 3 的原生 `8K`、`background: "TRANSPARENT"` 透明通道、`task: "UPSCALE"` 无损直超分、全画布多图层拆解以及 PDF / 视频输入详见[香蕉 3 专篇（Nano Banana 3）](/docs/image/nano-banana-3)**。具体模型及单价以控制台分组和[定价页](https://api.klong.lat/pricing)为准。
+Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates[].content.parts[]`。定价页当前列出的香蕉分组包括 **`gemini-nano-banana-3`**、`gemini-nano-banana-2.1`、`gemini-3-pro-image-preview`、`gemini-3.1-flash-image-preview`、`gemini-3.1-flash-lite-image` 和 `gemini-2.5-flash-image`。本页涵盖全系通用的 Gemini 原生生图、多图编辑、**PDF / MP4 视频 / YouTube 多模态输入**、**`thinkingConfig` 思考档位**以及 **Google 网页与图片搜索联网增强（`googleSearch` + `imageSearch`）**；**香蕉 3 独占的原生 `8K`、`background: "TRANSPARENT"` 透明通道、`task: "UPSCALE"` 无损直超分与全画布多图层拆解详见[香蕉 3 专篇（Nano Banana 3）](/docs/image/nano-banana-3)**。具体模型及单价以控制台分组和[定价页](https://api.klong.lat/pricing)为准。
 
 > **三协议互通与 `香蕉2大甩卖` 分组说明**：
 > - **`香蕉分组` 与 `画图分组` 三协议全通**：在 **`香蕉分组`**（使用 `gemini-*` 模型 ID）和 **`画图分组`**（使用 `nano-banana-*` 模型 ID）中，同一把分组令牌均同时支持 **Gemini 原生协议**（`:generateContent` / `:streamGenerateContent`）、**OpenAI 图像与对话协议**（`/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`）以及 **统一异步任务协议**（`POST /v1/images/tasks`）。
@@ -144,8 +144,10 @@ Gemini 路由忽略顶层 `response_format` 和 `responseFormat`，不要用它�
 
 | 字段 | 用途 |
 | --- | --- |
-| `generationConfig.imageConfig.aspectRatio` | 比例，如 `1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`21:9`（香蕉 3 另支持 `1:4`、`4:1`、`1:8`、`8:1`；调用 `UPSCALE` 时须省略） |
-| `generationConfig.imageConfig.imageSize` | 分辨率档位：`512`（Flash 2 / Lite）、`1K`、`2K`、`4K`，以及 **`8K`（仅 `gemini-nano-banana-3` 支持）** |
+| `generationConfig.imageConfig.aspectRatio` | 比例，如 `1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9`；**`gemini-3.1-flash-image-preview`（香蕉 2）、`gemini-nano-banana-2.1` 与 `gemini-nano-banana-3` 均额外原生支持 `1:4`、`4:1`、`1:8`、`8:1` 超长宽比**（调用 `UPSCALE` 时须省略） |
+| `generationConfig.imageConfig.imageSize` | 分辨率档位：`512`（`gemini-3.1-flash-image-preview` 极速档）、`1K`、`2K`、`4K`，以及 **`8K`（仅 `gemini-nano-banana-3` 支持）** |
+| `generationConfig.thinkingConfig` | 思考推理控制：`{"thinkingLevel": "MINIMAL" \| "LOW" \| "MEDIUM" \| "HIGH", "includeThoughts": false}`（香蕉 2 / 2.1 / Pro / 3 支持） |
+| 顶层 `tools` | Google 实时搜索联网增强：`[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]`（网页 + 图片搜索联网，香蕉 2 / 2.1 / 3 支持；Pro 支持 `webSearch`） |
 | `generationConfig.imageConfig.background` | 背景透明控制（`gemini-nano-banana-3` 专属）：`AUTO`、`TRANSPARENT`（输出真 RGBA PNG）、`OPAQUE` |
 | `generationConfig.imageConfig.task` | 专用图像任务（`gemini-nano-banana-3` 专属）：`UPSCALE`（纯图片无提示词直超分）、`SVG_LAYERING`（详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
 | `generationConfig.responseFormat.image.mimeType` | 原生输出格式约束（如 `IMAGE_PNG`、`IMAGE_JPEG`，多图层拆解传 `IMAGE_PNG` 可将底图与前景统一输出为无损 PNG） |
@@ -249,7 +251,96 @@ if image_count == 0:
 </Tab>
 </Tabs>
 
-输入也接受 `inline_data` / `file_data`、`mime_type` / `file_uri`。多张参考图使用多个 part，限制以当前模型与渠道为准；本轮没有穷举多图数量。省略尺寸不保证保留参考图的精确像素。
+输入也接受 `inline_data` / `file_data`、`mime_type` / `file_uri`。多张参考图使用多个 part（香蕉 2 / 2.1 / Pro / 3 单次最多支持 14 张参考图，一代 `gemini-2.5-flash-image` 建议不超过 3 张）。省略尺寸不保证保留参考图的精确像素。
+
+## PDF 文档、视频理解与 Google 搜索联网生图（香蕉 2 / 2.1 / Lite / 3）
+
+对照 Google 官方 Gemini 3.1 Flash Image 接口文档，**`gemini-3.1-flash-image-preview`（香蕉 2）、`gemini-nano-banana-2.1`（香蕉 2.1）、`gemini-3.1-flash-lite-image`（香蕉 2 Lite）与 `gemini-nano-banana-3`（香蕉 3）均原生支持在 `contents[].parts` 中传入 PDF 文档（`application/pdf`）、MP4 视频（`video/mp4`）与公开 YouTube 视频链接**，并可搭配 `thinkingConfig` 与 Google 网页 + 图片搜索联网增强（`imageSearch`）：
+
+<Tabs items={['PDF 文档理解生图', 'MP4 视频与 YouTube 链接', 'Thinking + 网页/图片搜索联网']}>
+<Tab>
+
+可直接通过 `inlineData`（Base64）或 `fileData`（公网可访问 PDF 直链，网关会自动拉取并转为上游所需的内联字节）传入 PDF 报告、论文或产品手册：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"fileData": {"mimeType": "application/pdf", "fileUri": "https://example.com/report.pdf"}},
+        {"text": "提取这份 PDF 报告中的核心结论与趋势指标，绘制一张 16:9 现代商业信息图海报"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "HIGH"},
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+本地已有 PDF 字节时，将 `fileData` 换为 `{"inlineData": {"mimeType": "application/pdf", "data": "<PDF_BASE64>"}}`。
+
+</Tab>
+<Tab>
+
+公开 YouTube 视频链接无需下载，直接放入 `fileData.fileUri` 即可由模型解析视频画面与脉络生成视觉海报；自有 MP4 视频可通过 `inlineData`（`mimeType: "video/mp4"`）或公网直链传入：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-2.1:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"fileData": {"mimeType": "video/*", "fileUri": "https://www.youtube.com/watch?v=UTdfxFyOQTI"}},
+        {"text": "根据这段视频的关键情节与视觉风格，设计一张 16:9 电影感主题封面图"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "HIGH"},
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+开启 Google 官方 **Web Search + Image Search Grounding** 后，模型会先检索实时网页事实与真实世界视觉图像参考，再进行空间构图与出图（追求最低延迟可将 `thinkingLevel` 设为 `"MINIMAL"`）：
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "绘制一张展示富士山春季芝樱花海与新干线同框的写实摄影风格导览海报"}]
+    }],
+    "tools": [{
+      "googleSearch": {
+        "searchTypes": {
+          "webSearch": {},
+          "imageSearch": {}
+        }
+      }
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "HIGH"},
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+</Tabs>
 
 ## SSE 流式调用
 

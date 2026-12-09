@@ -5,7 +5,7 @@ description: Gemini native, OpenAI Images, and Async Task protocols for the Bana
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists **`gemini-nano-banana-3`**, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-2.5-flash-image` in the Banana group. **For Nano Banana 3's exclusive native `8K` tier, `background: "TRANSPARENT"` alpha PNGs, `task: "UPSCALE"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).** Check your group and rates on the [pricing page](https://api.klong.lat/pricing).
+Gemini image requests use `contents` and `generationConfig`, with results in `candidates[].content.parts[]`. The pricing page currently lists **`gemini-nano-banana-3`**, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-3.1-flash-lite-image`, and `gemini-2.5-flash-image` in the Banana group. This page covers native Gemini generation, multi-image editing, **PDF / MP4 video / YouTube multimodal inputs**, **`thinkingConfig` effort control**, and **Google Web & Image Search Grounding (`googleSearch` + `imageSearch`)** across the lineup; **for Nano Banana 3's exclusive native `8K` tier, `background: "TRANSPARENT"` alpha PNGs, `task: "UPSCALE"` lossless direct upsampling, and multi-layer decomposition, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).** Check your group and rates on the [pricing page](https://api.klong.lat/pricing).
 
 > **Triple-protocol support & `香蕉2大甩卖` (Banana 2 Sale) 2K notice**:
 > - **All 3 protocols enabled on `香蕉分组` and `画图分组`**: Every Banana model in **`香蕉分组`** (`gemini-*` IDs) and **`画图分组`** (`nano-banana-*` IDs) natively supports **Gemini protocol** (`:generateContent` / `:streamGenerateContent`), **OpenAI Images & Chat** (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`), and **Asynchronous Image Tasks** (`POST /v1/images/tasks`) with a single group key.
@@ -144,8 +144,10 @@ Gemini routes ignore top-level `response_format` and `responseFormat`; do not us
 
 | Field | Purpose |
 | --- | --- |
-| `generationConfig.imageConfig.aspectRatio` | Ratio such as `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `21:9` (`gemini-nano-banana-3` also supports `1:4`, `4:1`, `1:8`, `8:1`; omit during `UPSCALE`) |
-| `generationConfig.imageConfig.imageSize` | Tier: `512` (Flash 2 / Lite), `1K`, `2K`, `4K`, plus **`8K` (`gemini-nano-banana-3` only)** |
+| `generationConfig.imageConfig.aspectRatio` | Ratio such as `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`; **`gemini-3.1-flash-image-preview` (Banana 2), `gemini-nano-banana-2.1`, and `gemini-nano-banana-3` all natively support extreme `1:4`, `4:1`, `1:8`, `8:1` ratios** (omit during `UPSCALE`) |
+| `generationConfig.imageConfig.imageSize` | Tier: `512` (`gemini-3.1-flash-image-preview` fast tier), `1K`, `2K`, `4K`, plus **`8K` (`gemini-nano-banana-3` only)** |
+| `generationConfig.thinkingConfig` | Thinking effort control: `{"thinkingLevel": "MINIMAL" \| "LOW" \| "MEDIUM" \| "HIGH", "includeThoughts": false}` (Banana 2 / 2.1 / Pro / 3) |
+| Top-level `tools` | Live Google Web & Image Search Grounding: `[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]` (Banana 2 / 2.1 / 3; Pro supports `webSearch`) |
 | `generationConfig.imageConfig.background` | Alpha transparency (`gemini-nano-banana-3` only): `AUTO`, `TRANSPARENT` (RGBA PNG), or `OPAQUE` |
 | `generationConfig.imageConfig.task` | Specialized task (`gemini-nano-banana-3` only): `UPSCALE` (image-only lossless upsampling) or `SVG_LAYERING` (see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
 | `generationConfig.responseFormat.image.mimeType` | Native output MIME constraint (e.g., `IMAGE_PNG`, `IMAGE_JPEG`; ensures lossless PNG across all layers in layer decomposition) |
@@ -249,7 +251,96 @@ Replace the example with a URL the server can access. The platform parser suppor
 </Tab>
 </Tabs>
 
-Input also accepts `inline_data` / `file_data` and `mime_type` / `file_uri`. Use multiple parts for multiple references, within model and channel limits; this round did not exhaustively test reference counts. Omitting dimensions does not guarantee the reference's exact pixel size.
+Input also accepts `inline_data` / `file_data` and `mime_type` / `file_uri`. Use multiple parts for multiple references (Banana 2, 2.1, Pro, and 3 accept up to 14 reference images; 1st-gen `gemini-2.5-flash-image` recommends ≤3). Omitting dimensions does not guarantee the reference's exact pixel size.
+
+## PDF documents, video understanding, and Search Grounding (Banana 2 / 2.1 / Lite / 3)
+
+Per Google's official Gemini 3.1 Flash Image documentation, **`gemini-3.1-flash-image-preview` (Banana 2), `gemini-nano-banana-2.1` (Banana 2.1), `gemini-3.1-flash-lite-image` (Banana 2 Lite), and `gemini-nano-banana-3` (Banana 3) all natively accept PDF documents (`application/pdf`), MP4 videos (`video/mp4`), and public YouTube URLs inside `contents[].parts`**, and can combine `thinkingConfig` with live Google Web & Image Search Grounding (`imageSearch`):
+
+<Tabs items={['PDF document to infographic', 'MP4 video & YouTube URL', 'Thinking + Web & Image Search']}>
+<Tab>
+
+Pass a PDF report, paper, or manual via `inlineData` (Base64) or `fileData` (public HTTPS PDF URL, automatically fetched and inlined by the gateway):
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"fileData": {"mimeType": "application/pdf", "fileUri": "https://example.com/report.pdf"}},
+        {"text": "Extract the key conclusions and trend metrics from this PDF report into a modern 16:9 business infographic poster"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "HIGH"},
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+When sending raw PDF bytes directly, use `{"inlineData": {"mimeType": "application/pdf", "data": "<PDF_BASE64>"}}`.
+
+</Tab>
+<Tab>
+
+Public YouTube URLs require no client-side download—place the URL directly in `fileData.fileUri`. Self-hosted MP4 clips can be passed via `inlineData` (`mimeType: "video/mp4"`) or a public HTTPS URL:
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-2.1:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [
+        {"fileData": {"mimeType": "video/*", "fileUri": "https://www.youtube.com/watch?v=UTdfxFyOQTI"}},
+        {"text": "Design a 16:9 cinematic cover poster capturing the key scenes and visual style of this video"}
+      ]
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "HIGH"},
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+<Tab>
+
+With Google's official **Web Search + Image Search Grounding** enabled, the model retrieves live web facts and real-world visual references before planning composition (set `thinkingLevel` to `"MINIMAL"` when lowest latency is preferred):
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "A photorealistic travel poster of Mount Fuji in spring with shibazakura moss phlox blooms and a passing Shinkansen"}]
+    }],
+    "tools": [{
+      "googleSearch": {
+        "searchTypes": {
+          "webSearch": {},
+          "imageSearch": {}
+        }
+      }
+    }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "thinkingConfig": {"thinkingLevel": "HIGH"},
+      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
+    }
+  }'
+```
+
+</Tab>
+</Tabs>
 
 ## SSE streaming
 

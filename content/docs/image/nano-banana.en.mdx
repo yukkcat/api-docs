@@ -7,20 +7,20 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana illustration" width="220" />
 
-The pricing page currently lists `nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, `nano-banana-2`, `nano-banana-2-lite`, and `nano-banana` in the Drawing group. This guide covers shared OpenAI Images requests across the lineup; **for Nano Banana 3's exclusive native `8K` output, `background: "transparent"` RGBA alpha channel, `task: "upscale"` lossless direct upsampling, multi-layer decomposition, and PDF / video inputs, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)**. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
+The pricing page currently lists `nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, `nano-banana-2`, `nano-banana-2-lite`, and `nano-banana` in the Drawing group. This guide covers OpenAI Images generation, editing, **PDF / MP4 video / YouTube multimodal inputs**, **Thinking effort (`thinking_level`)**, **Google Web & Image Search Grounding**, and **14 aspect ratios across `512`–`4K` tiers**; **for Nano Banana 3's exclusive native `8K` output, `background: "transparent"` RGBA alpha channel, `task: "upscale"` lossless direct upsampling, and multi-layer decomposition, see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)**. Availability, exact model IDs, and protocol routes depend on the group assigned in the Console; check the [pricing page](https://api.klong.lat/pricing).
 
 The examples on this page use OpenAI Images. **All 6 Nano Banana models in both `画图分组` (Drawing group) and `香蕉分组` (Banana group) natively support all three protocols**: with a single `画图分组` key and the `nano-banana-*` IDs below, you can call OpenAI Images (`/v1/images/generations`, `/v1/images/edits`), Asynchronous Tasks (`/v1/images/tasks`), and native Gemini `/v1beta/models/{model}:generateContent` (see [Banana group](/en/docs/image/gemini) and [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)). Note that the standalone promotional group **`香蕉2大甩卖`** only serves `gemini-3.1-flash-image-preview` at **`1K` / `2K` maximum (`4K` not supported)**.
 
 ## Model lineup and selection matrix
 
-| Drawing group model ID | Underlying Gemini model | Resolution tiers | Native alpha (`background`) | Direct lossless `upscale` | Recommended use cases |
-| --- | --- | --- | --- | --- | --- |
-| `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **Supported** (RGBA PNG) | **Supported** (`2K` / `4K` / `8K`) | Flagship: 8K commercial visuals, transparent icons/cutouts, lossless upscaling & layer decomposition ([dedicated guide](/en/docs/image/nano-banana-3)) |
-| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | Not supported | Not supported | Balanced workhorse: up to 14 reference images & 14 aspect ratios for multi-turn editing and 2K/4K creation |
-| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | Not supported | Not supported | Pro reasoning: Thinking layout, 10 standard ratios (`1:1`–`21:9`), text & image references only |
-| `nano-banana-2` | `gemini-3.1-flash-image-preview` | `512` / `1K` / `2K` / `4K` | Not supported | Not supported | Fast mainstream: up to 14 reference images & 14 aspect ratios, strong speed-to-quality ratio |
-| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `1K` only | Not supported | Not supported | Ultra-lightweight: fixed `1K` & 10 standard ratios (`1:1`–`21:9`) for low-latency single-image tasks |
-| `nano-banana` | `gemini-2.5-flash-image` | Fixed `1K` (omit `image_size`) | Not supported | Not supported | Classic 1st-gen: 10 standard ratios (≤3 reference images recommended) for legacy 1K workflows |
+| Drawing group model ID | Underlying Gemini model | Resolution tiers | Aspect ratios & max refs | PDF / Video / YouTube input | Thinking & Search Grounding | Native alpha / direct `upscale` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `nano-banana-3` | `gemini-nano-banana-3` | `1K` / `2K` / `4K` / **`8K`** | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + Web/Image Search | **Supported** (RGBA PNG + `upscale` + layers, [guide](/en/docs/image/nano-banana-3)) |
+| `nano-banana-2.1` | `gemini-nano-banana-2.1` | `1K` / `2K` / `4K` | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + Web/Image Search | Not supported |
+| `nano-banana-pro` | `gemini-3-pro-image-preview` | `1K` / `2K` / `4K` | 10 standard (`1:1`–`21:9`), up to 14 imgs | Not supported (text & images only) | Built-in Thinking + Web Search | Not supported |
+| `nano-banana-2` | `gemini-3.1-flash-image-preview` | **`512`** / `1K` / `2K` / `4K` | **14 ratios** (incl. `1:4`, `4:1`, `1:8`, `8:1`), up to 14 imgs | **Supported** (PDF, MP4, YouTube) | Thinking + **Web & Image Search** | Not supported |
+| `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | `1K` only | 10 standard (`1:1`–`21:9`), image refs | **Supported** (PDF, MP4, YouTube) | Lightweight thinking control | Not supported |
+| `nano-banana` | `gemini-2.5-flash-image` | Fixed `1K` (omit `image_size`) | 10 standard (`1:1`–`21:9`), ≤3 imgs recommended | Not supported (text & images only) | Not supported | Not supported |
 
 ## Endpoints and authentication
 
@@ -135,11 +135,12 @@ Repeat `image[]` for multiple files. Let cURL set the `Content-Type` with its mu
 | Parameter | Controls | Examples |
 | --- | --- | --- |
 | `size` | Target pixels | `"2048x2048"` |
-| `aspect_ratio` | Image ratio | `"16:9"` |
-| `image_size` | Resolution tier | `"512"`, `"1K"`, `"2K"`, `"4K"` (`nano-banana-3` also supports `"8K"`) |
+| `aspect_ratio` | Image ratio (`nano-banana-3` / `2.1` / `2` support all 14 ratios incl. `1:4`, `4:1`, `1:8`, `8:1`) | `"16:9"`, `"1:4"`, `"8:1"` |
+| `image_size` | Resolution tier | `"512"` (`nano-banana-2` fast tier), `"1K"`, `"2K"`, `"4K"` (`nano-banana-3` also supports `"8K"`) |
 | `background` | Alpha transparency (`nano-banana-3` only) | `"transparent"`, `"opaque"`, `"auto"` |
 | `task` | Specialized image task (`nano-banana-3` only) | `"upscale"` (lossless direct upsampling without `prompt`) |
-| `thinking_level` | Thinking effort tier (alias: `reasoning_effort`) | `"minimal"`, `"low"`, `"medium"`, `"high"` |
+| `thinking_level` | Thinking effort tier (alias: `reasoning_effort`) | `"minimal"` (lowest latency), `"low"`, `"medium"`, `"high"` (deep compositional planning) |
+| `google_search` / `image_search` | Live Google Web & Image Search Grounding (`nano-banana-3` / `2.1` / `2` / `pro`) | `true` / `false` (or pass native Gemini `tools` array) |
 | `file` / `file_url`, `video` / `video_url`, `youtube_url` | PDF document, MP4 video & YouTube URL inputs (`nano-banana-3` / `2.1` / `2` / `2-lite`) | `-F "file=@report.pdf"`, `"youtube_url": "https://..."` |
 | `response_format` | URL or Base64 delivery | `"url"`, `"b64_json"` |
 | `output_format` | Actual image file encoding | `"png"`, `"jpeg"`, `"webp"` |
@@ -147,6 +148,91 @@ Repeat `image[]` for multiple files. Let cURL set the `Content-Type` with its mu
 An explicit pixel `size` takes precedence over an accompanying ratio and tier. Alternatively, omit `size` and set `aspect_ratio: "16:9"` with `image_size: "2K"`. The Nano2 output tested on September 24, 2026 was `2752x1536`, not a fixed `2048x1152`. The platform also accepts a ratio or tier alone, subject to upstream capabilities; this test run did not exhaust those combinations or 4K. Exact output pixels depend on the channel's size processing mode; a requested `size` alone does not establish the actual output dimensions.
 
 `output_format: "webp"` works with either URL or Base64 delivery. Omitting it preserves the image encoding after processing. JPEG conversion places transparent areas on a white background. See [OpenAI image parameters](/en/docs/image/openai-parameters) for precedence, compatibility aliases, and dimension limits.
+
+## PDF documents, video, and Search Grounding (`nano-banana-2` / `2.1` / `2-lite` / `3`)
+
+Following Google's official Gemini 3.1 Flash Image specification, **PDF documents (`application/pdf`), MP4 videos (`video/mp4`), and public YouTube links are natively supported on `nano-banana-2`, `nano-banana-2.1`, and `nano-banana-2-lite` as well as `nano-banana-3`** across both OpenAI Images and Async Tasks (`/v1/images/tasks`). In addition, `nano-banana-2`, `nano-banana-2.1`, and `nano-banana-3` support **Thinking effort (`thinking_level`)**, **Google Web & Image Search Grounding (`google_search` / `image_search`)**, and **extreme banner/scroll ratios (`1:4`, `4:1`, `1:8`, `8:1`)** (`nano-banana-pro` and 1st-gen `nano-banana` accept text and image references only).
+
+<Tabs items={['PDF document (multipart)', 'PDF / Video / YouTube (JSON)', 'Thinking + Web & Image Search', '512 fast tier & 4:1 banner']}>
+<Tab>
+
+Upload a local PDF report, manual, or slide deck directly to generate an editorial infographic (`nano-banana-2`, `nano-banana-2.1`, `nano-banana-2-lite`, `nano-banana-3`):
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-2" \
+  -F "file=@report.pdf" \
+  -F "prompt=Summarize the key metrics and structure of this PDF into a clean editorial infographic poster" \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "thinking_level=high"
+```
+
+For local video files, pass `-F "video=@clip.mp4"`, optionally combined with `-F "image[]=@logo.png"` reference images.
+
+</Tab>
+<Tab>
+
+In JSON calls to `/v1/images/edits` (or async `/v1/images/tasks`), pass `file_url` (PDF URL or `data:application/pdf;base64,...`), `video_url` (MP4 URL), or `youtube_url` (ingested directly without downloading):
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-2.1",
+    "youtube_url": "https://www.youtube.com/watch?v=UTdfxFyOQTI",
+    "prompt": "Create a 16:9 cinematic summary cover poster capturing the key scenes and theme of this video",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Enable `google_search: true` and `image_search: true` (Image Search Grounding) to ground compositions in real-time web facts and real-world visual references, paired with `thinking_level: "high"` for complex layouts (or `"minimal"` for rapid turnaround):
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-2",
+    "prompt": "An editorial travel illustration showcasing iconic Tokyo landmarks and seasonal street blooms with accurate English signage",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high",
+    "google_search": true,
+    "image_search": true,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`nano-banana-2` natively supports `image_size: "512"` (`0.5K` low-latency preview drafts), and `nano-banana-2`, `nano-banana-2.1`, and `nano-banana-3` all support `1:4`, `4:1`, `1:8`, and `8:1` extreme wide/tall ratios:
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-2",
+    "prompt": "Panoramic cyberpunk city skyline banner illustration with neon signs and elevated monorails",
+    "aspect_ratio": "4:1",
+    "image_size": "2K",
+    "thinking_level": "minimal",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+</Tabs>
 
 ## Read the result
 

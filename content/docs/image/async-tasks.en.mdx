@@ -254,7 +254,7 @@ curl https://api.klong.lat/v1/images/tasks \
 </Tab>
 <Tab>
 
-Pass `file_url` (PDF), `video_url` (MP4), or `youtube_url` (public YouTube link) in JSON, or upload `-F "file=@report.pdf"` / `-F "video=@clip.mp4"` via `multipart/form-data`:
+Pass `file_url` (PDF), `video_url` (MP4), or `youtube_url` (public YouTube link) in JSON, or upload `-F "file=@report.pdf"` / `-F "video=@clip.mp4"` via `multipart/form-data` (**natively supported on `nano-banana-3`, `nano-banana-2.1`, `nano-banana-2`, `nano-banana-2-lite`, and their `gemini-*` Banana group counterparts**):
 
 ```bash
 curl https://api.klong.lat/v1/images/tasks \
@@ -281,11 +281,12 @@ curl https://api.klong.lat/v1/images/tasks \
 | `prompt` | string | Conditional | Generation or editing instruction (omit only when `task: "upscale"` is set on `nano-banana-3`) |
 | `n` | integer | No | Number of images to generate (`1`–`10`, default `1`) |
 | `size` | string | No | Pixel size (`"1024x1024"`, `"1536x1024"`), ratio, or tier (`"1K"`, `"2K"`, `"4K"`, `"8K"`) |
-| `aspect_ratio` | string | No | Aspect ratio (`"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, plus `"1:4"`, `"4:1"`, `"1:8"`, `"8:1"` on `nano-banana-3`; omitting during edits or layer decomposition preserves input aspect ratio) |
-| `image_size` | string | No | Resolution tier `"512"`, `"1K"`, `"2K"`, `"4K"`, or `"8K"` (`nano-banana-3` only; aliases: `resolution`, `imageSize`) |
+| `aspect_ratio` | string | No | Aspect ratio (`"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, plus `"1:4"`, `"4:1"`, `"1:8"`, `"8:1"` on `nano-banana-3` / `nano-banana-2.1` / `nano-banana-2`; omitting during edits or layer decomposition preserves input aspect ratio) |
+| `image_size` | string | No | Resolution tier `"512"` (`nano-banana-2`), `"1K"`, `"2K"`, `"4K"`, or `"8K"` (`nano-banana-3` only; aliases: `resolution`, `imageSize`) |
 | `background` | string | No | Alpha transparency `"transparent"` / `"opaque"` / `"auto"` (`nano-banana-3` only; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
 | `task` | string | No | Specialized image task such as `"upscale"` (`nano-banana-3` only) |
-| `thinking_level` | string | No | Thinking effort `"minimal"` / `"low"` / `"medium"` / `"high"` (alias: `reasoning_effort`, for thinking-capable Banana models) |
+| `thinking_level` | string | No | Thinking effort `"minimal"` / `"low"` / `"medium"` / `"high"` (alias: `reasoning_effort`, on Banana `2` / `2.1` / `2-lite` / `pro` / `3`) |
+| `google_search` / `image_search` | boolean | No | Live Google Web & Image Search Grounding (Banana `2` / `2.1` / `3` support Web + Image Search; `pro` supports Web Search) |
 | `quality` | string | No | Quality preference (`"auto"`, `"high"`, `"max"`) |
 | `output_format` | string | No | Output encoding preference (`"png"`, `"jpeg"`, `"webp"`, model-dependent) |
 | `image` / `images` / `reference_images` | string / array / file | No | Reference image(s) via HTTPS URL, Data URL, or `multipart/form-data` file upload |

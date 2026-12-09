@@ -254,7 +254,7 @@ curl https://api.klong.lat/v1/images/tasks \
 </Tab>
 <Tab>
 
-支持 JSON 传 `file_url`（PDF）、`video_url`（MP4）、`youtube_url`（公开 YouTube 视频），或 `multipart/form-data` 上传 `-F "file=@report.pdf"` / `-F "video=@clip.mp4"`：
+支持 JSON 传 `file_url`（PDF）、`video_url`（MP4）、`youtube_url`（公开 YouTube 视频），或 `multipart/form-data` 上传 `-F "file=@report.pdf"` / `-F "video=@clip.mp4"`（**`nano-banana-3`、`nano-banana-2.1`、`nano-banana-2`、`nano-banana-2-lite` 及 `香蕉分组` 对应 `gemini-*` 模型均原生支持**）：
 
 ```bash
 curl https://api.klong.lat/v1/images/tasks \
@@ -281,11 +281,12 @@ curl https://api.klong.lat/v1/images/tasks \
 | `prompt` | string | 条件必填 | 生图或改图提示词（仅 `nano-banana-3` 设置 `task: "upscale"` 无损直超分时须省略） |
 | `n` | integer | 否 | 生成张数，取值范围 `1`–`10`，默认 `1` |
 | `size` | string | 否 | 像素尺寸（如 `"1024x1024"`、`"1536x1024"`）、比例或档位（`"1K"` / `"2K"` / `"4K"` / `"8K"`） |
-| `aspect_ratio` | string | 否 | 宽高比（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`，以及 `nano-banana-3` 超长宽比 `"1:4"`、`"4:1"`、`"1:8"`、`"8:1"`；改图或图层拆解省略时自动保留原图比例） |
-| `image_size` | string | 否 | 分辨率档位 `"512"`、`"1K"`、`"2K"`、`"4K"`，以及 `"8K"`（`nano-banana-3` 专属；兼容别名 `resolution`、`imageSize`） |
+| `aspect_ratio` | string | 否 | 宽高比（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`，以及 `nano-banana-3` / `nano-banana-2.1` / `nano-banana-2` 均支持的超长宽比 `"1:4"`、`"4:1"`、`"1:8"`、`"8:1"`；改图或图层拆解省略时自动保留原图比例） |
+| `image_size` | string | 否 | 分辨率档位 `"512"`（`nano-banana-2` 支持）、`"1K"`、`"2K"`、`"4K"`，以及 `"8K"`（`nano-banana-3` 专属；兼容别名 `resolution`、`imageSize`） |
 | `background` | string | 否 | 透明背景控制，`"transparent"` / `"opaque"` / `"auto"`（`nano-banana-3` 专属，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
 | `task` | string | 否 | 专用图像任务，如 `"upscale"` 无损构图直超分（`nano-banana-3` 专属） |
-| `thinking_level` | string | 否 | 思考推理档位：`"minimal"` / `"low"` / `"medium"` / `"high"`（兼容别名 `reasoning_effort`，支持思考的香蕉模型可用） |
+| `thinking_level` | string | 否 | 思考推理档位：`"minimal"` / `"low"` / `"medium"` / `"high"`（兼容别名 `reasoning_effort`，香蕉 `2` / `2.1` / `2-lite` / `pro` / `3` 可用） |
+| `google_search` / `image_search` | boolean | 否 | 开启 Google 实时网页搜索与图片搜索联网增强（香蕉 `2` / `2.1` / `3` 支持网页+图片双搜索；`pro` 支持网页搜索） |
 | `quality` | string | 否 | 质量偏好（如 `"auto"`、`"high"`、`"max"`） |
 | `output_format` | string | 否 | 输出格式偏好（如 `"png"`、`"jpeg"`、`"webp"`，视具体模型支持而定） |
 | `image` / `images` / `reference_images` | string / array / file | 否 | 单张或多张参考图；JSON 支持公网 HTTPS URL 或 Data URL，`multipart/form-data` 支持直接上传本地图片文件 |
