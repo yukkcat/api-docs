@@ -113,7 +113,7 @@ tier("request", u("requests") * 4.50)
 
 ---
 
-## 顺带接入小恐龙画图模型？（无需插件）
+## 顺带接入小恐龙全系画图模型（支持异步插件 + 同步直连）
 
-小恐龙 `画图分组` 下的所有图像模型（如 `seedream-5.5` `$0.08/张`、`grok-imagine-image-2.0` `$0.03/张`、`gpt-image-2`、`nano-banana-2` 等）均为标准同步 OpenAI Images 接口，下游 New API 站长**无需安装插件**：
-- 直接在「渠道」新建普通 **`OpenAI`** 类型渠道，Base URL 填 `https://api.klong.lat`，密钥填在小恐龙创建的 **`画图分组`** 令牌，勾选 **「透传请求体」** 即可直接转发调用！
+小恐龙全系画图模型（含满血 **`nano-banana-3` 8K / 真透明 / 无损直超分 / 多图层 / PDF 与视频生图**、`seedream-5.5`、`grok-imagine-image-2.0`、`gpt-image-2.6` 等）现同时提供**官方异步画图任务插件 `klong-image-partner.js`（`/v1/images/tasks`）**与**免插件同步透传渠道**：
+- 详见 [图像接口 -> 下游 New API 站长一键对接插件](/docs/image/new-api-plugin)。

@@ -9,6 +9,8 @@ In addition to synchronous `/v1/images/generations` and `/v1/images/edits`, the 
 
 Asynchronous tasks return a task ID within milliseconds, avoiding client or reverse-proxy HTTP timeouts on **multi-image batches (`n = 1`–`10`)**, **4K / 8K ultra-HD renders**, **multi-layer decomposition**, **PDF / video multimodal generation**, and **mobile or queued backend workloads**. Completed images are delivered as fast R2 CDN URLs, and failed tasks automatically settle at `0` images for a full quota refund.
 
+> **Downstream New API gateway administrators**: Install our official turnkey task plugin **`klong-image-partner.js` (`v1.0.0`)** to relay `/v1/images/tasks` and local multipart uploads in 2 minutes — see [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin).
+
 ## Endpoints
 
 | Item | Value |

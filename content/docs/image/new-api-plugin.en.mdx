@@ -1,0 +1,108 @@
+---
+title: Downstream New API Gateway Plugin
+description: Official turnkey async image task plugin and sync passthrough channel guide for downstream New API administrators
+---
+
+If you operate your own **New API gateway (`v1.0.0-rc.48` or newer with Task Plugin support)**, you can onboard the entire Klong image model lineup — including full-featured **`nano-banana-3`** (native `8K`, true RGBA transparency, lossless `upscale`, multi-layer spatial decomposition, and PDF / MP4 / YouTube multimodal generation), **`seedream-5.5`**, **`grok-imagine-image-2.0`**, and the **`gpt-image-2.6`** series — in **2 minutes** using two complementary modes:
+
+1. **Official Async Image Task Plugin `klong-image-partner.js` (Recommended)**: Enables `POST /v1/images/tasks` and `GET /v1/images/tasks/{task_id}` on your gateway, **eliminating long-connection timeouts on 4K/8K, multi-layer, and PDF/video requests**, streaming local multipart uploads (`image`, `file`, `video`, `mask`) without deploying your own R2/S3 bucket, billing by actual generated image count, and automatically refunding failed tasks.
+2. **Synchronous OpenAI / Gemini Passthrough Channels (No plugin required, can run alongside async)**: Standard `OpenAI` and `Google Gemini` channels with **Pass-through Request Body** enabled for `/v1/images/generations`, `/v1/images/edits`, and `:generateContent`.
+
+> **Note**: Application developers calling `/v1/images/tasks` or `/v1/images/generations` directly from scripts or clients do **not** need to download this plugin — see [Async Image Tasks API](/en/docs/image/async-tasks) or [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).
+
+---
+
+## 1. Async Task Plugin Setup (`/v1/images/tasks`)
+
+### Step 1: Download and enable the official image plugin
+
+Download the plugin file directly or pull it via CLI:
+
+- **Direct download**: <a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">Download klong-image-partner.js (v1.0.0)</a>
+
+```bash
+curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
+```
+
+1. Open your New API admin console and navigate to **System Settings -> Task Plugins** (`/task-plugins`).
+2. Click **Upload Plugin** and select `klong-image-partner.js`.
+3. Verify that **Klong Image Official** (`klong-image-partner`, version `1.0.0`) is **Enabled**.
+
+---
+
+### Step 2: Create Task Plugin channel(s)
+
+1. In the [Klong API Console](https://api.klong.lat/keys), create an API key in the corresponding group:
+   - **`画图分组` (Draw Group)** for Nano Banana (`nano-banana-3`, `nano-banana-2.1`, `nano-banana-pro`, etc.), Seedream, and Grok Imagine.
+   - **`gpt-image`** (or `gpt-image codex` / `gpt-image ad` / `gpt-image 官转`) for GPT-Image 2 / 2.5 / 2.6 models.
+2. In your New API admin console, go to **Channels -> Add Channel**:
+   - **Type**: Select **Task Plugin**, then select **Klong Image Official**
+   - **Base URL**: `https://api.klong.lat` (do **not** append `/v1`)
+   - **API Key**: Paste your Klong `sk-...` token for that group
+   - **Models**:
+     - **For `画图分组` (10 models)**:
+       ```text
+       nano-banana-3,nano-banana-2.1,nano-banana-pro,nano-banana-2,nano-banana-2-lite,nano-banana,seedream-5.5,seedream-5.5-b,seedream-5.0-pro,grok-imagine-image-2.0
+       ```
+     - **For `gpt-image` channels**:
+       ```text
+       gpt-image-2,gpt-image-2-1k,gpt-image-2-2k,gpt-image-2-exact,gpt-image-2.5,gpt-image-2.5-1k,gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.5-exact,gpt-image-2.6,gpt-image-2.6-1k,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gpt-image-2.6-exact
+       ```
+3. Save and confirm the channel is **Enabled**.
+
+---
+
+### Step 3: Configure downstream model pricing
+
+Navigate to **System Settings -> Billing -> Model Pricing** (`/system-settings/billing/model-pricing`).
+
+The plugin reports both **`image_count`** (actual delivered image count, automatically `0` for full refund on failed tasks) and **`resolution_tier`** (`1k` / `2k` / `4k` / `8k`), allowing either flat per-image pricing or custom resolution-tiered retail pricing:
+
+#### Option A: Flat per-image pricing (`1:1` Klong base cost templates — adjust for your markup)
+
+```js
+// nano-banana-3 (Klong Draw Group base cost: $0.10 / image across 512 ~ 8K)
+tier("image", u("image_count") * 0.10)
+
+// nano-banana-2.1 / nano-banana-pro / nano-banana-2 / nano-banana-2-lite / nano-banana ($0.05 / image)
+tier("image", u("image_count") * 0.05)
+
+// grok-imagine-image-2.0 ($0.05 / image; check live pricing page)
+tier("image", u("image_count") * 0.05)
+
+// seedream-5.5 / seedream-5.5-b / seedream-5.0-pro (~$0.08 - $0.09 / image)
+tier("image", u("image_count") * 0.08)
+
+// gpt-image-2 / gpt-image-2.5 / gpt-image-2.6 series ($1.00 / image)
+tier("image", u("image_count") * 1.00)
+```
+
+#### Option B: Custom resolution-tiered retail pricing (`1K` / `2K` / `4K` / `8K`)
+
+Even though Klong bills `nano-banana-3` at a flat `$0.10 / image`, you can optionally charge tiered retail rates for `4K` and `8K` using `resolution_tier`:
+
+```js
+// Example custom retail tiers for nano-banana-3 (1K/2K $0.12 | 4K $0.16 | 8K $0.22 / image)
+u("resolution_tier") == "8k"
+  ? tier("8K", u("image_count") * 0.22)
+  : u("resolution_tier") == "4k"
+    ? tier("4K", u("image_count") * 0.16)
+    : tier("1K_2K", u("image_count") * 0.12)
+```
+
+---
+
+## 2. Synchronous OpenAI & Gemini Passthrough Channels (Optional, No Plugin Needed)
+
+You can run standard synchronous channels alongside the async plugin so downstream clients can also call `/v1/images/generations`, `/v1/images/edits`, and `:generateContent`:
+
+1. **Synchronous OpenAI Images Channel (`画图分组` / `gpt-image`)**:
+   - **Type**: `OpenAI`
+   - **Base URL**: `https://api.klong.lat`
+   - **API Key**: Your Klong `画图分组` (or `gpt-image`) token
+   - **Advanced**: Enable **Pass-through Request Body** (`透传请求体`) so extended fields (`aspect_ratio`, `image_size: "8K"`, `background: "transparent"`, `task: "upscale"`, `thinking_level`, `file`, `video`, `youtube_url`) pass through intact.
+2. **Gemini Native Base64 Channel (`香蕉分组`)**:
+   - **Type**: `Google Gemini`
+   - **Base URL**: `https://api.klong.lat`
+   - **API Key**: Your Klong `香蕉分组` token (`gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, etc.)
+   - **Advanced**: Enable **Pass-through Request Body** (`透传请求体`) for full `imageConfig`, `thinkingConfig`, YouTube `fileData`, and inline PDF/MP4 support.
