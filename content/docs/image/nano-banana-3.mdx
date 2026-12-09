@@ -372,7 +372,7 @@ curl https://api.klong.lat/v1/images/tasks \
 
 搭配 Gemini 的 `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"`（或 OpenAI / 异步协议的 `output_format: "png"`）可确保第 0 层底图与后续透明前景层**全部统一输出为无损全画布对齐 PNG**，在 OpenAI 与异步接口中所有拆解出的图层会按 Z 轴顺序一并返回在 `data[]` 数组中（`data[0].url` .. `data[N].url`），不会对非方形画布做居中裁切。
 
-<Tabs items={['Gemini JSON 请求', 'OpenAI Edits（多图层 data[]）', '异步任务多图层拆解', 'Python 逐层保存全部图层']}>
+<Tabs items={['Gemini JSON 请求', 'OpenAI Edits 多图层拆解', '异步任务多图层拆解', 'Python 逐层保存全部图层']}>
 <Tab>
 
 ```json

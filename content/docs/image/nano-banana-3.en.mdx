@@ -372,7 +372,7 @@ In **one request**, Nano Banana 3 can decompose a composite poster, hero banner,
 
 Include `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` on Gemini (or `output_format: "png"` on OpenAI / Async endpoints) so Layer 0 is also delivered as lossless PNG alongside the transparent foreground layers. On OpenAI `/v1/images/edits` and async `/v1/images/tasks`, all `3`–`6` decomposed layers are returned in z-order inside `data[]` (`data[0].url` .. `data[N].url`) at their full original aspect ratio without forced square center-cropping.
 
-<Tabs items={['Gemini JSON request', 'OpenAI Edits (multi-layer data[])', 'Async multi-layer task', 'Python: save all layers']}>
+<Tabs items={['Gemini JSON request', 'OpenAI Edits multi-layer', 'Async multi-layer task', 'Python: save all layers']}>
 <Tab>
 
 ```json
