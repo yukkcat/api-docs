@@ -7,7 +7,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 除了同步等待图片生成的 `/v1/images/generations` 与 `/v1/images/edits` 外，平台提供统一的**异步画图任务接口**（`POST /v1/images/tasks` 提交任务 + `GET /v1/images/tasks/:task_id` 轮询结果）。
 
-异步模式适合**批量并发抽卡（`n = 1`–`10`）**、**4K 高分辨率出图**、**小程序 / 移动端防长连接断连**以及**队列化业务后台**：请求在百毫秒内返回任务 ID，后台自动完成生图并将产物转存至 R2 高速图床直链，任务失败自动按 `0` 张全额退回预扣额度。
+异步模式适合**批量并发抽卡（`n = 1`–`10`）**、**4K / 8K 超高分辨率出图**、**全画布多图层拆解**、**PDF / 视频多模态生图**、**小程序 / 移动端防长连接断连**以及**队列化业务后台**：请求在百毫秒内返回任务 ID，后台自动完成生图并将产物转存至 R2 高速图床直链，任务失败自动按 `0` 张全额退回预扣额度。
 
 ## 接口概览
 
@@ -33,7 +33,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 ## 1. 提交异步任务
 
-`POST /v1/images/tasks` 同时覆盖**文生图**与**参考图编辑**：未传参考图时执行文生图；传入 `image` / `images` / `reference_images`（JSON URL、Data URL 或 `multipart/form-data` 本地文件）时自动切换为参考图编辑。
+`POST /v1/images/tasks` 同时覆盖**文生图**、**参考图编辑**与**多模态（PDF / MP4 / YouTube）理解生图**：未传参考媒体时执行文生图；传入 `image` / `images` / `reference_images` 或 `file` / `file_url` / `video` / `video_url` / `youtube_url`（JSON URL、Data URL 或 `multipart/form-data` 本地文件）时自动切换为编辑与多模态生图路由。
 
 <Tabs items={['cURL（JSON 文生图）', 'cURL（multipart 本地参考图）', 'Python（提交 + 自动轮询）']}>
 <Tab>
@@ -192,6 +192,84 @@ curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB
 </Tab>
 </Tabs>
 
+## 3. 香蕉 3（`nano-banana-3`）满血异步进阶示例
+
+`nano-banana-3` 的全部旗舰特性（**`8K` 直出**、**真 RGBA 透明背景**、**`task: "upscale"` 无损直超分**、**3–6 层全画布像素对齐拆解**、**PDF / MP4 / YouTube 多模态输入**与 **`thinking_level` 思考档位**）均已原生打通异步接口：
+
+<Tabs items={['8K + 透明背景', '无损直超分（upscale）', '多图层拆解（返回 3–6 层）', 'PDF / 视频 / YouTube 生图']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "水晶质感的机械小恐龙徽章图标，柔和体积光与精细金属折光",
+    "aspect_ratio": "1:1",
+    "image_size": "8K",
+    "background": "transparent",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`task: "upscale"` 无损构图直超分允许省略 `prompt`（并自动保持输入图原始宽高比）：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/input_2k.png"],
+    "task": "upscale",
+    "image_size": "8K"
+  }'
+```
+
+</Tab>
+<Tab>
+
+多图层拆解任务完成后，`GET /v1/images/tasks/{task_id}` 的 `data[]` 会按 Z 轴从底到顶依次返回全部 `3`–`6` 张全画布对齐 PNG 直链：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/poster_16x9.png"],
+    "prompt": "将这张海报按 Z 轴顺序拆解为 3 张全画布像素对齐图层：(1) 移除前景并补全后的干净背景层，(2) 主视觉主体透明图层，(3) 标题与徽章透明图层。",
+    "image_size": "2K",
+    "output_format": "png"
+  }'
+```
+
+</Tab>
+<Tab>
+
+支持 JSON 传 `file_url`（PDF）、`video_url`（MP4）、`youtube_url`（公开 YouTube 视频），或 `multipart/form-data` 上传 `-F "file=@report.pdf"` / `-F "video=@clip.mp4"`：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "youtube_url": "https://www.youtube.com/watch?v=UTdfxFyOQTI",
+    "prompt": "提炼该视频的核心主题与视觉元素，生成一张 16:9 商业级信息图封面海报。",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
+</Tabs>
+
 ## 请求参数说明
 
 | 参数 | 类型 | 必填 | 说明 |
@@ -200,11 +278,15 @@ curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB
 | `prompt` | string | 条件必填 | 生图或改图提示词（仅 `nano-banana-3` 设置 `task: "upscale"` 无损直超分时须省略） |
 | `n` | integer | 否 | 生成张数，取值范围 `1`–`10`，默认 `1` |
 | `size` | string | 否 | 像素尺寸（如 `"1024x1024"`、`"1536x1024"`）、比例或档位（`"1K"` / `"2K"` / `"4K"` / `"8K"`） |
-| `aspect_ratio` | string | 否 | 宽高比（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`；传 `"auto"` 自动忽略交由上游处理） |
+| `aspect_ratio` | string | 否 | 宽高比（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`，以及 `nano-banana-3` 超长宽比 `"1:4"`、`"4:1"`、`"1:8"`、`"8:1"`；改图或图层拆解省略时自动保留原图比例） |
 | `image_size` | string | 否 | 分辨率档位 `"512"`、`"1K"`、`"2K"`、`"4K"`，以及 `"8K"`（`nano-banana-3` 专属；兼容别名 `resolution`、`imageSize`） |
 | `background` | string | 否 | 透明背景控制，`"transparent"` / `"opaque"` / `"auto"`（`nano-banana-3` 专属，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
 | `task` | string | 否 | 专用图像任务，如 `"upscale"` 无损构图直超分（`nano-banana-3` 专属） |
-| `quality` | string | 否 | 质量偏好（如 `"auto"`、`"high"`） |
+| `thinking_level` | string | 否 | 思考推理档位：`"minimal"` / `"low"` / `"medium"` / `"high"`（兼容别名 `reasoning_effort`，支持思考的香蕉模型可用） |
+| `quality` | string | 否 | 质量偏好（如 `"auto"`、`"high"`、`"max"`） |
 | `output_format` | string | 否 | 输出格式偏好（如 `"png"`、`"jpeg"`、`"webp"`，视具体模型支持而定） |
 | `image` / `images` / `reference_images` | string / array / file | 否 | 单张或多张参考图；JSON 支持公网 HTTPS URL 或 Data URL，`multipart/form-data` 支持直接上传本地图片文件 |
+| `file` / `files` / `file_url` | string / array / file | 否 | PDF 文档输入（`application/pdf`）；JSON 传 `file_url`，`multipart/form-data` 传 `-F "file=@report.pdf"`（支持多模态输入的香蕉模型可用） |
+| `video` / `video_url` | string / file | 否 | 视频输入（`video/mp4` 等）；JSON 传 `video_url`，`multipart/form-data` 传 `-F "video=@clip.mp4"`（支持多模态输入的香蕉模型可用） |
+| `youtube_url` | string | 否 | 公开 YouTube 视频链接（支持多模态输入的香蕉模型直通解析视频内容出图） |
 | `mask` | string / file | 否 | 局部重绘蒙版（仅支持蒙版编辑的 `gpt-image` 系列可用） |

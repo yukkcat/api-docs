@@ -14,11 +14,13 @@ description: OpenAI 图片请求的尺寸优先级、图片交付方式、真实
 | `model` | 选择模型与渠道 | 使用后台已有名称 |
 | `prompt` | Images 提示词 | 文生图、常规编辑都需要（`nano-banana-3` 调用 `task: "upscale"` 直超分时须省略） |
 | `image` / `reference_images` | 编辑参考图 | JSON URL / Data URL 数组；multipart 使用 `image` 或 `image[]` 文件字段 |
+| `file` / `file_url`、`video` / `video_url`、`youtube_url` | PDF 文档与视频多模态输入 | 支持多模态输入的香蕉模型（如 `nano-banana-3`）可用；multipart 上传 `file` / `video` 或 JSON 传对应 URL（详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
 | `size` | 明确像素或兼容旧尺寸写法 | `2048x2048` 优先级最高；也兼容 `16:9`、`2K`、`8K` |
-| `aspect_ratio` | 宽高比 | 正整数比例，如 `1:1`、`16:9`、`9:16`（`nano-banana-3` 另支持 `1:4`、`4:1`、`1:8`、`8:1`） |
+| `aspect_ratio` | 宽高比 | 正整数比例，如 `1:1`、`16:9`、`9:16`（`nano-banana-3` 另支持 `1:4`、`4:1`、`1:8`、`8:1`；改图或图层拆解省略时保持原图比例） |
 | `image_size` | 分辨率档位 | `512` / `1K` / `2K` / `4K`（`nano-banana-3` 另支持 **`8K`**），大小写不敏感 |
 | `background` | 透明背景控制 | `nano-banana-3` 支持 `"transparent"` / `"opaque"` / `"auto"`（输出真 RGBA PNG） |
 | `task` | 专用图像任务 | `nano-banana-3` 支持 `"upscale"`（无损构图直超分，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
+| `thinking_level` | 思考推理档位 | 支持思考的香蕉模型可传 `"minimal"` / `"low"` / `"medium"` / `"high"`（兼容别名 `reasoning_effort`） |
 | `response_format` | 图片怎样出现在响应里 | Images 使用 `url` 或 `b64_json`；受分组强制策略约束，不可直接套到 Chat |
 | `output_format` | 图片字节的真实编码 | `png` / `jpeg` / `webp`；`jpg` 等同 `jpeg` |
 | `quality` | 请求的质量偏好 | 支持的档位及实际应用取决于模型和渠道 |

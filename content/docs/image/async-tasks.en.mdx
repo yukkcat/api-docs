@@ -7,7 +7,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 In addition to synchronous `/v1/images/generations` and `/v1/images/edits`, the platform provides unified **asynchronous image task endpoints** (`POST /v1/images/tasks` to submit + `GET /v1/images/tasks/:task_id` to poll).
 
-Asynchronous tasks return a task ID within milliseconds, avoiding client or reverse-proxy HTTP timeouts on **multi-image batches (`n = 1`–`10`)**, **4K ultra-HD renders**, and **mobile or queued backend workloads**. Completed images are delivered as fast R2 CDN URLs, and failed tasks automatically settle at `0` images for a full quota refund.
+Asynchronous tasks return a task ID within milliseconds, avoiding client or reverse-proxy HTTP timeouts on **multi-image batches (`n = 1`–`10`)**, **4K / 8K ultra-HD renders**, **multi-layer decomposition**, **PDF / video multimodal generation**, and **mobile or queued backend workloads**. Completed images are delivered as fast R2 CDN URLs, and failed tasks automatically settle at `0` images for a full quota refund.
 
 ## Endpoints
 
@@ -33,7 +33,7 @@ Use the exact same API keys and groups as synchronous image endpoints:
 
 ## 1. Submit an asynchronous task
 
-`POST /v1/images/tasks` handles both **text-to-image generation** and **reference-image editing**: omit reference fields for text-to-image, or include `image` / `images` / `reference_images` (JSON URLs, Data URLs, or `multipart/form-data` local files) for image editing.
+`POST /v1/images/tasks` handles **text-to-image generation**, **reference-image editing**, and **multimodal (PDF / MP4 / YouTube) generation**: omit media fields for text-to-image, or include `image` / `images` / `reference_images` or `file` / `file_url` / `video` / `video_url` / `youtube_url` (JSON URLs, Data URLs, or `multipart/form-data` local files) for editing and multimodal generation.
 
 <Tabs items={['cURL (JSON generation)', 'cURL (multipart reference edit)', 'Python (submit + poll)']}>
 <Tab>
@@ -192,6 +192,84 @@ curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB
 </Tab>
 </Tabs>
 
+## 3. Full-featured `nano-banana-3` async examples
+
+Every flagship `nano-banana-3` capability (**native `8K`**, **true RGBA transparency**, **`task: "upscale"` lossless direct upsampling**, **3–6 layer full-canvas decomposition**, **PDF / MP4 / YouTube multimodal input**, and **`thinking_level`**) works natively with async tasks:
+
+<Tabs items={['8K + transparent PNG', 'Direct lossless upscale', 'Multi-layer decomposition (3–6 URLs)', 'PDF / Video / YouTube input']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "Crystal mechanical dinosaur badge icon with soft volumetric lighting and crisp metallic refractions",
+    "aspect_ratio": "1:1",
+    "image_size": "8K",
+    "background": "transparent",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`task: "upscale"` allows omitting `prompt` and preserves the input image's exact aspect ratio:
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/input_2k.png"],
+    "task": "upscale",
+    "image_size": "8K"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Once `completed`, `GET /v1/images/tasks/{task_id}` returns all `3`–`6` full-canvas registered PNG layer URLs in z-order inside `data[]`:
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/poster_16x9.png"],
+    "prompt": "Decompose this poster into 3 full-canvas registered layers in z-order: (1) clean inpainted background with foreground removed, (2) main subject on a transparent background, (3) title and badge on a transparent background.",
+    "image_size": "2K",
+    "output_format": "png"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass `file_url` (PDF), `video_url` (MP4), or `youtube_url` (public YouTube link) in JSON, or upload `-F "file=@report.pdf"` / `-F "video=@clip.mp4"` via `multipart/form-data`:
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "youtube_url": "https://www.youtube.com/watch?v=UTdfxFyOQTI",
+    "prompt": "Generate a 16:9 editorial infographic cover poster summarizing the core themes and visual motifs of this video.",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
+</Tabs>
+
 ## Request parameters
 
 | Parameter | Type | Required | Description |
@@ -200,11 +278,15 @@ curl https://api.klong.lat/v1/images/tasks/task_qXVsdagYkTWj64zWXvHmOZiVILV6iKuB
 | `prompt` | string | Conditional | Generation or editing instruction (omit only when `task: "upscale"` is set on `nano-banana-3`) |
 | `n` | integer | No | Number of images to generate (`1`–`10`, default `1`) |
 | `size` | string | No | Pixel size (`"1024x1024"`, `"1536x1024"`), ratio, or tier (`"1K"`, `"2K"`, `"4K"`, `"8K"`) |
-| `aspect_ratio` | string | No | Aspect ratio (`"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`; `"auto"` is automatically ignored) |
+| `aspect_ratio` | string | No | Aspect ratio (`"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, plus `"1:4"`, `"4:1"`, `"1:8"`, `"8:1"` on `nano-banana-3`; omitting during edits or layer decomposition preserves input aspect ratio) |
 | `image_size` | string | No | Resolution tier `"512"`, `"1K"`, `"2K"`, `"4K"`, or `"8K"` (`nano-banana-3` only; aliases: `resolution`, `imageSize`) |
 | `background` | string | No | Alpha transparency `"transparent"` / `"opaque"` / `"auto"` (`nano-banana-3` only; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
 | `task` | string | No | Specialized image task such as `"upscale"` (`nano-banana-3` only) |
-| `quality` | string | No | Quality preference (`"auto"`, `"high"`) |
+| `thinking_level` | string | No | Thinking effort `"minimal"` / `"low"` / `"medium"` / `"high"` (alias: `reasoning_effort`, for thinking-capable Banana models) |
+| `quality` | string | No | Quality preference (`"auto"`, `"high"`, `"max"`) |
 | `output_format` | string | No | Output encoding preference (`"png"`, `"jpeg"`, `"webp"`, model-dependent) |
 | `image` / `images` / `reference_images` | string / array / file | No | Reference image(s) via HTTPS URL, Data URL, or `multipart/form-data` file upload |
+| `file` / `files` / `file_url` | string / array / file | No | PDF document input (`application/pdf`) via JSON `file_url` or multipart `-F "file=@report.pdf"` (multimodal Banana models) |
+| `video` / `video_url` | string / file | No | Video input (`video/mp4`, etc.) via JSON `video_url` or multipart `-F "video=@clip.mp4"` (multimodal Banana models) |
+| `youtube_url` | string | No | Public YouTube video URL ingested natively without client-side download (multimodal Banana models) |
 | `mask` | string / file | No | Mask image for localized inpainting (supported on mask-capable `gpt-image` models) |

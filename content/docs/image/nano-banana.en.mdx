@@ -138,6 +138,8 @@ Repeat `image[]` for multiple files. Let cURL set the `Content-Type` with its mu
 | `image_size` | Resolution tier | `"512"`, `"1K"`, `"2K"`, `"4K"` (`nano-banana-3` also supports `"8K"`) |
 | `background` | Alpha transparency (`nano-banana-3` only) | `"transparent"`, `"opaque"`, `"auto"` |
 | `task` | Specialized image task (`nano-banana-3` only) | `"upscale"` (lossless direct upsampling without `prompt`) |
+| `thinking_level` | Thinking effort tier (alias: `reasoning_effort`) | `"minimal"`, `"low"`, `"medium"`, `"high"` |
+| `file` / `file_url`, `video` / `video_url`, `youtube_url` | PDF document, MP4 video & YouTube URL inputs (`nano-banana-3` / `2.1` / `2` / `2-lite`) | `-F "file=@report.pdf"`, `"youtube_url": "https://..."` |
 | `response_format` | URL or Base64 delivery | `"url"`, `"b64_json"` |
 | `output_format` | Actual image file encoding | `"png"`, `"jpeg"`, `"webp"` |
 

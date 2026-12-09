@@ -138,6 +138,8 @@ curl https://api.klong.lat/v1/images/edits \
 | `image_size` | 分辨率档位 | `"512"`、`"1K"`、`"2K"`、`"4K"`（`nano-banana-3` 另支持 `"8K"`） |
 | `background` | 透明背景控制（`nano-banana-3` 专属） | `"transparent"`、`"opaque"`、`"auto"` |
 | `task` | 专用图像任务（`nano-banana-3` 专属） | `"upscale"`（无损构图直超分，无需传 `prompt`） |
+| `thinking_level` | 思考推理档位（兼容别名 `reasoning_effort`） | `"minimal"`、`"low"`、`"medium"`、`"high"` |
+| `file` / `file_url`、`video` / `video_url`、`youtube_url` | PDF 文档、MP4 视频与 YouTube 链接输入（`nano-banana-3` / `2.1` / `2` / `2-lite` 支持） | `-F "file=@report.pdf"`、`"youtube_url": "https://..."` |
 | `response_format` | URL 或 Base64 交付 | `"url"`、`"b64_json"` |
 | `output_format` | 图片文件的真实编码 | `"png"`、`"jpeg"`、`"webp"` |
 

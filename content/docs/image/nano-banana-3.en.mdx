@@ -140,7 +140,7 @@ Nano Banana 3 natively generates and edits images with a true alpha channel — 
 | `"OPAQUE"` / `"opaque"` | Forces a fully opaque background |
 | `"AUTO"` / `"auto"` (default) | Lets the model decide between transparent and opaque based on the prompt |
 
-<Tabs items={['Gemini protocol', 'OpenAI Images', 'OpenAI alpha-preserving edit']}>
+<Tabs items={['Gemini protocol', 'OpenAI Images', 'OpenAI alpha-preserving edit', 'Async transparent task']}>
 <Tab>
 
 ```bash
@@ -182,7 +182,7 @@ curl https://api.klong.lat/v1/images/generations \
 </Tab>
 <Tab>
 
-Pass an existing photo with `background: "transparent"` to isolate subjects onto a clean alpha channel or edit existing transparent assets:
+Pass an existing photo with `background: "transparent"` to isolate subjects onto a clean alpha channel or edit existing transparent assets (`multipart/form-data` or `application/json`):
 
 ```bash
 curl https://api.klong.lat/v1/images/edits \
@@ -192,6 +192,22 @@ curl https://api.klong.lat/v1/images/edits \
   -F "prompt=Isolate the sneaker in the center onto a transparent background, preserving lace details and crisp edges" \
   -F "background=transparent" \
   -F "image_size=2K"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "3D chibi dinosaur astronaut sticker badge with soft rim lighting",
+    "aspect_ratio": "1:1",
+    "image_size": "4K",
+    "background": "transparent"
+  }'
 ```
 
 </Tab>
@@ -213,7 +229,7 @@ Use `task: "UPSCALE"` when you need to **strictly preserve exact composition, fa
 > 3. **Minimum input size for `8K`:** `2K` and `4K` accept sub-1K inputs directly (`1024×1024` upscales to `4096×4096` at `4K`). **`8K` direct upsampling requires at least a `2K`-tier input** (e.g., `2048×2048` or long edge `≥ 4096 px`). To reach `8K` from a `1K` image, upscale to `"2K"` first and then upscale the `2K` output to `"8K"`.
 > 4. **No search/code tools:** Tools such as Google Search grounding are disabled automatically during `UPSCALE`.
 
-<Tabs items={['Gemini protocol (1K -> 4K)', 'OpenAI Edits (multipart)', 'Async Task upscale']}>
+<Tabs items={['Gemini protocol (1K -> 4K)', 'OpenAI Edits (multipart)', 'OpenAI Edits (JSON URL)', 'Async Task upscale']}>
 <Tab>
 
 ```bash
@@ -253,6 +269,22 @@ curl https://api.klong.lat/v1/images/edits \
 </Tab>
 <Tab>
 
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/input_2k.png"],
+    "task": "upscale",
+    "image_size": "8K",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
 `POST /v1/images/tasks` allows omitting `prompt` when `task: "upscale"` is set:
 
 ```bash
@@ -272,7 +304,10 @@ curl https://api.klong.lat/v1/images/tasks \
 
 ### Mode B: Prompt-driven restorative upscaling
 
-When an input image suffers from heavy compression artifacts, blur, or needs creative texture refinement during enlargement, **omit `task: "UPSCALE"`** and send a standard edit prompt with `imageSize: "4K"` or `"8K"`:
+When an input image suffers from heavy compression artifacts, blur, or needs creative texture refinement during enlargement, **omit `task: "UPSCALE"`** and send a standard edit prompt with `imageSize` / `image_size` set to `"4K"` or `"8K"`:
+
+<Tabs items={['Gemini protocol', 'OpenAI Edits', 'Async restorative upscale']}>
+<Tab>
 
 ```json
 {
@@ -290,6 +325,39 @@ When an input image suffers from heavy compression artifacts, blur, or needs cre
 }
 ```
 
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@old_photo.jpg" \
+  -F "prompt=Restore and upscale this low-resolution photo to crisp 4K detail, removing compression noise and reconstructing natural skin and fabric textures while preserving the exact framing." \
+  -F "image_size=4K" \
+  -F "thinking_level=high" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/old_photo.jpg"],
+    "prompt": "Restore and upscale this low-resolution photo to crisp 8K detail, removing compression noise and reconstructing realistic textures while preserving composition.",
+    "image_size": "8K",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
+</Tabs>
+
 ---
 
 ## 4. Multi-layer spatial decomposition & `SVG_LAYERING`
@@ -301,9 +369,9 @@ In **one request**, Nano Banana 3 can decompose a composite poster, hero banner,
 - **Layer 0:** Clean **inpainted background** with all foreground subjects removed;
 - **Layers 1..N:** Each foreground element isolated onto its own **RGBA transparent PNG canvas** at exact original pixel coordinates, ready to stack directly in Figma, Photoshop, or HTML Canvas.
 
-Include `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` so Layer 0 is also delivered as lossless PNG alongside the transparent foreground layers.
+Include `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` on Gemini (or `output_format: "png"` on OpenAI / Async endpoints) so Layer 0 is also delivered as lossless PNG alongside the transparent foreground layers. On OpenAI `/v1/images/edits` and async `/v1/images/tasks`, all `3`–`6` decomposed layers are returned in z-order inside `data[]` (`data[0].url` .. `data[N].url`) at their full original aspect ratio without forced square center-cropping.
 
-<Tabs items={['Gemini JSON request', 'Python: save all layers']}>
+<Tabs items={['Gemini JSON request', 'OpenAI Edits (multi-layer data[])', 'Async multi-layer task', 'Python: save all layers']}>
 <Tab>
 
 ```json
@@ -326,6 +394,53 @@ Include `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` so Layer 0
     }
   }
 }
+```
+
+</Tab>
+<Tab>
+
+OpenAI `/v1/images/edits` (`multipart/form-data` or `application/json`) returns every decomposed full-canvas PNG layer inside `data[]` (omitting `aspect_ratio` automatically preserves the input image's original aspect ratio):
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@poster_16x9.png" \
+  -F "prompt=Decompose this poster into 3 separate full-canvas pixel-registered layers in z-order: (1) clean inpainted background with foreground elements removed, (2) main hero subject isolated on a transparent background, (3) title typography and badge isolated on a transparent background." \
+  -F "image_size=2K" \
+  -F "output_format=png" \
+  -F "response_format=url"
+```
+
+Example response returning all layers in one call:
+
+```json
+{
+  "created": 1796808000,
+  "data": [
+    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer0_bg.png"},
+    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer1_subject.png"},
+    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer2_title.png"}
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+Multi-layer decomposition also works asynchronously via `POST /v1/images/tasks` (once `completed`, `data[]` contains all `3`–`6` registered layer R2 URLs):
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/poster_16x9.png"],
+    "prompt": "Decompose this design into separate full-canvas registered layers in z-order: (1) clean inpainted background with foreground removed, (2) main subject on a transparent background, (3) title and badges on a transparent background.",
+    "image_size": "2K",
+    "output_format": "png"
+  }'
 ```
 
 </Tab>
@@ -382,9 +497,11 @@ Note the route difference across groups:
 
 ## 5. PDF & video multimodal input
 
-Nano Banana 3 natively ingests **PDF documents (`application/pdf`)** and **videos (`video/mp4` binaries or public YouTube URLs)** without requiring client-side PDF rasterization or video frame extraction.
+Nano Banana 3 natively ingests **PDF documents (`application/pdf`)** and **videos (`video/mp4` binaries or public YouTube URLs)** without requiring client-side PDF rasterization or video frame extraction. **Gemini Native, OpenAI Sync (`/v1/images/edits`, `/v1/images/generations`), and Async Tasks (`/v1/images/tasks`) all support PDF, MP4, and YouTube inputs natively.**
 
-<Tabs items={['PDF to infographic card', 'Inline MP4 video to poster', 'YouTube URL to poster']}>
+### PDF document to image
+
+<Tabs items={['Gemini protocol', 'OpenAI Edits (local PDF)', 'Async Task (PDF URL or file)']}>
 <Tab>
 
 ```bash
@@ -409,31 +526,49 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 </Tab>
 <Tab>
 
+Upload a local PDF via `file` (or `file[]`) in `multipart/form-data`, or pass `"file_url"` in JSON:
+
 ```bash
-curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+curl https://api.klong.lat/v1/images/edits \
   -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "contents": [{
-      "role": "user",
-      "parts": [
-        {"inlineData": {"mimeType": "video/mp4", "data": "<MP4_BASE64>"}},
-        {"text": "Capture the central action and mood of this video clip in a cinematic 16:9 key-art poster."}
-      ]
-    }],
-    "generationConfig": {
-      "responseModalities": ["TEXT"],
-      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
-    }
-  }'
+  -F "model=nano-banana-3" \
+  -F "file=@report.pdf" \
+  -F "prompt=Create a clean 16:9 executive infographic card summarizing the key metrics and conclusions in this PDF report." \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "thinking_level=high" \
+  -F "response_format=url"
 ```
 
 </Tab>
 <Tab>
 
-Pass a public YouTube link directly via `fileData` (`mimeType: "video/mp4"`):
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "file_url": "https://example.com/report.pdf",
+    "prompt": "Summarize the architecture and key metrics in this PDF document as a modern 16:9 visual infographic.",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high"
+  }'
+```
+
+(`multipart/form-data` uploads with `-F "file=@report.pdf"` are also supported on `/v1/images/tasks`.)
+
+</Tab>
+</Tabs>
+
+### MP4 video & YouTube URL to image
+
+<Tabs items={['Gemini (MP4 / YouTube)', 'OpenAI Edits (local MP4)', 'OpenAI / Async (YouTube URL)']}>
+<Tab>
 
 ```bash
+# For inline MP4 bytes, replace fileData with {"inlineData": {"mimeType": "video/mp4", "data": "<MP4_BASE64>"}}
 curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
@@ -458,7 +593,61 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 ```
 
 </Tab>
+<Tab>
+
+Upload a local MP4 via `video` (or `video[]`) in `multipart/form-data`, or pass `"video_url"` in JSON:
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "video=@clip.mp4" \
+  -F "prompt=Capture the central action and mood of this video clip in a cinematic 16:9 key-art poster." \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+OpenAI `/v1/images/edits`, `/v1/images/generations`, and async `/v1/images/tasks` accept `youtube_url` directly (no client-side video download required):
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "youtube_url": "https://www.youtube.com/watch?v=UTdfxFyOQTI",
+    "prompt": "Generate a cinematic 16:9 editorial cover poster capturing the core themes and visual motifs of this video.",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
 </Tabs>
+
+---
+
+## 6. OpenAI & Async full-parameter mapping
+
+When calling `POST /v1/images/generations`, `POST /v1/images/edits`, or `POST /v1/images/tasks` on the Drawing group, all Nano Banana 3 capabilities map cleanly as follows:
+
+| OpenAI / Async field | Native Gemini field | Values & notes |
+| --- | --- | --- |
+| `image_size` | `imageConfig.imageSize` | `"1K"`, `"2K"`, `"4K"`, **`"8K"`** (aliases: `resolution`, `imageSize`; or `quality: "max"` / `"xhigh"` for `8K`) |
+| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` (omitting during edits or layer decomposition preserves input aspect ratio) |
+| `background` | `imageConfig.background` | `"transparent"` (true RGBA PNG), `"opaque"`, `"auto"` |
+| `task` | `imageConfig.task` | `"upscale"` (official lossless direct upsampling; omit `prompt` and `aspect_ratio`) |
+| `thinking_level` | `thinkingConfig.thinkingLevel` | `"minimal"`, `"low"`, `"medium"` (default), `"high"` (alias: `reasoning_effort`) |
+| `image` / `images` / `image_url` / `reference_images` | `parts[].inlineData` | Up to 14 reference images via JSON URL / Data URL or multipart `image` / `image[]` |
+| `file` / `files` / `file_url` | `parts[].inlineData` (`application/pdf`) | PDF document input via multipart `-F "file=@report.pdf"` or JSON `"file_url": "https://..."` |
+| `video` / `video_url` | `parts[].inlineData` (`video/mp4`) | Video input via multipart `-F "video=@clip.mp4"` or JSON `"video_url": "https://..."` |
+| `youtube_url` | `parts[].fileData` (`video/mp4`) | Public YouTube video link (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) |
+| `output_format` | `responseFormat.image.mimeType` | `"png"`, `"jpeg"`, `"webp"` (use `"png"` for transparency and multi-layer decomposition) |
 
 ---
 

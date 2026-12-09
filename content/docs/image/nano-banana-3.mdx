@@ -140,7 +140,7 @@ curl https://api.klong.lat/v1/images/tasks \
 | `"OPAQUE"` / `"opaque"` | 强制生成不透明完整背景 |
 | `"AUTO"` / `"auto"`（默认） | 由模型根据提示词语义自动决定是否生成透明通道 |
 
-<Tabs items={['Gemini 协议', 'OpenAI Images', 'OpenAI 透明图编辑']}>
+<Tabs items={['Gemini 协议', 'OpenAI Images', 'OpenAI 透明图编辑', '异步任务透明图']}>
 <Tab>
 
 ```bash
@@ -182,7 +182,7 @@ curl https://api.klong.lat/v1/images/generations \
 </Tab>
 <Tab>
 
-传入已有图片并指定 `background: "transparent"`，可直接将主体无损提取到透明背景或对透明图层做二次改色：
+传入已有图片并指定 `background: "transparent"`，可直接将主体无损提取到透明背景或对透明图层做二次改色（支持 `multipart/form-data` 与 `application/json`）：
 
 ```bash
 curl https://api.klong.lat/v1/images/edits \
@@ -192,6 +192,22 @@ curl https://api.klong.lat/v1/images/edits \
   -F "prompt=抠出画面中央的运动鞋主体并置于透明背景上，保留鞋带与边缘阴影细节" \
   -F "background=transparent" \
   -F "image_size=2K"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "Q 版恐龙宇航员立体贴纸徽章，柔和体积光",
+    "aspect_ratio": "1:1",
+    "image_size": "4K",
+    "background": "transparent"
+  }'
 ```
 
 </Tab>
@@ -213,7 +229,7 @@ curl https://api.klong.lat/v1/images/edits \
 > 3. **`8K` 直超的最低输入尺寸要求**：`2K` 与 `4K` 直超可接受任意小图（`1K` 图直超 `4K` 实测输出 `4096×4096`）；但**直超 `8K` 要求输入图至少达到 `2K` 级别**（如 `2048×2048` 或长边 `≥ 4096 px`）。若原图只有 `1K`（如 `1024×1024`），请先 `UPSCALE` 到 `"2K"`，再拿 `2K` 结果 `UPSCALE` 到 `"8K"`。
 > 4. **禁止附带工具**：直超分期间不支持挂载 Google Search 等工具（网关已自动处理）。
 
-<Tabs items={['Gemini 协议（1K -> 4K）', 'OpenAI Edits（multipart 直超分）', '异步任务直超分（推荐 4K / 8K）']}>
+<Tabs items={['Gemini 协议（1K -> 4K）', 'OpenAI Edits（multipart）', 'OpenAI Edits（JSON URL）', '异步任务直超分（推荐 4K / 8K）']}>
 <Tab>
 
 ```bash
@@ -253,6 +269,22 @@ curl https://api.klong.lat/v1/images/edits \
 </Tab>
 <Tab>
 
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/input_2k.png"],
+    "task": "upscale",
+    "image_size": "8K",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
 `POST /v1/images/tasks` 在 `task: "upscale"` 时允许省略 `prompt`：
 
 ```bash
@@ -272,7 +304,10 @@ curl https://api.klong.lat/v1/images/tasks \
 
 ### 模式 B：提示词重绘超分（老图修复 / 细节增强）
 
-如果原图存在严重压缩噪点、模糊涂抹，或希望在放大的同时微调光影质感，**不要设置 `task: "UPSCALE"`**，直接走常规参考图编辑并指定 `imageSize: "4K"` 或 `"8K"`：
+如果原图存在严重压缩噪点、模糊涂抹，或希望在放大的同时微调光影质感，**不要设置 `task: "UPSCALE"`**，直接走常规参考图编辑并指定 `imageSize` / `image_size` 为 `"4K"` 或 `"8K"`：
+
+<Tabs items={['Gemini 协议', 'OpenAI Edits', '异步任务修复超分']}>
+<Tab>
 
 ```json
 {
@@ -290,6 +325,39 @@ curl https://api.klong.lat/v1/images/tasks \
 }
 ```
 
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@old_photo.jpg" \
+  -F "prompt=对这张低清照片进行 4K 超清修复，去除压缩噪点，还原自然细腻的皮肤与织物纹理，严格保持原图人物与构图不变" \
+  -F "image_size=4K" \
+  -F "thinking_level=high" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/old_photo.jpg"],
+    "prompt": "对这张低清照片进行 8K 超清修复，去除压缩噪点，还原自然细腻的材质与光影细节，严格保持原图构图不变",
+    "image_size": "8K",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
+</Tabs>
+
 ---
 
 ## 4. 全画布多图层空间拆解与 SVG 分层说明
@@ -301,9 +369,9 @@ curl https://api.klong.lat/v1/images/tasks \
 - **第 0 层（Layer 0）**：自动移除所有前景元素并智能补全（Inpaint）后的**干净完整背景底图**；
 - **第 1..N 层（Layer 1..N）**：每个前景主体各自独立置于**真 RGBA 透明背景**上的图层，保持原图精确像素位置，可直接导入 Photoshop / Figma / Canvas 叠加编辑。
 
-搭配 `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"` 可确保第 0 层底图与后续透明前景层**全部统一输出为无损 PNG**。
+搭配 Gemini 的 `generationConfig.responseFormat.image.mimeType: "IMAGE_PNG"`（或 OpenAI / 异步协议的 `output_format: "png"`）可确保第 0 层底图与后续透明前景层**全部统一输出为无损全画布对齐 PNG**，在 OpenAI 与异步接口中所有拆解出的图层会按 Z 轴顺序一并返回在 `data[]` 数组中（`data[0].url` .. `data[N].url`），不会对非方形画布做居中裁切。
 
-<Tabs items={['Gemini JSON 请求', 'Python 逐层保存全部图层']}>
+<Tabs items={['Gemini JSON 请求', 'OpenAI Edits（多图层 data[]）', '异步任务多图层拆解', 'Python 逐层保存全部图层']}>
 <Tab>
 
 ```json
@@ -326,6 +394,53 @@ curl https://api.klong.lat/v1/images/tasks \
     }
   }
 }
+```
+
+</Tab>
+<Tab>
+
+OpenAI `/v1/images/edits`（支持 `multipart/form-data` 与 `application/json`）在拆解出多张图层时，会将全部 `3`–`6` 张全画布对齐 PNG 依次放入响应的 `data[]` 数组（省略 `aspect_ratio` 时自动保留原图比例）：
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@poster_16x9.png" \
+  -F "prompt=将这张海报按 Z 轴顺序拆解为 3 张全画布像素对齐图层：(1) 移除前景并补全后的干净背景底图，(2) 核心主体独立置于透明背景上的图层，(3) 标题文字与徽章独立置于透明背景上的图层。" \
+  -F "image_size=2K" \
+  -F "output_format=png" \
+  -F "response_format=url"
+```
+
+返回示例（单次请求返回全部图层直链）：
+
+```json
+{
+  "created": 1796808000,
+  "data": [
+    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer0_bg.png"},
+    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer1_subject.png"},
+    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer2_title.png"}
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+多图层拆解同样支持异步任务 `POST /v1/images/tasks`（任务 `completed` 后在 `data[]` 中一次性返回全部 `3`–`6` 张对齐图层直链）：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/poster_16x9.png"],
+    "prompt": "将这张设计图按 Z 轴从底到顶拆解为独立的全画布像素对齐图层：(1) 移除前景元素并智能补全后的干净背景层，(2) 主视觉主体透明图层，(3) 装饰与文字透明图层。",
+    "image_size": "2K",
+    "output_format": "png"
+  }'
 ```
 
 </Tab>
@@ -382,9 +497,11 @@ for part in resp.json()["candidates"][0]["content"]["parts"]:
 
 ## 5. PDF 文档与视频多模态输入生图
 
-香蕉 3 支持直接读取 **PDF 文档（`application/pdf`）** 与 **视频文件 / YouTube 链接（`video/mp4`）**，无需先在业务侧拆页截图或抽帧，即可一步生成数据信息图、论文视觉摘要卡片、视频封面与分镜海报。
+香蕉 3 支持直接读取 **PDF 文档（`application/pdf`）** 与 **视频文件 / YouTube 链接（`video/mp4`）**，无需先在业务侧拆页截图或抽帧，即可一步生成数据信息图、论文视觉摘要卡片、视频封面与分镜海报。**Gemini 原生协议、OpenAI 同步协议（`/v1/images/edits`、`/v1/images/generations`）与异步任务协议（`/v1/images/tasks`）均已全量支持。**
 
-<Tabs items={['PDF 生成信息图卡片', '本地 MP4 视频生成海报', 'YouTube 视频链接生成海报']}>
+### PDF 文档生图
+
+<Tabs items={['Gemini 协议', 'OpenAI Edits（本地 PDF）', '异步任务（PDF URL 或文件）']}>
 <Tab>
 
 ```bash
@@ -409,31 +526,49 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 </Tab>
 <Tab>
 
+OpenAI `/v1/images/edits` 支持通过 `file`（或 `file[]`）上传本地 PDF，或通过 JSON `file_url` 传入公网 PDF 链接：
+
 ```bash
-curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+curl https://api.klong.lat/v1/images/edits \
   -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "contents": [{
-      "role": "user",
-      "parts": [
-        {"inlineData": {"mimeType": "video/mp4", "data": "<MP4_BASE64>"}},
-        {"text": "捕捉这段视频中的核心主角动作与场景氛围，生成一张电影级 16:9 宣传海报。"}
-      ]
-    }],
-    "generationConfig": {
-      "responseModalities": ["TEXT"],
-      "imageConfig": {"aspectRatio": "16:9", "imageSize": "2K"}
-    }
-  }'
+  -F "model=nano-banana-3" \
+  -F "file=@report.pdf" \
+  -F "prompt=阅读这份 PDF 报告的核心指标与结论，设计一张现代扁平商业风格的 16:9 中文高管汇报信息图卡片，排版清晰、数据准确。" \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "thinking_level=high" \
+  -F "response_format=url"
 ```
 
 </Tab>
 <Tab>
 
-通过 `fileData` 直接传入公开 YouTube 视频链接（`mimeType` 填 `"video/mp4"`），模型会自动解析整段视频内容并出图：
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "file_url": "https://example.com/report.pdf",
+    "prompt": "提炼这份 PDF 文档的核心架构与关键指标，生成一张 16:9 现代科技风视觉摘要信息图。",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high"
+  }'
+```
+
+（同样支持 `multipart/form-data` 直接上传 `-F "file=@report.pdf"` 到 `/v1/images/tasks`。）
+
+</Tab>
+</Tabs>
+
+### MP4 视频与 YouTube 链接生图
+
+<Tabs items={['Gemini（MP4 / YouTube）', 'OpenAI Edits（本地 MP4）', 'OpenAI / 异步（YouTube 链接）']}>
+<Tab>
 
 ```bash
+# 本地 MP4 Base64：将 fileData 替换为 {"inlineData": {"mimeType": "video/mp4", "data": "<MP4_BASE64>"}}
 curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
@@ -458,7 +593,61 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 ```
 
 </Tab>
+<Tab>
+
+OpenAI `/v1/images/edits` 支持通过 `video`（或 `video[]`）直接上传本地 MP4 视频文件，或通过 JSON `video_url` 传入视频直链：
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "video=@clip.mp4" \
+  -F "prompt=捕捉这段视频中的核心主角动作与场景氛围，生成一张电影级 16:9 宣传海报。" \
+  -F "aspect_ratio=16:9" \
+  -F "image_size=2K" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+OpenAI `/v1/images/edits`、`/v1/images/generations` 与异步 `/v1/images/tasks` 均原生支持 `youtube_url` 字段（直通解析公开 YouTube 视频，无需本地下载视频流）：
+
+```bash
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "youtube_url": "https://www.youtube.com/watch?v=UTdfxFyOQTI",
+    "prompt": "提炼该视频的核心主题与视觉元素，生成一张 16:9 精选电影感封面海报。",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "thinking_level": "high"
+  }'
+```
+
+</Tab>
 </Tabs>
+
+---
+
+## 6. OpenAI 与异步协议满血参数对照表
+
+使用画图分组调用 `POST /v1/images/generations`、`POST /v1/images/edits` 或 `POST /v1/images/tasks` 时，支持以下完整扩展参数：
+
+| OpenAI / 异步参数 | 对应 Gemini 原生字段 | 取值与说明 |
+| --- | --- | --- |
+| `image_size` | `imageConfig.imageSize` | `"1K"`、`"2K"`、`"4K"`、**`"8K"`**（兼容别名 `resolution`、`imageSize`；或 `quality: "max"` / `"xhigh"` 触发 `8K`） |
+| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`、`2:3`、`3:2`、`3:4`、`4:3`、`4:5`、`5:4`、`9:16`、`16:9`、`21:9` 及超长宽比 `1:4`、`4:1`、`1:8`、`8:1`（改图或图层拆解省略该字段时自动保持原图比例） |
+| `background` | `imageConfig.background` | `"transparent"`（输出真 RGBA PNG）、`"opaque"`、`"auto"` |
+| `task` | `imageConfig.task` | `"upscale"`（官方无损构图直超分，须省略 `prompt` 与 `aspect_ratio`） |
+| `thinking_level` | `thinkingConfig.thinkingLevel` | `"minimal"`、`"low"`、`"medium"`（默认）、`"high"`（兼容别名 `reasoning_effort`） |
+| `image` / `images` / `image_url` / `reference_images` | `parts[].inlineData` | 单张或多张参考图片（最多 14 张）；JSON 传 URL / Data URL，multipart 传 `image` 或 `image[]` |
+| `file` / `files` / `file_url` | `parts[].inlineData` (`application/pdf`) | PDF 文档输入；multipart 传 `-F "file=@report.pdf"`，JSON 传 `"file_url": "https://..."` |
+| `video` / `video_url` | `parts[].inlineData` (`video/mp4`) | 视频文件输入；multipart 传 `-F "video=@clip.mp4"`，JSON 传 `"video_url": "https://..."` |
+| `youtube_url` | `parts[].fileData` (`video/mp4`) | 公开 YouTube 视频链接（支持 `youtube.com/watch?v=...`、`youtu.be/...`、`youtube.com/shorts/...`） |
+| `output_format` | `responseFormat.image.mimeType` | `"png"`、`"jpeg"`、`"webp"`（透明背景与多图层拆解推荐使用 `"png"`） |
 
 ---
 
