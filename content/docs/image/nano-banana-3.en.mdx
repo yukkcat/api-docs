@@ -1,13 +1,13 @@
 ---
 title: Nano Banana 3 Guide
-description: Complete guide to Gemini Nano Banana 3 (gemini-nano-banana-3 / nano-banana-3) — native 8K generation, RGBA alpha transparency, lossless UPSCALE, multi-layer spatial decomposition, and PDF / video multimodal inputs
+description: Complete guide to Gemini Nano Banana 3 (gemini-nano-banana-3 / nano-banana-3) — native 8K generation, RGBA alpha transparency, lossless UPSCALE, multi-layer decomposition & layered SVG vector output, mask inpainting, animated GIFs, and PDF / video multimodal inputs
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana 3 illustration" width="220" />
 
-**Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`)** is Google's flagship multimodal image generation and editing model. Beyond high-fidelity text-to-image synthesis and multi-reference editing, it introduces **native `8K` output**, **native RGBA alpha transparency**, **lossless-composition direct upsampling (`UPSCALE`)**, **3–6 layer full-canvas spatial decomposition**, and **direct PDF and video (`video/mp4` & YouTube URL) multimodal understanding**.
+**Nano Banana 3 (`gemini-nano-banana-3` / `nano-banana-3`)** is Google's flagship multimodal image generation and editing model. Beyond high-fidelity text-to-image synthesis and multi-reference editing, it natively supports **`8K` output**, **RGBA alpha transparency**, **lossless-composition direct upsampling (`UPSCALE`)**, **3–6 layer full-canvas spatial decomposition & layered `SVG` vector generation**, **localized `mask` inpainting**, **custom `64`-multiple pixel dimensions & multi-frame `GIF` animations**, and **direct PDF and video (`video/mp4` & YouTube URL) multimodal understanding**.
 
 Both **`香蕉分组` (Banana group, `gemini-nano-banana-3`)** and **`画图分组` (Drawing group, `nano-banana-3`)** natively support **all three protocols — Gemini native + OpenAI Images + Async Tasks (`/v1/images/tasks`)** — with a single group key; downstream New API gateway administrators can also onboard both async and sync endpoints in one click via the [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin). Check your Console group assignment and the [pricing page](https://api.klong.lat/pricing) for current availability and per-image rates.
 
@@ -31,7 +31,8 @@ Both **`香蕉分组` (Banana group, `gemini-nano-banana-3`)** and **`画图分�
 | Max resolution tier | **Native `8K`** (`8192×8192` at `1:1`) | `4K` (`1K` / `2K` / `4K`) | Banana 2 supports `512`–`4K` (`香蕉2大甩卖` group max `2K`); **Banana 2 Lite & Banana 1 output `1K` only** |
 | Native alpha transparency (`background`) | **Supported** (true 8-bit RGBA PNG, `alpha = 0`) | Not supported via parameter | Not supported via parameter |
 | Direct lossless upsampling (`task: "UPSCALE"`) | **Supported** (`2K` / `4K` / `8K` preserving exact composition) | Not supported (prompt-based upscale only) | Not supported |
-| Multi-layer spatial decomposition | **Supported** (3–6 registered full-canvas layers in one response) | Not supported natively | Not supported |
+| Multi-layer decomposition & layered SVG | **Supported** (3–6 registered transparent PNG layers + `output_format: "svg"` editable `.svg` vectors) | Not supported natively | Not supported |
+| Localized `mask` inpainting & animated `GIF` | **Supported** (`alpha = 0` mask region editing + `output_format: "gif"` looping animations) | Not supported | Not supported |
 | PDF & video multimodal input | **Supported** (`application/pdf`, `video/mp4`, YouTube URLs) | **`2.1` supported**; `Pro` text & image only | **`2` & `2-lite` supported**; 1st-gen `1` text & image only |
 | Thinking levels (`thinkingLevel`) | `MINIMAL`, `MEDIUM` (default), `HIGH` | Depends on base model | Depends on base model |
 
@@ -486,17 +487,160 @@ for part in resp.json()["candidates"][0]["content"]["parts"]:
 </Tab>
 </Tabs>
 
-### Route note on `task: "SVG_LAYERING"`
+### Native layered SVG vector output (`output_format: "svg"` / `SVG_LAYERING`)
 
-The protocol layer accepts `generationConfig.imageConfig.task: "SVG_LAYERING"` (and OpenAI `task: "svg_layering"`), preserving editable `<g>` groups and live `<text>` elements in `image/svg+xml` (`.svg`) alongside the flattened `.png` preview.
+Full-featured Nano Banana 3 nodes now support native layered vector synthesis (`svg_layering`), returning genuine **`image/svg+xml` (`.svg`)** documents with structured `<g>` layer groups, `<defs>` gradients, and editable `<text>` nodes — ideal for brand logos, flat UI icon sets, badges, and vector illustrations.
 
-Note the route difference across groups:
-- **Single-turn Interactions routes:** Single-turn requests return `.svg` + `.png` directly (multi-turn chaining and grounding tools are not supported).
-- **Standard `generateContent` and Drawing group routes:** Standard routes carry a stateful session envelope and reject `SVG_LAYERING` with `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.`. On standard groups, use **multi-layer spatial decomposition** above for layered transparent assets.
+<Tabs items={['OpenAI Images (recommended)', 'Gemini Native']}>
+<Tab>
+
+Set `output_format` to `"svg"` on `POST /v1/images/generations` (or `/v1/images/edits`). The platform automatically activates `svg_layering` and uploads the generated `.svg` file to R2 CDN (or returns Base64-encoded UTF-8 SVG bytes when `response_format: "b64_json"` is requested):
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "Minimalist flat vector tech logo badge with layered geometric icon and clean text KLONG",
+    "size": "1024x1024",
+    "output_format": "svg",
+    "response_format": "url"
+  }'
+```
+
+Example response (`Content-Type: image/svg+xml`):
+
+```json
+{
+  "created": 1797015600,
+  "data": [
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/img/2026-12-11/e2209741e4d245d088a8dd5d0f60a3ac.svg"
+    }
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+When calling full-featured native nodes directly via Gemini `:generateContent`, set `generationConfig.imageConfig.task` to `"SVG_LAYERING"` (returns both the `image/svg+xml` vector part and an `image/png` raster preview part):
+
+```json
+{
+  "contents": [{
+    "role": "user",
+    "parts": [
+      {"text": "Clean flat vector weather card icon with sun, cloud layer, and temperature label 26°C"}
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["IMAGE"],
+    "imageConfig": {
+      "aspectRatio": "1:1",
+      "imageSize": "1K",
+      "task": "SVG_LAYERING"
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+> **Multi-channel routing note:** Prefer OpenAI `POST /v1/images/generations` with `"output_format": "svg"` for vector generation. In load-balanced groups that mix external raster-only nodes alongside full-featured native nodes, requests landing on a raster-only upstream may fall back to a raster image (`.jpg` / `.png`) or reject `:generateContent` `SVG_LAYERING` with `only UPSCALE is supported`. Inspect the returned URL extension or `Content-Type: image/svg+xml` in production, or use **multi-layer spatial decomposition** above when you need guaranteed transparent raster layers.
 
 ---
 
-## 5. PDF & video multimodal input
+## 5. Mask inpainting, custom pixel dimensions & animated GIFs
+
+### Localized mask inpainting (`mask`)
+
+Supply both a base `image` and a same-sized PNG `mask` on `POST /v1/images/edits` — **fully transparent pixels (`alpha = 0`) in the mask designate the editable region**, while opaque pixels protect the surrounding composition untouched:
+
+<Tabs items={['OpenAI Edits (multipart upload)', 'OpenAI Edits (JSON URL / Data URL)', 'Gemini Native (BASE_IMAGE + MASK)']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=nano-banana-3" \
+  -F "image=@room.png" \
+  -F "mask=@room_hole_alpha0.png" \
+  -F "prompt=Place a blooming white phalaenopsis orchid in a ceramic pot on the wooden desk inside the masked area, keeping room lighting and wood grain untouched" \
+  -F "output_format=png" \
+  -F "response_format=url"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "image": ["https://example.com/room.png"],
+    "mask": "https://example.com/room_hole_alpha0.png",
+    "prompt": "Place a glossy red apple inside the masked region, blending shadows naturally with the desk",
+    "output_format": "png",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Native Gemini requests also accept `imageMetadata.referenceType` (`BASE_IMAGE` and black-and-white `MASK`, where white marks the editable region and black marks the preserved region):
+
+```json
+{
+  "contents": [{
+    "role": "user",
+    "parts": [
+      {
+        "inlineData": {"mimeType": "image/png", "data": "<BASE_IMAGE_BASE64>"},
+        "imageMetadata": {"referenceType": "BASE_IMAGE"}
+      },
+      {
+        "inlineData": {"mimeType": "image/png", "data": "<BW_MASK_BASE64>"},
+        "imageMetadata": {"referenceType": "MASK"}
+      },
+      {"text": "Add a vintage brown leather fedora hat inside the white masked region while keeping the face and background unchanged"}
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["IMAGE"]
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+### Custom `64`-multiple pixel dimensions & multi-frame `GIF` animations
+
+Full-featured Nano Banana 3 engine nodes additionally unlock two native output modes:
+
+- **Custom `64`-multiple pixel dimensions (`256`–`4096`):** When both width and height in `size` (such as `"768x512"` or `"1280x768"`) or `imageConfig.imageSize` are between `256` and `4096` and divisible by `64` (without a higher `quality` tier override), the engine passes exact pixel dimensions directly to the underlying model; non-64-multiple dimensions automatically generate at the nearest aspect ratio and resize cleanly.
+- **Multi-frame looping `GIF` animations (`output_format: "gif"`):** Setting `"output_format": "gif"` on `/v1/images/generations` or `/v1/images/edits` with optional `"frame_count"` (`2`–`16`, default `9`) and `"frame_duration_ms"` (milliseconds per frame, default `200`) synthesizes a coherent frame sequence in one pass and encodes a looping `GIF89a` animation (preserving transparent GIF index when paired with `"background": "transparent"`):
+
+```json
+{
+  "model": "nano-banana-3",
+  "prompt": "Cute pixel-art campfire flame flickering loop, fixed camera framing",
+  "output_format": "gif",
+  "frame_count": 6,
+  "frame_duration_ms": 160,
+  "background": "transparent"
+}
+```
+
+---
+
+## 6. PDF & video multimodal input
 
 Nano Banana 3 natively ingests **PDF documents (`application/pdf`)** and **videos (`video/mp4` binaries or public YouTube URLs)** without requiring client-side PDF rasterization or video frame extraction. **Gemini Native, OpenAI Sync (`/v1/images/edits`, `/v1/images/generations`), and Async Tasks (`/v1/images/tasks`) all support PDF, MP4, and YouTube inputs natively.**
 
@@ -633,22 +777,24 @@ curl https://api.klong.lat/v1/images/tasks \
 
 ---
 
-## 6. OpenAI & Async full-parameter mapping
+## 7. OpenAI & Async full-parameter mapping
 
-When calling `POST /v1/images/generations`, `POST /v1/images/edits`, or `POST /v1/images/tasks` on the Drawing group, all Nano Banana 3 capabilities map cleanly as follows:
+When calling `POST /v1/images/generations`, `POST /v1/images/edits`, or `POST /v1/images/tasks`, Nano Banana 3 capabilities map as follows:
 
 | OpenAI / Async field | Native Gemini field | Values & notes |
 | --- | --- | --- |
 | `image_size` | `imageConfig.imageSize` | `"1K"`, `"2K"`, `"4K"`, **`"8K"`** (aliases: `resolution`, `imageSize`; or `quality: "max"` / `"xhigh"` for `8K`) |
+| `size` | `imageConfig.imageSize` / `aspectRatio` | Explicit pixels such as `"1024x1024"`, `"768x512"` (`64`-multiples in `256`–`4096` pass through natively on full-featured nodes), or ratio/tier syntax |
 | `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` (omitting during edits or layer decomposition preserves input aspect ratio) |
-| `background` | `imageConfig.background` | `"transparent"` (true RGBA PNG), `"opaque"`, `"auto"` |
-| `task` | `imageConfig.task` | `"upscale"` (official lossless direct upsampling; omit `prompt` and `aspect_ratio`) |
-| `thinking_level` | `thinkingConfig.thinkingLevel` | `"minimal"`, `"low"`, `"medium"` (default), `"high"` (alias: `reasoning_effort`) |
+| `background` | `imageConfig.background` | `"transparent"` (true RGBA PNG or transparent GIF), `"opaque"`, `"auto"` |
+| `task` | `imageConfig.task` | `"upscale"` (official lossless direct upsampling; omit `prompt` and `aspect_ratio`), `"svg_layering"` (layered vector SVG) |
+| `mask` | `parts[].imageMetadata.referenceType: "MASK"` | Localized inpainting mask on `/v1/images/edits` (`alpha = 0` marks editable pixels); accepts multipart `mask` file or JSON URL / Data URL |
+| `thinking_level` / `complexity` | `thinkingConfig.thinkingLevel` | `"minimal"`, `"low"`, `"medium"` (default), `"high"` (aliases: `reasoning_effort`, `complexity`) |
 | `image` / `images` / `image_url` / `reference_images` | `parts[].inlineData` | Up to 14 reference images via JSON URL / Data URL or multipart `image` / `image[]` |
 | `file` / `files` / `file_url` | `parts[].inlineData` (`application/pdf`) | PDF document input via multipart `-F "file=@report.pdf"` or JSON `"file_url": "https://..."` |
 | `video` / `video_url` | `parts[].inlineData` (`video/mp4`) | Video input via multipart `-F "video=@clip.mp4"` or JSON `"video_url": "https://..."` |
 | `youtube_url` | `parts[].fileData` (`video/mp4`) | Public YouTube video link (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) |
-| `output_format` | `responseFormat.image.mimeType` | `"png"`, `"jpeg"`, `"webp"` (use `"png"` for transparency and multi-layer decomposition) |
+| `output_format` | `responseFormat.image.mimeType` / `imageConfig.outputMimeType` | `"png"`, `"jpeg"`, `"webp"`, **`"svg"`** (layered SVG vector output), **`"gif"`** (looping GIF animation with optional `frame_count: 2..16` and `frame_duration_ms`) |
 
 ---
 
@@ -657,6 +803,6 @@ When calling `POST /v1/images/generations`, `POST /v1/images/edits`, or `POST /v
 | Error or symptom | Cause | Fix |
 | --- | --- | --- |
 | `400 INVALID_ARGUMENT` during `UPSCALE` | Request included text `prompt`, `aspectRatio`, or attempted `1K -> 8K` in one jump | Send image(s) only with no text; upscale sub-2K inputs to `"2K"` first, then `"2K"` to `"8K"` |
-| `400 INVALID_ARGUMENT` with `TRANSPARENT` | Request forced `"output_format": "jpeg"` or `IMAGE_JPEG` | Remove the JPEG override; transparency requires `PNG` (default) or `WebP` |
-| `400 Multi-turn requests are not supported when image_config.task is SVG_LAYERING.` | Standard `generateContent` group route uses a stateful session envelope | Use **multi-layer spatial decomposition** (Section 4) for layered transparent PNGs |
-| Client timeout on `4K` / `8K` or multi-layer decomposition | High-tier and multi-layer outputs consume `3,780`–`11,340` image tokens and take longer than `1K` | Set synchronous HTTP timeout to `300s+`, or submit asynchronously via `POST /v1/images/tasks` |
+| `400 INVALID_ARGUMENT` with `TRANSPARENT` | Request forced `"output_format": "jpeg"` or `IMAGE_JPEG` | Remove the JPEG override; transparency requires `PNG` (default), `WebP`, or `GIF` |
+| `:generateContent` with `task: "SVG_LAYERING"` returns `only UPSCALE is supported` | Request passed through an outer gateway Gemini `task` enum check or a raster-only upstream node | Call OpenAI `POST /v1/images/generations` with `"output_format": "svg"` instead |
+| Client timeout on `4K` / `8K`, SVG vector, or multi-layer decomposition | High-tier, vector path, and multi-layer outputs consume `3,780`–`11,340` tokens (`30`–`75s`) | Set synchronous HTTP timeout to `300s+`, or submit asynchronously via `POST /v1/images/tasks` |

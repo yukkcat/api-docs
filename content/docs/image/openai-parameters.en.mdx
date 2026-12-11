@@ -14,15 +14,16 @@ Test counts and examples on this page come from historical platform tests run on
 | `model` | Select model and channel | Use an existing service model name |
 | `prompt` | Images prompt | Required for generation and standard edits (must be omitted when `task: "upscale"` is set on `nano-banana-3`) |
 | `image` / `reference_images` | Edit references | JSON URL / Data URL arrays; multipart files named `image` or `image[]` |
+| `mask` | Localized inpainting mask | PNG mask on `/v1/images/edits` (`alpha = 0` marks editable pixels) via multipart `mask` or JSON URL / Data URL |
 | `file` / `file_url`, `video` / `video_url`, `youtube_url` | PDF & video multimodal inputs | Supported on multimodal Banana models such as `nano-banana-3` via multipart `file` / `video` or JSON URLs (see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
-| `size` | Explicit pixels or legacy dimension syntax | `2048x2048` has highest priority; `16:9`, `2K`, and `8K` also accepted |
+| `size` | Explicit pixels or legacy dimension syntax | `2048x2048` has highest priority; full-featured `nano-banana-3` nodes pass `64`-multiples in `256`–`4096` natively; `16:9`, `2K`, and `8K` also accepted |
 | `aspect_ratio` | Aspect ratio | Positive integer ratios such as `1:1`, `16:9`, `9:16` (`nano-banana-3` also supports `1:4`, `4:1`, `1:8`, `8:1`; omitting during edits or layer decomposition preserves input aspect ratio) |
 | `image_size` | Resolution tier | `512` / `1K` / `2K` / `4K` (`nano-banana-3` also supports **`8K`**), case insensitive |
-| `background` | Alpha transparency | `nano-banana-3` supports `"transparent"` / `"opaque"` / `"auto"` (RGBA PNG) |
-| `task` | Specialized image task | `nano-banana-3` supports `"upscale"` (lossless direct upsampling; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
-| `thinking_level` | Thinking effort tier | Thinking-capable Banana models accept `"minimal"` / `"low"` / `"medium"` / `"high"` (alias: `reasoning_effort`) |
+| `background` | Alpha transparency | `nano-banana-3` supports `"transparent"` / `"opaque"` / `"auto"` (RGBA PNG or transparent GIF) |
+| `task` | Specialized image task | `nano-banana-3` supports `"upscale"` (lossless direct upsampling) and `"svg_layering"` (layered SVG; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
+| `thinking_level` | Thinking effort tier | Thinking-capable Banana models accept `"minimal"` / `"low"` / `"medium"` / `"high"` (aliases: `reasoning_effort`, `complexity`) |
 | `response_format` | How the image is delivered | Images accepts `url` or `b64_json`, subject to forced group policy; do not copy this string field into Chat |
-| `output_format` | Actual image encoding | `png` / `jpeg` / `webp`; `jpg` means `jpeg` |
+| `output_format` | Actual image encoding | `png` / `jpeg` / `webp` (`jpg` means `jpeg`); `nano-banana-3` also supports **`svg`** (layered SVG vector) and **`gif`** (looping GIF with `frame_count` & `frame_duration_ms`) |
 | `quality` | Requested quality preference | Supported tiers and behavior depend on model and channel |
 | `n` | Requested image count | Prefer `1`; accepting a count does not guarantee every channel delivers it. Responses currently returns one image |
 | `stream` | SSE response | Completed images, without intermediate frames |
