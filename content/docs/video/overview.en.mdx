@@ -40,8 +40,8 @@ Klong API unifies all **17 video generation models** (ByteDance Seedance 10-mode
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.5-flash-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | **Supported** (`first_frame` and/or `last_frame`) | **Supported** (`video_url` or 1 ref video) |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (ref + output ≤ 25s) | Not supported |
-| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
-| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
+| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** | **Up to 10** (≤ 15s audio, ≤ 70 total) | Not supported (use image refs; use `happywan-fixed` for keyframes) | Not supported |
+| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** | **Up to 10** (≤ 15s audio, ≤ 70 total) | **Supported** (`first_frame` / `last_frame`, cannot mix with refs) | Not supported |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
 | `magi2` | `4-30s` | Fixed `1080p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (use image+video refs) | Not supported |
@@ -160,7 +160,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. First & last frame transition examples (`first_frame` + `last_frame`)
 
-Five models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `seedance2.0`, `seedance2.5-flash-fixed`, `happywan`, and `happywan-fixed`) via URL, Data URL / Base64, or `multipart/form-data`:
+Four models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `seedance2.0`, `seedance2.5-flash-fixed`, and `happywan-fixed`; per-second `happywan` does not support keyframes) via URL, Data URL / Base64, or `multipart/form-data`:
 
 <Tabs items={['Grok 1.5 (JSON)', 'Seedance 2.0 (aspect_ratio: Auto)', 'Seedance 2.5 Flat-Rate', 'multipart Local Upload']}>
 <Tab>

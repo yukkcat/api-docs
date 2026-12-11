@@ -42,8 +42,8 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **最多 30 张** | **最多 10 段** | **最多 10 段** (总计 ≤ 50) | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持** (`480p/720p`，1 段源视频) |
 | `seedance2.5-flash-fixed` | `4-30s` | 固定 `720p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | **支持**（首帧、尾帧可单传或同传） | **支持** (`video_url` 或 1 段参考视频) |
 | `seedance2.5-fixed` | `4-30s` | 固定 `720p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | 不支持独立尾帧（参考视频+生成总时长 ≤ 25s） | 不支持 |
-| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
-| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
+| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** | **最多 10 段** (合计 ≤ 15s，总计 ≤ 70) | 不支持首尾帧（单图请传参考图；首尾帧请用 `happywan-fixed`） | 不支持 |
+| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** | **最多 10 段** (合计 ≤ 15s，总计 ≤ 70) | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | 不支持 |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **最多 10 张** | **最多 5 段** (总长 ≤ 15s) | **最多 5 段** (总长 ≤ 15s) | 不支持独立尾帧（支持单/多图参考） | 不支持 |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **最多 9 张** | 不支持 (0 段) | **最多 3 段** | 不支持独立尾帧（支持 `<Picture 1>` 引用） | 不支持（支持文戏/武戏 `style`） |
 | `magi2` | `4-30s` | 固定 `1080p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | 不支持独立尾帧（支持图+视频+音频参考） | 不支持 |
@@ -172,7 +172,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. 首帧与首尾帧过渡控制实例（`first_frame` + `last_frame`）
 
-目前支持独立首尾帧精准过渡的模型共有 **5 款**：`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed`。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
+目前支持独立首尾帧精准过渡的模型共有 **4 款**：`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-flash-fixed`、`happywan-fixed`（按秒版 `happywan` 不支持首尾帧）。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
 
 <Tabs items={['Grok 1.5 首尾帧 (JSON)', 'Seedance 2.0 首尾帧 (需 Auto 比例)', 'Seedance 2.5 一口价首尾帧', 'multipart 本地首尾帧直传']}>
 <Tab>
@@ -317,10 +317,10 @@ curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/co
 | `resolution` | string | 可选：输出分辨率档位（如 `480p`、`720p`、`768p`、`1080p`、`1088p`、`1440p`、`4k`） |
 | `aspect_ratio` / `ratio` | string | 可选：宽高比（如 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`；`seedance2.0` 首尾帧需填 `Auto`） |
 | `first_frame` | string / file | 可选：首帧图片（兼容别名 `start_image_url`；Grok 亦兼容 `image` / `input_reference`） |
-| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed` 支持） |
+| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-flash-fixed`、`happywan-fixed` 支持；按秒版 `happywan` 不支持首尾帧） |
 | `input_reference` / `image` | string / file | 可选：单张参考图或首帧（支持 URL、Data URL、Base64 或 `multipart` 文件） |
 | `reference_images` / `images` | array / files | 可选：多张参考图片数组（各模型张数上限见上方矩阵表） |
-| `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、Wan 3.0、MAGI-2 支持） |
-| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、Wan 3.0、MiniMax H3、MAGI-2 支持） |
+| `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、HappyWan 全系、Wan 3.0、MAGI-2 支持） |
+| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2 支持） |
 | `references` | array | 可选：统一多模态参考数组 `[{ "type": "image" \| "video" \| "audio", "source": "..." }]` |
 | `task_mode` | string | 可选：`generate`（默认）、`edit`（视频编辑）或 `extend`（视频延长，仅 Seedance 按秒全系 5 款与 `seedance2.5-flash-fixed` 支持） |

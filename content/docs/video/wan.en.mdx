@@ -7,8 +7,8 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 
 | Model (`model`) | Billing | Duration | Resolutions | Multimodal Reference Limits | First / Last Frame |
 | --- | --- | --- | --- | --- | --- |
-| **`happywan`** | Per second | **`4-45` s** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`) |
-| **`happywan-fixed`** | **Flat per clip** | **`4-45` s flat** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`) |
+| **`happywan`** | Per second | **`4-45` s** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total; audio 2–15s/clip, ≤ 15s total) | **Not supported** (use `happywan-fixed` for keyframes; pass images as references) |
+| **`happywan-fixed`** | **Flat per clip** | **`4-45` s flat** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total; audio 2–15s/clip, ≤ 15s total) | **Supported** (`first_frame` / `last_frame`, cannot mix with references) |
 | **`wan-3.0`** | Per second | `2-30` s | `480p` / `720p` / `1080p` | 10 images + 5 videos + 5 audios (≤ 15s media total) | No separate tail frame |
 
 ## Endpoints and authentication
@@ -73,6 +73,26 @@ curl --fail-with-body \
   }'
 ```
 
+### First & last frame transition (`happywan-fixed` only)
+
+Only the flat-rate `happywan-fixed` model supports dedicated `first_frame` / `last_frame` control (`last_frame` requires `first_frame` and cannot be mixed with `reference_*` inputs). Per-second `happywan` does not support keyframes—use `reference_images` or switch to `happywan-fixed`:
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-fixed",
+    "prompt": "Smooth timelapse transition from a sunlit stone street at dawn to glowing lanterns at night",
+    "seconds": 10,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/morning.jpg",
+    "last_frame": "https://example.com/night.jpg"
+  }'
+```
+
 ### Request parameters
 
 | Field | Type | Required | Description |
@@ -81,13 +101,13 @@ curl --fail-with-body \
 | `prompt` | string | Yes | Video prompt up to `10000` chars on `happywan` (`5000` chars with keyframes or on `wan-3.0`). |
 | `seconds` / `duration` | integer | No | Integer seconds `4-45` on `happywan`/`happywan-fixed`, or `2-30` on `wan-3.0` (default `5`). |
 | `resolution` | string | No | `480p` (default), `720p`, or `1080p`. |
-| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` (plus `adaptive` on `happywan` / `happywan-fixed`). |
-| `size` | string | No | Optional shorthand such as `1280x720`, `1920x1080`, or `adaptive-720p`. |
-| `first_frame` / `last_frame` | string / file | No | Supported on `happywan` and `happywan-fixed` (`last_frame` requires `first_frame`; cannot mix with `reference_*`). |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` (`adaptive` falls back to `16:9`). |
+| `size` | string | No | Optional shorthand such as `1280x720` or `1920x1080`. |
+| `first_frame` / `last_frame` | string / file | No | **Supported on `happywan-fixed` only** (`last_frame` requires `first_frame`; cannot mix with `reference_*`). Per-second `happywan` does not support keyframes (a standalone `first_frame` is auto-converted to a reference image; passing `last_frame` returns an error directing you to `happywan-fixed`). |
 | `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
-| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 50 on `happywan`, 10 on `wan-3.0`). |
-| `reference_videos` | array | No | Reference videos via URL, Base64, or `multipart` upload (up to 10 on `happywan`, 5 on `wan-3.0`). |
-| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` upload (up to 10 on `happywan`, 5 on `wan-3.0`). |
+| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 50 on `happywan` family, 10 on `wan-3.0`). |
+| `reference_videos` | array | No | Reference videos via URL, Base64, or `multipart` upload (up to 10 on `happywan` family, 5 on `wan-3.0`). |
+| `reference_audios` | array | No | Reference audios via URL, Base64, or `multipart` upload (up to 10 on `happywan` family, 2–15s/clip & ≤ 15s total; 5 on `wan-3.0`). |
 
 ## 2. Poll and download
 
