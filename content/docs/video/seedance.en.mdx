@@ -1,17 +1,17 @@
 ---
 title: Seedance Video API (Per-Second & Flat-Rate Tracks)
-description: Call all 10 Seedance 2.0 / 2.5 models through the OpenAI-compatible video task API, clearly split into Full-Featured Per-Second models (edit/extend & up to 4K) and Flat-Rate (-fixed) 720P models
+description: Call all 11 Seedance 2.0 / 2.5 models through the OpenAI-compatible video task API, clearly split into Per-Second models (official 4K/edit/extend + seedance2.5-promo discounted 1080P) and Flat-Rate (-fixed) 720P models
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-All 10 Seedance models share the same OpenAI-compatible asynchronous workflow (`POST /v1/videos` -> poll -> download `/content`), include native audio, and accept public HTTP(S) URLs, Data URLs / raw Base64, and `multipart/form-data` direct local file uploads.
+All 11 Seedance models share the same OpenAI-compatible asynchronous workflow (`POST /v1/videos` -> poll -> download `/content`), include native audio, and accept public HTTP(S) URLs, Data URLs / raw Base64, and `multipart/form-data` direct local file uploads.
 
 Because underlying capabilities differ across routes, the platform splits Seedance into **two clearly named tracks**:
 
 | Track | Naming Rule | Billing | Video Edit / Extend (`edit` / `extend`) | Max Resolution | Best For |
 | --- | --- | --- | --- | --- | --- |
-| **Part 1: Per-Second Full-Featured (5 models)** | **No suffix**<br />(e.g., `seedance2.0`, `seedance2.5`) | Per second × resolution tier | **Supported on all 5 models** (`480p`/`720p`) | Up to **`4K`** | Short clips (4–8s), **video edit & extend**, 4K output, up to 50 multimodal refs, 4K keyframes |
+| **Part 1: Per-Second Series (6 models)** | **No suffix**<br />(e.g., `seedance2.0`, `seedance2.5`, `seedance2.5-promo`) | Per second × resolution tier<br />(`seedance2.5-promo` includes ref-video sec) | Official 5 models (`480p`/`720p`);<br />`seedance2.5-promo` is **`generate` only** | Official up to **`4K`**;<br />`promo` up to **`1080P`** | Short clips, video edit & extend, 4K output, or **`seedance2.5-promo` half-price 1080P + native face support + keyframes** |
 | **Part 2: Flat-Rate Per-Clip (5 models)** | **`-fixed` suffix**<br />(e.g., `seedance2.0-fast-fixed`) | Fixed `720p` flat rate per clip<br />(same price for any duration; `$0` ref-video surcharge) | Only **`seedance2.5-flash-fixed`**;<br />other 4 are **`generate` only** | Fixed **`720p`** | High-value 10–30s generation at flat pricing (starting at `$0.60/clip`) |
 
 ## Unified endpoints and authentication
@@ -28,33 +28,36 @@ Because underlying capabilities differ across routes, the platform splits Seedan
 
 ---
 
-## Part 1: Per-Second Full-Featured Series (5 models, no suffix)
+## Part 1: Per-Second Series (6 models, no suffix)
 
-All 5 per-second models support full text/multimodal generation plus **`task_mode: "edit"` (clip editing) and `"extend"` (video continuation)**, with resolutions up to `4k`.
+Includes **5 official full-featured per-second models** (supporting `edit`/`extend`, up to `4k`, `$0` ref-video surcharge) plus the limited-time **`seedance2.5-promo`** model (supporting **native face support + first/last frame + half-price 1080P**, with measured reference-video seconds billed at the same per-second rate).
 
-### 1.1 Capabilities & limits (5 per-second models)
+### 1.1 Capabilities & limits (6 per-second models)
 
 | Model (`model`) | Duration | Resolutions | Supported Ratios | Max Images | Max Videos | Max Audios | Total Limit | First / Last Frame | Edit & Extend (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `seedance2.0-mini` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | **9** | **3** | **3** | **≤ 12** | No | **Supported** (`480p`/`720p`) |
 | `seedance2.0-fast` | `4-15` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | **9** | **3** | **3** | **≤ 12** | No | **Supported** (`480p`/`720p`) |
 | `seedance2.0` | `4-15` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` | **9** | **3** | **3** | **≤ 12** | **Supported** (`aspect_ratio: "Auto"`) | **Supported** (`480p`/`720p`) |
+| `seedance2.5-promo` | `4-30` s | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive` | **30** | **10** (1.8-30.2s) | **10** (1.8-30.2s) | **≤ 50** | **Supported** (native face support; no ref mix) | No |
 | `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | **30** | **10** | **10** | **≤ 50** | No | **Supported** (`480p`/`720p`) |
 | `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | **30** | **10** | **10** | **≤ 50** | No | **Supported** (`480p`/`720p`) |
 
 ### 1.2 Per-second pricing
 
-| Model | 480P Rate | 720P Rate | 1080P Rate | 4K Rate | Recommended Use |
-| --- | --- | --- | --- | --- | --- |
-| `seedance2.0-mini` | `$0.08 / s` | `$0.15 / s` | - | - | High-frequency 4–6s short tests |
-| `seedance2.0-fast` | `$0.15 / s` | `$0.20 / s` | - | - | Fast short generation & editing |
-| `seedance2.0` | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` | Up to **4K** output & 4K first/last frame |
-| `seedance2.5-flash` | `$0.20 / s` | `$0.30 / s` | - | - | 30s shots + up to 50 multimodal references |
-| `seedance2.5` | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` | Flagship 30s 4K + 50 multimodal references |
+| Model | 480P Rate | 720P Rate | 1080P Rate | 4K Rate | Ref Video Surcharge | Recommended Use |
+| --- | --- | --- | --- | --- | --- | --- |
+| `seedance2.0-mini` | `$0.08 / s` | `$0.15 / s` | - | - | None | High-frequency 4–6s short tests |
+| `seedance2.0-fast` | `$0.15 / s` | `$0.20 / s` | - | - | None | Fast short generation & editing |
+| `seedance2.5-promo` | **`$0.15 / s`** | **`$0.23 / s`** | **`$0.45 / s`** | - | **Same per-sec rate** (`$0` if omitted) | **Limited promo**: native face support + keyframes + half-price 1080P |
+| `seedance2.0` | `$0.20 / s` | `$0.30 / s` | `$0.95 / s` | `$2.21 / s` | None | Up to **4K** output & 4K first/last frame |
+| `seedance2.5-flash` | `$0.20 / s` | `$0.30 / s` | - | - | None | 30s shots + up to 50 multimodal references + edit/extend |
+| `seedance2.5` | `$0.30 / s` | `$0.47 / s` | `$1.10 / s` | `$2.68 / s` | None | Official flagship 30s 4K + 50 multimodal references + edit/extend |
 
 > **Per-second rules**:
-> - `1080p` and `4k` (`seedance2.0` / `seedance2.5`) support text, keyframes (`seedance2.0`), image, and audio inputs only — **`1080p` / `4k` do not support `reference_videos` or `edit` / `extend`**.
-> - Prompt up to `10000` chars; default `seconds: 4`, `resolution: "480p"`, `aspect_ratio: "16:9"`; reference assets via `@图1`, `@视频1`, `@音频1`.
+> - `seedance2.5-promo` supports reference videos and first/last frames across `480p` / `720p` / `1080p` (`last_frame` requires `first_frame` and cannot mix with `reference_*`) plus **native face support**. Reference videos are billed at the same per-second rate by measured duration (`$0` when no reference video is passed); `generate` mode only (no `edit`/`extend`).
+> - On official `seedance2.0` / `seedance2.5`, `1080p` and `4k` support text, keyframes (`seedance2.0`), image, and audio inputs only — **`1080p` / `4k` do not support `reference_videos` or `edit` / `extend`**.
+> - Prompt up to `10000` chars (`5000` with keyframes); default `seconds: 4-5`, `resolution: "480p"`, `aspect_ratio: "16:9"`; reference assets via `@图1`, `@视频1`, `@音频1`.
 > - Upload limits: ≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per `multipart` request.
 
 ### 1.3 Per-second examples
@@ -85,7 +88,7 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
-On `seedance2.0`, `first_frame` / `last_frame` require `"aspect_ratio": "Auto"`, `last_frame` requires `first_frame`, and frame fields cannot be combined with `references`:
+Per-second keyframes are supported on `seedance2.0` (requires `"aspect_ratio": "Auto"`, up to `4k`) and `seedance2.5-promo` (`480p`/`720p`/`1080p`, all ratios including `adaptive`, native face support); `last_frame` requires `first_frame`, and frame fields cannot be combined with `references`:
 
 ```bash
 curl --fail-with-body \
@@ -106,7 +109,7 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
-All 5 per-second models support `task_mode: "edit"` and `"extend"` at `480p` or `720p` (explicit `seconds` required; provide **exactly 1** source video and no image/audio inputs):
+The 5 official per-second models (excluding `seedance2.5-promo`) support `task_mode: "edit"` and `"extend"` at `480p` or `720p` (explicit `seconds` required; provide **exactly 1** source video and no image/audio inputs):
 
 ```bash
 curl --fail-with-body \
@@ -224,7 +227,7 @@ curl --fail-with-body \
 
 ## Part 3: Poll, Download & Troubleshooting
 
-Polling and download endpoints are identical across all 10 Seedance models.
+Polling and download endpoints are identical across all 11 Seedance models.
 
 ### 3.1 Poll task status
 

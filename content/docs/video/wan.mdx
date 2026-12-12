@@ -9,8 +9,8 @@ description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0
 
 | 模型名称 (`model`) | 计费方式 | 时长范围 | 分辨率 | 多模态参考上限 | 首尾帧 (`first_frame` / `last_frame`) | 推荐场景 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **`happywan`** | 按秒计费 | **`4-45` 秒** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音频单段 2–15s 且合计 ≤ 15s） | **不支持**（首尾帧请用 `happywan-fixed`；单图请传参考图） | 4–25 秒按需时长、多角色超多素材编排，单价低至 `$0.12/秒` |
-| **`happywan-fixed`** | **按条一口价** | **`4-45` 秒同价** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音频单段 2–15s 且合计 ≤ 15s） | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | **20–45 秒超长一镜到底**与首尾帧转场（45s 折合 480P 仅 `$0.053/秒`、720P 仅 `$0.11/秒`、1080P 仅 `$0.22/秒`） |
+| **`happywan`** | 按秒计费 | **`4-45` 秒** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 1.8-45.2s） | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | 4–25 秒按需时长、多角色超多素材编排、首尾帧转场，单价低至 `$0.12/秒` |
+| **`happywan-fixed`** | **按条一口价** | **`4-45` 秒同价** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 1.8-45.2s） | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | **20–45 秒超长一镜到底**与首尾帧转场（45s 折合 480P 仅 `$0.053/秒`、720P 仅 `$0.11/秒`、1080P 仅 `$0.22/秒`） |
 | **`wan-3.0`** | 按秒计费 | `2-30` 秒 | `480p` / `720p` / `1080p` | 10 图 + 5 视频 + 5 音频（音视频合计 ≤ 15s） | 不支持独立尾帧 | 2–3 秒极短镜头或无需参考视频附加计费的常规生成 |
 
 ## 接口与认证
@@ -98,9 +98,9 @@ curl --fail-with-body \
   -F "reference_audios=@./bgm.mp3"
 ```
 
-### 首尾帧过渡示例（仅 `happywan-fixed` 支持）
+### 首尾帧过渡示例（`happywan` / `happywan-fixed` 支持）
 
-仅按条版 `happywan-fixed` 支持独立的 `first_frame` / `last_frame` 控制（传尾帧必须同时传首帧，且不可与 `reference_images` / `reference_videos` / `reference_audios` 混用）；按秒版 `happywan` 不支持独立首尾帧，请改用参考图或切换至 `happywan-fixed`：
+`happywan` 与 `happywan-fixed` 均支持独立的 `first_frame` / `last_frame` 控制（传尾帧必须同时传首帧，且不可与 `reference_images` / `reference_videos` / `reference_audios` 混用）：
 
 ```bash
 curl --fail-with-body \
@@ -126,13 +126,13 @@ curl --fail-with-body \
 | `prompt` | string | 是 | 视频内容描述（`happywan` 系列最长 `10000` 字符、首尾帧模式 `5000` 字符；`wan-3.0` 最长 `5000` 字符）。 |
 | `seconds` / `duration` | integer | 否 | `happywan` / `happywan-fixed` 支持 `4-45` 整数秒；`wan-3.0` 支持 `2-30` 整数秒（默认 `5`）。 |
 | `resolution` | string | 否 | `480p`（默认）、`720p` 或 `1080p`。 |
-| `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`（传 `adaptive` 时自动回落为 `16:9`）。 |
-| `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`），不得与 `resolution` / `aspect_ratio` 冲突。 |
-| `first_frame` / `last_frame` | string / file | 否 | **仅 `happywan-fixed` 支持**首帧或首尾帧过渡（传尾帧需同时传首帧，不可与多参考数组混用）。按秒版 `happywan` 不支持独立首尾帧（单传 `first_frame` 会自动转为参考图，传 `last_frame` 会报错提示改用 `happywan-fixed`）。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`（`happywan` 系列亦支持 `adaptive` 自适应画幅）。 |
+| `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`、`adaptive-720p`），不得与 `resolution` / `aspect_ratio` 冲突。 |
+| `first_frame` / `last_frame` | string / file | 否 | `happywan` 与 `happywan-fixed` 均支持首帧或首尾帧过渡（传尾帧需同时传首帧，不可与多参考数组混用）。 |
 | `references` | array | 否 | 统一多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
 | `reference_images` / `images` | array / files | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 系列最多 `50` 张，`wan-3.0` 最多 `10` 张）。 |
-| `reference_videos` / `videos` | array / files | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 系列最多 `10` 段，`wan-3.0` 最多 `5` 段、≤ 15s）。 |
-| `reference_audios` / `audios` | array / files | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 系列最多 `10` 段、单段 2–15s 且合计 ≤ 15s，`wan-3.0` 最多 `5` 段）。 |
+| `reference_videos` / `videos` | array / files | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 系列最多 `10` 段、1.8-45.2s，`wan-3.0` 最多 `5` 段、≤ 15s）。 |
+| `reference_audios` / `audios` | array / files | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传；`happywan` 系列最多 `10` 段、1.8-45.2s，`wan-3.0` 最多 `5` 段）。 |
 
 ## 2. 查询与下载视频
 
