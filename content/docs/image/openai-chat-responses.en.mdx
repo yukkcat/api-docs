@@ -3,7 +3,7 @@ title: Chat / Responses Images
 description: Message inputs, image tools, response formats, and SSE for OpenAI image models
 ---
 
-This page describes the platform's `/v1/chat/completions` and `/v1/responses` image endpoints. Historical tests on September 24, 2026 covered only a limited set of model and endpoint combinations; they do not guarantee that every current group exposes these routes. Check the [pricing page](https://api.klong.lat/pricing) for models and protocols, then verify the route enabled for your assigned channel. Replacing the model name does not establish compatibility.
+This page describes the platform's `/v1/chat/completions` and `/v1/responses` image endpoints. All GPT Image groups (`gpt-image`, `gpt-image codex`, `gpt-image ad`, `gpt-image 官转`) as well as Banana and Grok image groups are unified across all five OpenAI endpoints (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions` with streaming, `/v1/responses` with streaming, and `/v1/images/tasks` async). Channels whose underlying upstream only serves `/v1/images/*` are bridged transparently, so callers do not need to switch protocols per group. Check the [pricing page](https://api.klong.lat/pricing) for current models and pricing multipliers.
 
 See [GPT Image series](/en/docs/image/gpt-image-2) for Images generation and editing, and [Image Dimensions, Delivery, and Encoding](/en/docs/image/openai-parameters) for dimensions, exact resizing, and encoding. All requests use `Authorization: Bearer <API_KEY>`. There is no separate `/chat` endpoint.
 
@@ -113,11 +113,11 @@ data: [DONE]
 
 A usage chunk can have an empty `choices` array; do not access `choices[0]` unconditionally. Allow enough receive timeout for image generation. `stream` does not mean the image content is sent immediately.
 
-The standard Chat SSE test initially returned 400 and succeeded on retry. These examples describe usable request and response structures, not a guarantee that every upstream generation succeeds.
+Both non-streaming JSON and `stream: true` SSE are supported across `gpt-image`, `gpt-image codex`, `gpt-image ad`, and `gpt-image 官转`. Use normal client timeouts and retry handling for long image generations.
 
 ## Responses
 
-Supply `input` and select image generation with `image_generation` in `tools`. The platform's Responses endpoint currently returns one image per request; `n` does not increase the image count. This example uses `gpt-image-2`, which is currently listed on the pricing page; it is usable here only if the assigned channel exposes Responses:
+Supply `input`, with optional image dimensions, quality, and format either at the top level or inside `tools` (`type: "image_generation"`). The platform's Responses endpoint currently returns one image per request (`n` does not increase the image count) and works across `gpt-image`, `gpt-image codex`, `gpt-image ad`, and `gpt-image 官转`:
 
 ```bash
 curl https://api.klong.lat/v1/responses \
@@ -141,7 +141,7 @@ Top-level `response_format: "url" | "b64_json"` is a platform Responses image ex
 
 ### Responses reference images
 
-Use a message array for reference-image input, with `input_image` image blocks and `input_text` text blocks. The following is a supported platform request structure; Responses editing was not separately retested in this run. See [Images editing](/en/docs/image/gpt-image-2) for the tested editing endpoint.
+Use a message array for reference-image input, with `input_image` image blocks (public HTTPS URLs or `data:image/...;base64,...`, supporting multiple references) and `input_text` text blocks. For multipart file uploads or mask-guided editing, see [Images editing](/en/docs/image/gpt-image-2).
 
 ```json
 {

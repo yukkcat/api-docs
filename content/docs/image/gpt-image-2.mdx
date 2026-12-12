@@ -15,7 +15,7 @@ description: GPT Image 文生图、图像编辑、GIF、SVG 与请求参数说�
 | <code>POST /v1/images/edits</code> | 图生图、蒙版编辑 | JSON 或 multipart/form-data |
 | <code>POST /v1/images/tasks</code> + <code>GET /v1/images/tasks/&#123;task_id&#125;</code> | 异步提交与状态轮询（防长连接超时，详见[异步任务生图接口](/docs/image/async-tasks)） | JSON 或 multipart/form-data |
 
-GPT Image 也可通过 <code>/v1/chat/completions</code> 和 <code>/v1/responses</code> 调用；这两种接口使用各自的消息/工具结构，详见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
+GPT Image 全分组（<code>gpt-image</code>、<code>gpt-image codex</code>、<code>gpt-image ad</code>、<code>gpt-image 官转</code>）均统一支持 <code>/v1/images/generations</code>、<code>/v1/images/edits</code>（JSON 与 multipart/form-data，参考图与蒙版均兼容 URL、Base64 与文件流）、<code>/v1/chat/completions</code>（流式/非流式）、<code>/v1/responses</code>（流式/非流式）以及 <code>/v1/images/tasks</code> 异步任务；Chat 与 Responses 消息结构详见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
 
 | 系列 | 可用模型名 |
 | --- | --- |
@@ -42,7 +42,7 @@ GPT Image 也可通过 <code>/v1/chat/completions</code> 和 <code>/v1/responses
 | <code>quality</code> | string | <code>auto</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>、<code>standard</code>、<code>hd</code>；默认 <code>auto</code> | 上游是否应用具体质量档位取决于渠道。未知值按 <code>auto</code> 处理。 |
 | <code>background</code> | string | 常见值 <code>auto</code>、<code>transparent</code>、<code>opaque</code> | 字段会被接收；当前接口不保证上游按此值生成透明背景。 |
 | <code>output_format</code> | string | <code>png</code>、<code>jpeg</code>、<code>webp</code>、<code>gif</code>、<code>svg</code>；<code>jpg</code> 等同于 <code>jpeg</code> | 指定图片格式。普通静态图未指定时保留上游格式；流式静态图默认为 PNG。 |
-| <code>response_format</code> | string | <code>url</code> 或 <code>b64_json</code>；默认 <code>url</code> | 未传或传 <code>url</code> 时默认返回图片直链（包括 <code>gpt-image</code>、<code>gpt-image codex</code> 与 <code>gpt-image 官转</code> 分组，临时直链保留约 24 小时）；显式传 <code>b64_json</code> 时支持按参数返回原始 Base64（受个别自有反代分组强制策略约束时除外）。 |
+| <code>response_format</code> | string | <code>url</code> 或 <code>b64_json</code>；默认 <code>url</code> | 未传或传 <code>url</code> 时默认返回图片直链（覆盖 <code>gpt-image</code>、<code>gpt-image codex</code>、<code>gpt-image ad</code> 与 <code>gpt-image 官转</code> 全分组，临时直链保留约 24 小时）；显式传 <code>b64_json</code> 时支持按参数返回原始 Base64（受个别分组强制策略约束时除外）。 |
 | <code>stream</code> | boolean | 默认 <code>false</code> | Images SSE 流式响应。GIF 和 SVG 暂不支持流式。 |
 | <code>partial_images</code> | integer | <code>0</code>–<code>3</code>；默认 <code>0</code> | 流式预览参数；当前流式接口只发送完成的图片，不保证提供中间预览。 |
 | <code>frame_count</code> | any | 可选；建议 2–64；无默认值、无范围校验 | 仅 GIF 请求时追加到内部提示词。 |

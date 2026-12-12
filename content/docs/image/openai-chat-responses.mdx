@@ -3,7 +3,7 @@ title: Chat / Responses 生图
 description: OpenAI 图片模型的消息输入、工具调用、返回格式和 SSE 读取方式
 ---
 
-本页介绍平台的 `/v1/chat/completions` 和 `/v1/responses` 生图入口。2026-09-24 的历史测试只覆盖了少数模型与入口组合，不代表当前每个分组都开放这些接口。请先在[定价页](https://api.klong.lat/pricing)确认模型和协议，再用实际分配的渠道验证；不能仅替换模型名就假定全部可用。
+本页介绍平台的 `/v1/chat/completions` 和 `/v1/responses` 生图入口。目前 `gpt-image`、`gpt-image codex`、`gpt-image ad`、`gpt-image 官转` 以及香蕉/Grok 画图分组均已统一兼容 OpenAI 五套入口（`/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions` 含流式、`/v1/responses` 含流式、`/v1/images/tasks` 异步），底层不支持 Chat 或 Responses 端点的渠道会自动完成协议桥接，客户无需按分组切换调用方式。具体模型清单与计费倍率请以[定价页](https://api.klong.lat/pricing)为准。
 
 Images 生成与编辑见[GPT Image 系列](/docs/image/gpt-image-2)，尺寸优先级、精确尺寸和文件编码见[图片尺寸、返回方式与文件编码](/docs/image/openai-parameters)。所有请求使用 `Authorization: Bearer <API_KEY>`，没有独立的 `/chat` 路径。
 
@@ -113,11 +113,11 @@ data: [DONE]
 
 用量块的 `choices` 可以为空，解析时不能无条件读取 `choices[0]`。保持接收超时足以覆盖生图耗时，`stream` 不代表服务端会立即发送图片内容。
 
-本轮标准 Chat SSE 首次请求返回 400，重试后成功。示例说明可用的请求与解析结构，不代表每次上游生成都会成功。
+`gpt-image`、`gpt-image codex`、`gpt-image ad` 与 `gpt-image 官转` 分组均已支持标准 Chat 非流式与 `stream: true` SSE 流式出图。示例说明可用的请求与解析结构，请配合正常超时与重试机制使用。
 
 ## Responses
 
-请求需要 `input`，并通过 `tools` 中的 `image_generation` 选择生图。当前平台 Responses 每次返回一张图片，`n` 不会增加图片数量。以下示例使用当前定价页列出的 `gpt-image-2`；只有渠道开放 Responses 时才能使用：
+请求需要 `input`，可通过顶层参数或 `tools` 中的 `image_generation` 指定尺寸、质量与格式。当前平台 Responses 每次返回一张图片，`n` 不会增加图片数量；`gpt-image`、`gpt-image codex`、`gpt-image ad` 与 `gpt-image 官转` 分组均可直接调用：
 
 ```bash
 curl https://api.klong.lat/v1/responses \
@@ -141,7 +141,7 @@ curl https://api.klong.lat/v1/responses \
 
 ### Responses 参考图
 
-参考图输入结构使用消息数组，图片块类型是 `input_image`，文本块类型是 `input_text`。下面是平台支持的请求形式，本轮没有单独复测 Responses 图生图；已实测的编辑方式见 [Images 图生图](/docs/image/gpt-image-2)。
+参考图输入结构使用消息数组，图片块类型是 `input_image`，文本块类型是 `input_text`（支持公网 HTTPS URL 或 `data:image/...;base64,...`，也兼容多张参考图）。使用表单直传或蒙版编辑见 [Images 图生图](/docs/image/gpt-image-2)。
 
 ```json
 {
