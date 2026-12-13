@@ -13,19 +13,7 @@ description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0
 | **`happywan-fixed`** | **按条一口价** | **`4-45` 秒同价** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 1.8-45.2s） | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | **20–45 秒超长一镜到底**与首尾帧转场（45s 折合 480P 仅 `$0.053/秒`、720P 仅 `$0.11/秒`、1080P 仅 `$0.22/秒`） |
 | **`wan-3.0`** | 按秒计费 | `2-30` 秒 | `480p` / `720p` / `1080p` | 10 图 + 5 视频 + 5 音频（音视频合计 ≤ 15s） | 不支持独立尾帧 | 2–3 秒极短镜头或无需参考视频附加计费的常规生成 |
 
-## 接口与认证
-
-| 项目 | 值 |
-| --- | --- |
-| API 根地址 | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| 模型名称 | `happywan`、`happywan-fixed` 或 `wan-3.0` |
-| 认证请求头 | `Authorization: Bearer <API_KEY>` |
-| 令牌分组 | `视频分组` |
-| 提交任务 | `POST https://api.klong.lat/v1/videos` |
-| 查询任务 | `GET https://api.klong.lat/v1/videos/{task_id}` |
-| 下载视频 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
-
+> **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 ## 规格与计费总表
 
 | 模型 | 分辨率档位 | 生成单价 / 一口价 | 参考视频附加（未传参考视频不加收） |

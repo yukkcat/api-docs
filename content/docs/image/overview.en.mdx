@@ -1,0 +1,134 @@
+---
+title: Unified Image API Overview
+description: Call every image model through one unified OpenAI 5-protocol suite (Images, Chat, Responses, Async Tasks, n=1-10), plus native Gemini protocol for Banana models
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+Klong API unifies all image generation models (**GPT Image series**, **Nano Banana series**, **ByteDance Seedream**, and **xAI Grok Imagine 2.0**) behind one consistent API surface:
+
+- **Unified OpenAI 5-Protocol Suite**: Every image model and group supports **`/v1/images/generations`**, **`/v1/images/edits`** (JSON and `multipart/form-data` local uploads), **`/v1/chat/completions`** (incl. SSE streaming), **`/v1/responses`** (incl. SSE streaming), and **Asynchronous Tasks `/v1/images/tasks`**. Switching models only requires changing `"model"`.
+- **Native Gemini 6th Protocol for Banana**: Both `香蕉分组` (`gemini-*`) and `画图分组` (`nano-banana-*`) additionally support native Gemini `:generateContent` and `:streamGenerateContent?alt=sse` on the same group token.
+- **Global `n = 1`–`10` Batching & Zero Image Hosting Needed**: Reference images accept public HTTPS URLs, Data URLs / raw Base64, and `multipart/form-data` direct file uploads. Outputs default to fast 24h R2 URLs (or `b64_json` when requested on `/v1/images/*`).
+- **Async Protection & Auto-Refund**: Use `POST /v1/images/tasks` for 4K/8K outputs, multi-layer decomposition, or `n > 1` batches; returns a `task_id` in under 100ms and automatically refunds 100% on failure.
+- **Downstream New API Operators**: Install the companion plugins in minutes via the [Downstream New API Gateway Plugin Guide](/en/docs/image/new-api-plugin).
+
+## Unified Endpoints & Protocol Matrix
+
+| Surface | Method & Endpoint | Supported Models | Notes |
+| --- | --- | --- | --- |
+| **API Root / SDK Base URL** | `https://api.klong.lat` / `https://api.klong.lat/v1` | All image models | Header `Authorization: Bearer <API_KEY>` (native Gemini also accepts `x-goog-api-key`) |
+| **OpenAI Sync Generate** | `POST /v1/images/generations` | All image models | JSON body; `n = 1`–`10`, `url` or `b64_json` |
+| **OpenAI Sync Edit / Mask** | `POST /v1/images/edits` | All image models | `multipart/form-data` uploads or JSON (URL / Base64) |
+| **OpenAI Chat Image** | `POST /v1/chat/completions` | All image models | Works in chat clients & multi-turn editing; `stream: true` SSE ([guide](/en/docs/image/openai-chat-responses)) |
+| **OpenAI Responses Image** | `POST /v1/responses` | All image models | Supports `image_generation` tool calls & `stream: true` SSE ([guide](/en/docs/image/openai-chat-responses)) |
+| **Unified Async Tasks** | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` | All image models | Fast `task_id` return with auto-refund on failure ([guide](/en/docs/image/async-tasks)) |
+| **Native Gemini Protocol** | `POST /v1beta/models/{model}:generateContent` / `:streamGenerateContent?alt=sse` | **Banana only** (`香蕉分组` / `画图分组`) | `responseModalities: ["IMAGE"]` (Base64) or `["TEXT"]` (R2 URL) |
+
+## Model Lineup & Pricing Matrix
+
+Every model uses the same endpoints above; they differ only in **group assignment, price, resolution tiers, and model-specific parameters**. Open any dedicated model page for its exact parameter specs and pixel tables:
+
+| Model Series & IDs | Group | Price | Max Resolution | Unique Parameters & Capabilities | Model Guide |
+| --- | --- | --- | --- | --- | --- |
+| **GPT Image 2.6 / 2.5 / 2**<br />(`gpt-image-2.6`, `-1k`, `-exact`, `-flare`, `-sunburst`) | `gpt-image` / `codex` / `ad` / `官转` | See [pricing](https://api.klong.lat/pricing) | `4K` / exact pixels | `-exact` pixel resampling, `mask` / `markup`, animated `gif`, `svg` vector output | [GPT Image Guide](/en/docs/image/gpt-image-2) |
+| **Nano Banana 3**<br />(`nano-banana-3` / `gemini-nano-banana-3`) | `画图分组` / `香蕉分组` | **`$0.08 / img`** | **Native `8K`** | Native RGBA alpha, lossless `upscale`, 3–6 layer decomposition & layered `SVG`, `mask` inpainting, `GIF`, PDF/video/YouTube, Search Grounding | [Nano Banana 3 Guide](/en/docs/image/nano-banana-3) |
+| **Nano Banana 2.1 / Pro / 2**<br />(`nano-banana-2.1`, `-pro`, `-2` & `gemini-*`) | `画图分组` / `香蕉分组` | **`$0.05 / img`** | `4K` (`2` incl. `512`) | 14 aspect ratios (`1:4`–`8:1`), up to 14 reference images, PDF/video inputs, Thinking & Search Grounding | [OpenAI Guide](/en/docs/image/nano-banana) / [Gemini Guide](/en/docs/image/gemini) |
+| **Nano Banana 2 Lite / 1**<br />(`nano-banana-2-lite`, `nano-banana` & `gemini-*`) | `画图分组` / `香蕉分组` | **`$0.03 / img`** | Fixed `1K` | Low-latency cost-effective generation & editing (`2-lite` supports PDF/video) | [OpenAI Guide](/en/docs/image/nano-banana) / [Gemini Guide](/en/docs/image/gemini) |
+| **Seedream 5.5 / 5.0 Pro**<br />(`seedream-5.5`, `seedream-5.5-b`, `seedream-5.0-pro`) | `画图分组` | **`$0.08`–`$0.09 / img`** | `4K` (flat rate) | Crisp bilingual typography rendering; flat per-image pricing across 1K/2K/4K | [Seedream Guide](/en/docs/image/seedream) |
+| **xAI Grok Imagine 2.0**<br />(`grok-imagine-image-2.0`) | `画图分组` | **`$0.03 / img`** | `4K` / custom pixels | Up to 14 reference images, multi-turn conversational editing, flat rate | [Grok Guide](/en/docs/image/grok) |
+
+> **Flash-sale group notice**: The standalone **`香蕉2大甩卖`** group (`$0.035 / img`) only serves `gemini-3.1-flash-image-preview` at **`1K` / `2K` maximum** via native Gemini protocol. For `4K` output or OpenAI / Async endpoints, use `香蕉分组` or `画图分组`. Verify current rates on the [pricing page](https://api.klong.lat/pricing).
+
+## Quick Start (One Template Across Models)
+
+Swap `"model"` to any model ID from your token's group:
+
+<Tabs items={['OpenAI Images (Sync)', 'Chat / Responses (SSE)', 'Async Tasks (/v1/images/tasks)', 'Native Gemini (Banana Only)']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "Minimalist Nordic study in morning sunlight, snowy mountains outside the window, film grain",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "n": 1,
+    "response_format": "url"
+  }'
+```
+
+For reference editing, call `POST /v1/images/edits` with multipart file uploads (`-F "image=@input.png"`) or JSON `image` / `images` URLs or Base64.
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedream-5.5",
+    "stream": true,
+    "aspect_ratio": "16:9",
+    "messages": [
+      { "role": "user", "content": "A cute pink dinosaur wearing vintage aviator goggles in warm sunset light" }
+    ]
+  }'
+```
+
+`POST /v1/responses` works identically with `input` and optional `tools: [{ "type": "image_generation" }]`. See [Chat / Responses Images](/en/docs/image/openai-chat-responses).
+
+</Tab>
+<Tab>
+
+```bash
+# 1. Submit async task (supports n = 1-10 batching, auto-refund on failure)
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "Cyberpunk rainy night street, a pink dinosaur in a techwear jacket outside a neon ramen stall",
+    "aspect_ratio": "16:9",
+    "size": "2K",
+    "n": 4
+  }'
+
+# 2. Poll until status === "completed" and read data[].url
+curl https://api.klong.lat/v1/images/tasks/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+See [Asynchronous Image Tasks](/en/docs/image/async-tasks) for multipart uploads and task states.
+
+</Tab>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{ "role": "user", "parts": [{ "text": "Macro photography of a translucent glass dinosaur" }] }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": { "aspectRatio": "16:9", "imageSize": "4K" }
+    }
+  }'
+```
+
+Use `responseModalities: ["TEXT"]` for R2 URLs or `["IMAGE"]` for native `inlineData` Base64. See [Banana Group (Gemini Protocol)](/en/docs/image/gemini).
+
+</Tab>
+</Tabs>
+
+## Further Reading
+
+- **Dimensions, Delivery & Encoding**: [Image Dimensions, Delivery, and Encoding](/en/docs/image/openai-parameters)
+- **Chat / Responses & Multi-Turn Editing**: [Chat / Responses Images](/en/docs/image/openai-chat-responses)
+- **Async Submit, Polling & Refunds**: [Asynchronous Image Tasks](/en/docs/image/async-tasks)
+- **Downstream New API Plugins**: [Downstream New API Gateway Plugin](/en/docs/image/new-api-plugin)

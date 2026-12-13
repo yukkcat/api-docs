@@ -14,20 +14,7 @@ Muse 视频采用标准 OpenAI 异步接口：提交后保存任务 `id`，轮�
   - **参考音频**：**不支持（`0` 段）**；
   - **首尾帧说明**：不支持独立 `first_frame` / `last_frame` 字段，可通过按顺序传入多张参考图（如 2 张起止场景图）配合提示词引导场景过渡。
 
-## 接口与认证
-
-| 项目 | 值 |
-| --- | --- |
-| API 根地址 | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| 模型 | `muse-video` |
-| 认证 | `Authorization: Bearer <NEW_API_KEY>` |
-| 提交任务 | `POST /v1/videos` |
-| 查询任务 | `GET /v1/videos/{id}` |
-| 下载视频 | `GET /v1/videos/{id}/content` |
-
-在 New API 创建可访问 `视频分组`及 `muse-video` 模型的用户令牌。可以用同一令牌请求 `GET /v1/models` 确认模型是否可见；实际可用性以该令牌的分组与权限为准。
-
+> **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 ## 1. 提交视频任务
 
 ```bash

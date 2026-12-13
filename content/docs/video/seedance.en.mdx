@@ -14,20 +14,7 @@ Because underlying capabilities differ across routes, the platform splits Seedan
 | **Part 1: Per-Second Series (6 models)** | **No suffix**<br />(e.g., `seedance2.0`, `seedance2.5`, `seedance2.5-promo`) | Per second × resolution tier<br />(`seedance2.5-promo` includes ref-video sec) | Official 5 models (`480p`/`720p`);<br />`seedance2.5-promo` is **`generate` only** | Official up to **`4K`**;<br />`promo` up to **`1080P`** | Short clips, video edit & extend, 4K output, or **`seedance2.5-promo` half-price 1080P + native face support + keyframes** |
 | **Part 2: Flat-Rate Per-Clip (5 models)** | **`-fixed` suffix**<br />(e.g., `seedance2.0-fast-fixed`) | Fixed `720p` flat rate per clip<br />(same price for any duration; `$0` ref-video surcharge) | Only **`seedance2.5-flash-fixed`**;<br />other 4 are **`generate` only** | Fixed **`720p`** | High-value 10–30s generation at flat pricing (starting at `$0.60/clip`) |
 
-## Unified endpoints and authentication
-
-| Item | Value |
-| --- | --- |
-| API Root | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| Authentication | `Authorization: Bearer <API_KEY>` |
-| Token Access | API key with `视频分组` access |
-| Submit Task | `POST https://api.klong.lat/v1/videos` |
-| Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
-| Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
-
----
-
+> **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Part 1: Per-Second Series (6 models, no suffix)
 
 Includes **5 official full-featured per-second models** (supporting `edit`/`extend`, up to `4k`, `$0` ref-video surcharge) plus the limited-time **`seedance2.5-promo`** model (supporting **native face support + first/last frame + half-price 1080P**, with measured reference-video seconds billed at the same per-second rate).

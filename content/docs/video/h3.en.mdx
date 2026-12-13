@@ -5,19 +5,7 @@ description: Generate MiniMax H3 videos through the OpenAI-compatible asynchrono
 
 `minimax-h3` uses the OpenAI-compatible asynchronous video task API: submit a task to receive an `id`, poll its status, and download the completed MP4 (with native audio) via the `/content` endpoint. It supports 3-15 second durations, four resolution tiers from 480P to 1440P, image and audio references, and drama/action style controls.
 
-## Endpoints and authentication
-
-| Item | Value |
-| --- | --- |
-| API Root | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| Model | `minimax-h3` |
-| Authentication | `Authorization: Bearer <API_KEY>` |
-| Token Group | `视频分组` |
-| Submit Task | `POST https://api.klong.lat/v1/videos` |
-| Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
-| Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
-
+> **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Capabilities and pricing
 
 | Item | Details |

@@ -43,7 +43,7 @@ const copy = {
 }>;
 
 const sections = [
-  { href: '/docs/image/gpt-image-2', icon: ImageIcon },
+  { href: '/docs/image/overview', icon: ImageIcon },
   { href: '/docs/video/overview', icon: Video },
   { href: '/docs/chat/chat-completions', icon: MessageSquareText },
 ] as const;

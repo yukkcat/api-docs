@@ -26,18 +26,9 @@ Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates
 
 本页描述 Klong 的 Gemini 兼容接口。下文用 `responseModalities` 选择 URL/Base64，是本平台的兼容约定，不应套用到所有 Google Gemini 服务。
 
-## 接口与认证
+> 本页聚焦 Gemini 原生协议写法（`POST /v1beta/models/{model}:generateContent` 与 `:streamGenerateContent?alt=sse`，支持 `Authorization: Bearer <API_KEY>` 或 `x-goog-api-key`）；OpenAI 五协议与异步通用入口详见 [统一图像接口总览](/docs/image/overview)。
 
-| 用途 | 接口地址 |
-| --- | --- |
-| Gemini 同步生成或编辑 | `POST https://api.klong.lat/v1beta/models/{model}:generateContent` |
-| Gemini SSE 流式生成或编辑 | `POST https://api.klong.lat/v1beta/models/{model}:streamGenerateContent?alt=sse` |
-| OpenAI 生图 / 编辑 / 对话 / Responses（同组直通） | `POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions`、`POST /v1/responses` |
-| 异步任务提交 / 状态查询（同组直通） | `POST https://api.klong.lat/v1/images/tasks` + `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
-
-将 `{model}` 换为上表 6 个标准 `gemini-*` 模型名之一。使用 JSON 请求体，认证示例为 `Authorization: Bearer <API_KEY>`；平台也支持 `x-goog-api-key: <API_KEY>`。推荐放在请求头中，不要把密钥放进可记录、分享的 URL。
-
-## 同分组三协议快速调用示例（Gemini / OpenAI / 异步）
+## 同分组全协议快速调用示例（Gemini / OpenAI / 异步）
 
 使用同一把 `香蕉分组` 令牌与上表 6 个 `gemini-*` 模型 ID，除了调用 Gemini `:generateContent` 外，也可直接调用 OpenAI `/v1/images/*` 与异步 `/v1/images/tasks`：
 

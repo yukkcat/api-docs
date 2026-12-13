@@ -5,20 +5,7 @@ description: OpenAI Images text-to-image, reference image editing, and pricing f
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-This guide covers ByteDance Seedream 5.5 and 5.0 Pro models in the `画图分组` (Drawing group). All models are unified across **all 5 OpenAI image endpoints** (`POST /v1/images/generations`, `POST /v1/images/edits`, `POST /v1/chat/completions` incl. streaming, `POST /v1/responses` incl. streaming, and async `POST /v1/images/tasks`), support 1K / 2K / 4K generation, `n = 1`–`10` batching, and crisp bilingual typography rendering at a flat per-image rate across all resolutions.
-
-## Endpoints and authentication
-
-| Item | Value |
-| --- | --- |
-| API root | `https://api.klong.lat` |
-| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
-| Authentication | `Authorization: Bearer <API_KEY>` |
-| Required token group | API key assigned to `画图分组` |
-| Text-to-image | `POST https://api.klong.lat/v1/images/generations` |
-| Reference image editing | `POST https://api.klong.lat/v1/images/edits` |
-| Chat / Responses image | `POST /v1/chat/completions`, `POST /v1/responses` (streaming supported; see [Chat / Responses Images](/en/docs/image/openai-chat-responses)) |
-| Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
+This page covers **ByteDance Seedream 5.5 & 5.0 Pro** (`画图分组` / Drawing group) model variants, flat pricing, and recommended pixel dimensions. All models share the unified OpenAI 5-protocol suite and `n = 1`–`10` batching documented in the [Unified Image API Overview](/en/docs/image/overview).
 
 ## Models and pricing
 

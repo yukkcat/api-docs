@@ -22,21 +22,9 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `nano-banana-2-lite` | **`$0.03 / 张`** | 仅 `1K` | 10 种常规（`1:1`–`21:9`），单图/多图参考 | **支持**（PDF、MP4、YouTube） | 轻量思考控制 | 不支持 |
 | `nano-banana` | **`$0.03 / 张`** | 固定 `1K`（省略 `image_size`） | 10 种常规（`1:1`–`21:9`），建议 ≤3 张图 | 不支持（仅文本与图片） | 不支持 | 不支持 |
 
-## 接口与认证
+> 全系 6 款香蕉模型均已接入统一 **OpenAI 五协议 + Gemini 原生第六协议**，通用接口地址与认证方式见 [统一图像接口总览](/docs/image/overview)。
 
-| 项目 | 值 |
-| --- | --- |
-| API 根地址 | `https://api.klong.lat` |
-| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
-| 认证 | `Authorization: Bearer <API_KEY>` |
-| 文生图 | `POST /v1/images/generations` |
-| 图片编辑 | `POST /v1/images/edits` |
-| 对话 / Responses 生图 | `POST /v1/chat/completions`、`POST /v1/responses`（均支持 `stream: true`） |
-| Gemini 原生生成 / 流式（同组直通） | `POST /v1beta/models/{model}:generateContent`、`POST /v1beta/models/{model}:streamGenerateContent?alt=sse` |
-| 异步任务提交 / 查询 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（详见[异步任务生图接口](/docs/image/async-tasks)） |
-| 常见示例模型 | `nano-banana-3`、`nano-banana-2.1`、`nano-banana-2`、`nano-banana-pro` |
-
-## 文生图（同令牌支持 OpenAI / Gemini / 异步三协议）
+## 文生图（同令牌支持 OpenAI / Gemini / 异步协议）
 
 `画图分组` 固定使用 `nano-banana-*` 模型命名（`香蕉分组` 则使用 `gemini-*` 命名），同一把 `画图分组` 令牌可直接任选 **OpenAI Images**、**Gemini 原生 `:generateContent`** 或 **异步任务 `/v1/images/tasks`** 调用上表全部 6 款模型：
 

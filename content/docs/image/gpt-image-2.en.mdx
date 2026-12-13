@@ -5,17 +5,11 @@ description: GPT Image generation, image editing, GIF, SVG, and request paramete
 
 <img src="/gpt-avatar.svg" alt="GPT Image illustration" width="220" />
 
-This page covers GPT Image endpoints, model names, parameters, and common requests. The API is compatible with OpenAI Images request formats. The API root is <code>https://api.klong.lat</code>; use <code>https://api.klong.lat/v1</code> as the SDK <code>base_url</code>. Authenticate with <code>Authorization: Bearer &lt;API_KEY&gt;</code>.
+This page covers **GPT Image** model suffixes, unique parameters (`-exact` resampling, `mask` / `markup`, `gif` / `svg`), and size tables. For shared OpenAI 5-protocol endpoints (`/v1/images/*`, `/v1/chat/completions`, `/v1/responses`, `/v1/images/tasks`) and authentication, see the [Unified Image API Overview](/en/docs/image/overview).
 
-## Endpoints and models
+## Available models & suffixes
 
-| Method and path | Purpose | Request format |
-| --- | --- | --- |
-| <code>POST /v1/images/generations</code> | Text-to-image; also accepts references for editing | JSON; multipart/form-data is also accepted for reference-image editing |
-| <code>POST /v1/images/edits</code> | Image editing and mask-guided editing | JSON or multipart/form-data |
-| <code>POST /v1/images/tasks</code> + <code>GET /v1/images/tasks/&#123;task_id&#125;</code> | Asynchronous task submission and polling (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) | JSON or multipart/form-data |
-
-All GPT Image groups (<code>gpt-image</code>, <code>gpt-image codex</code>, <code>gpt-image ad</code>, and <code>gpt-image 官转</code>) are unified across <code>/v1/images/generations</code>, <code>/v1/images/edits</code> (both JSON and multipart/form-data, with URL, Base64, and binary upload support for images and masks), <code>/v1/chat/completions</code> (streaming & non-streaming), <code>/v1/responses</code> (streaming & non-streaming), and <code>/v1/images/tasks</code> async tasks. See [Chat and Responses images](/en/docs/image/openai-chat-responses) for Chat and Responses schemas.
+All GPT Image groups (`gpt-image`, `gpt-image codex`, `gpt-image ad`, `gpt-image 官转`) support the full OpenAI 5-protocol suite across the models below:
 
 | Series | Available model IDs |
 | --- | --- |

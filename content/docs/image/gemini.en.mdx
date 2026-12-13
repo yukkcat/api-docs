@@ -26,18 +26,9 @@ This page focuses on the native Gemini request shape; your `香蕉分组` key ca
 
 This page describes Klong's Gemini-compatible endpoint. Using `responseModalities` to select URL/Base64 is this platform's compatibility convention, not a rule to apply to every Google Gemini service.
 
-## Endpoints and authentication
+> This page focuses on native Gemini protocol requests (`POST /v1beta/models/{model}:generateContent` and `:streamGenerateContent?alt=sse`, accepting `Authorization: Bearer <API_KEY>` or `x-goog-api-key`); for shared OpenAI 5-protocol and async endpoints, see the [Unified Image API Overview](/en/docs/image/overview).
 
-| Purpose | Endpoint |
-| --- | --- |
-| Gemini generate or edit | `POST https://api.klong.lat/v1beta/models/{model}:generateContent` |
-| Gemini SSE streaming | `POST https://api.klong.lat/v1beta/models/{model}:streamGenerateContent?alt=sse` |
-| OpenAI Images / Chat / Responses (same key) | `POST /v1/images/generations`, `POST /v1/images/edits`, `POST /v1/chat/completions`, `POST /v1/responses` |
-| Async task submit / poll (same key) | `POST https://api.klong.lat/v1/images/tasks` + `GET https://api.klong.lat/v1/images/tasks/{task_id}` |
-
-Replace `{model}` with one of the 6 canonical `gemini-*` model IDs above. Send a JSON body. Examples use `Authorization: Bearer <API_KEY>`; the platform also accepts `x-goog-api-key: <API_KEY>`. Prefer a header rather than putting credentials in URLs that may be logged or shared.
-
-## Quick 3-protocol examples with one `香蕉分组` key
+## Quick multi-protocol examples with one `香蕉分组` key
 
 With a single `香蕉分组` token and any of the 6 `gemini-*` model IDs above, you can call native Gemini `:generateContent`, OpenAI `/v1/images/*`, and Async Tasks `/v1/images/tasks`:
 

@@ -5,17 +5,11 @@ description: GPT Image 文生图、图像编辑、GIF、SVG 与请求参数说�
 
 <img src="/gpt-avatar.svg" alt="GPT Image 插画" width="220" />
 
-本页介绍 GPT Image 系列的接口、可用模型、参数和常见调用方式。接口兼容 OpenAI Images 请求格式，API 根地址为 <code>https://api.klong.lat</code>，SDK 的 <code>base_url</code> 为 <code>https://api.klong.lat/v1</code>。所有请求使用 <code>Authorization: Bearer &lt;API_KEY&gt;</code>。
+本页介绍 **GPT Image 系列** 的模型后缀差异、专属参数（`-exact` 精确缩放、`mask` / `markup`、`gif` / `svg`）与尺寸矩阵。通用端点（OpenAI 五协议与异步 `/v1/images/tasks`）及认证方式详见 [统一图像接口总览](/docs/image/overview)。
 
-## 接口与模型
+## 可用模型与后缀差异
 
-| 方法与路径 | 用途 | 请求格式 |
-| --- | --- | --- |
-| <code>POST /v1/images/generations</code> | 文生图；也兼容带参考图的编辑请求 | JSON；参考图编辑兼容 multipart/form-data |
-| <code>POST /v1/images/edits</code> | 图生图、蒙版编辑 | JSON 或 multipart/form-data |
-| <code>POST /v1/images/tasks</code> + <code>GET /v1/images/tasks/&#123;task_id&#125;</code> | 异步提交与状态轮询（防长连接超时，详见[异步任务生图接口](/docs/image/async-tasks)） | JSON 或 multipart/form-data |
-
-GPT Image 全分组（<code>gpt-image</code>、<code>gpt-image codex</code>、<code>gpt-image ad</code>、<code>gpt-image 官转</code>）均统一支持 <code>/v1/images/generations</code>、<code>/v1/images/edits</code>（JSON 与 multipart/form-data，参考图与蒙版均兼容 URL、Base64 与文件流）、<code>/v1/chat/completions</code>（流式/非流式）、<code>/v1/responses</code>（流式/非流式）以及 <code>/v1/images/tasks</code> 异步任务；Chat 与 Responses 消息结构详见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
+以下模型在 `gpt-image`、`gpt-image codex`、`gpt-image ad`、`gpt-image 官转` 分组中均统一支持 OpenAI 全五协议：
 
 | 系列 | 可用模型名 |
 | --- | --- |

@@ -15,19 +15,7 @@ description: 使用 OpenAI 兼容的视频任务接口调用海螺 MiniMax H3 �
   - **首尾帧说明**：不支持独立 `last_frame` 尾帧字段，通过 `<Picture 1>` 等图片引用控制主体与起始画面。
 - **文戏 / 武戏专项风格**：独有 `style` 参数（`1`/`2` 细腻文戏表情叙事，`3`/`4` 高动态武戏动作打斗）与 `seed` 随机种子复现。
 
-## 接口与认证
-
-| 项目 | 值 |
-| --- | --- |
-| API 根地址 | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| 模型名称 | `minimax-h3` |
-| 认证请求头 | `Authorization: Bearer <API_KEY>` |
-| 令牌分组 | `视频分组` |
-| 提交任务 | `POST https://api.klong.lat/v1/videos` |
-| 查询任务 | `GET https://api.klong.lat/v1/videos/{task_id}` |
-| 下载视频 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
-
+> **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 ## 规格与计费
 
 | 项目 | 说明 |

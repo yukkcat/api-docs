@@ -5,19 +5,7 @@ description: Submit Muse text-to-video jobs through New API, poll their status, 
 
 Muse video generation is asynchronous: submit once, retain the returned task ID, query its status, then download the completed video through New API.
 
-## New API connection
-
-| Setting | Value |
-| --- | --- |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| Authentication | `Authorization: Bearer <NEW_API_KEY>` |
-| Token | A New API user token with access to `视频分组` |
-| Model | `muse-video` |
-| Submit | `POST /v1/videos` |
-| Query | `GET /v1/videos/{id}` |
-| Download | `GET /v1/videos/{id}/content` |
-
-Use the New API token for all three requests. The configured New API account's `GET /v1/models` response includes `muse-video`; visibility and access depend on the token's group and model permissions.
+> **Shared endpoints & auth**: `muse-video` (**`$0.20 / video`** flat rate, `720p` / `1080p`, up to `10` reference images) uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 
 ## Submit, query, and download
 

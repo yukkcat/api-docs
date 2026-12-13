@@ -1,0 +1,134 @@
+---
+title: 统一图像接口总览（一文通调全系画图模型）
+description: 全站画图模型统一支持 OpenAI 五大协议（Images、Chat、Responses、异步任务）与单次 n=1-10 并发出图；香蕉系列额外原生支持 Gemini 协议
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+小恐龙 API 已将全站主流画图大模型（**GPT Image 全系**、**Nano Banana 香蕉全系**、**即梦 Seedream 全系**、**xAI Grok Imagine 2.0**）统一到同一套标准接口体系下：
+
+- **全系统一 OpenAI 五协议**：所有画图分组与模型均同时支持 **`/v1/images/generations`**、**`/v1/images/edits`**（JSON 与 `multipart/form-data` 本地上传）、**`/v1/chat/completions`**（含流式 SSE）、**`/v1/responses`**（含流式 SSE）与 **异步任务 `/v1/images/tasks`**，切换模型只需修改 `"model"` 字段。
+- **香蕉系列额外开放第 6 套 Gemini 原生协议**：`香蕉分组`（`gemini-*`）与 `画图分组`（`nano-banana-*`）在 OpenAI 五协议基础上，均同时原生支持 `:generateContent` 与 `:streamGenerateContent?alt=sse`。
+- **全局批量并发与免公网图床**：全系支持 `n = 1`–`10` 批量生成，参考图兼容公网 URL、Data URL / Base64 及 `multipart/form-data` 本地文件直传；成品默认返回 R2 高速图床临时直链（保留约 24 小时），同步 `/v1/images/*` 亦可传 `response_format: "b64_json"` 获取原始 Base64。
+- **异步防断连 + 失败自动退费**：4K/8K 超清、多图层拆解或 `n > 1` 批量任务推荐使用 `POST /v1/images/tasks`，百毫秒内返回 `task_id`，失败自动按 `0` 张全额退费。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin) 下载配套插件一键接入。
+
+## 统一接口地址与协议矩阵
+
+| 协议入口 | 方法与路径 | 适用模型 | 说明 |
+| --- | --- | --- | --- |
+| **API 根地址 / SDK Base URL** | `https://api.klong.lat` / `https://api.klong.lat/v1` | 全部画图模型 | 统一请求头 `Authorization: Bearer <API_KEY>`（Gemini 原生也支持 `x-goog-api-key`） |
+| **OpenAI 同步文生图** | `POST /v1/images/generations` | 全部画图模型 | JSON 调用，支持 `n = 1`–`10`、`url` / `b64_json` |
+| **OpenAI 同步改图 / 蒙版** | `POST /v1/images/edits` | 全部画图模型 | 支持 `multipart/form-data` 本地直传与 JSON（URL / Base64） |
+| **OpenAI 对话生图** | `POST /v1/chat/completions` | 全部画图模型 | 适配聊天客户端与多轮修图，支持 `stream: true` SSE（[详解](/docs/image/openai-chat-responses)） |
+| **OpenAI Responses 生图** | `POST /v1/responses` | 全部画图模型 | 支持 `image_generation` 工具调用与 `stream: true` SSE（[详解](/docs/image/openai-chat-responses)） |
+| **统一异步画图任务** | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` | 全部画图模型 | 百毫秒返回 `task_id`，失败自动退费（[详解](/docs/image/async-tasks)） |
+| **Gemini 原生协议** | `POST /v1beta/models/{model}:generateContent` / `:streamGenerateContent?alt=sse` | **仅香蕉系列**（`香蕉分组` / `画图分组`） | 支持 `responseModalities: ["IMAGE"]`（Base64）或 `["TEXT"]`（R2 URL） |
+
+## 全系画图模型选型与价格总表
+
+各模型的接口协议完全一致，区别仅在于**所属分组、价格、分辨率档位与专属参数**；点击右侧链接查看各模型独有参数与尺寸表：
+
+| 模型系列与代表 ID | 所属分组 | 参考单价 | 最高分辨率 | 专属能力与参数亮点 | 模型专页 |
+| --- | --- | --- | --- | --- | --- |
+| **GPT Image 2.6 / 2.5 / 2**<br />(`gpt-image-2.6`、`-1k`、`-exact`、`-flare`、`-sunburst`) | `gpt-image` / `codex` / `ad` / `官转` | 见[定价页](https://api.klong.lat/pricing) | `4K` / 精确像素 | `-exact` 严格像素缩放、`mask` / `markup` 蒙版、GIF 动图、SVG 矢量 | [GPT Image 专页](/docs/image/gpt-image-2) |
+| **Nano Banana 3**<br />(`nano-banana-3` / `gemini-nano-banana-3`) | `画图分组` / `香蕉分组` | **`$0.08 / 张`** | **原生 `8K`** | 原生 RGBA 真透明、`upscale` 无损直超分、3–6 层拆解与分层 `SVG`、局部 `mask`、多帧 `GIF`、PDF/视频/YouTube、搜索联网 | [香蕉 3 专页](/docs/image/nano-banana-3) |
+| **Nano Banana 2.1 / Pro / 2**<br />(`nano-banana-2.1` / `-pro` / `-2` 及 `gemini-*`) | `画图分组` / `香蕉分组` | **`$0.05 / 张`** | `4K`（`2` 含 `512`） | 14 种比例（含 `1:4`–`8:1`）、最多 14 张参考图、PDF/视频输入、Thinking 思考与搜索联网 | [OpenAI 写法](/docs/image/nano-banana) / [Gemini 写法](/docs/image/gemini) |
+| **Nano Banana 2 Lite / 1**<br />(`nano-banana-2-lite` / `nano-banana` 及 `gemini-*`) | `画图分组` / `香蕉分组` | **`$0.03 / 张`** | 固定 `1K` | 高性价比低延迟文生图与改图（`2-lite` 另支持 PDF/视频输入） | [OpenAI 写法](/docs/image/nano-banana) / [Gemini 写法](/docs/image/gemini) |
+| **即梦 Seedream 5.5 / 5.0 Pro**<br />(`seedream-5.5` / `seedream-5.5-b` / `seedream-5.0-pro`) | `画图分组` | **`$0.08`–`$0.09 / 张`** | `4K`（同价） | 中英文排版文字精准渲染、1K/2K/4K 一口价 | [Seedream 专页](/docs/image/seedream) |
+| **xAI Grok Imagine 2.0**<br />(`grok-imagine-image-2.0`) | `画图分组` | **`$0.03 / 张`** | `4K` / 自定义像素 | 最多 14 张参考图融合、多轮对话修图、全尺寸一口价 | [Grok 专页](/docs/image/grok) |
+
+> **独立特惠分组提示**：控制台中的 **`香蕉2大甩卖`**（`$0.035 / 张`）仅包含 `gemini-3.1-flash-image-preview`，最高仅支持 **`2K` 分辨率**且仅开放 Gemini 原生协议；如需 `4K` 或 OpenAI / 异步协议，请使用 `香蕉分组` 或 `画图分组`。具体价格与模型可用性请以[定价页](https://api.klong.lat/pricing)为准。
+
+## 快速上手（同一套调用模板）
+
+只需把下方 `"model"` 替换为上表任意对应分组的模型 ID 即可：
+
+<Tabs items={['OpenAI Images（同步）', 'Chat / Responses（对话流式）', '异步任务（/v1/images/tasks）', 'Gemini 原生（仅香蕉）']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-3",
+    "prompt": "清晨阳光下的极简北欧风书房，窗外是雪山与松林，胶片质感",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "n": 1,
+    "response_format": "url"
+  }'
+```
+
+传参考图编辑时改用 `POST /v1/images/edits`（支持 `-F "image=@input.png"` 本地上传或 JSON 传入 `image` / `images` URL 与 Base64）。
+
+</Tab>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedream-5.5",
+    "stream": true,
+    "aspect_ratio": "16:9",
+    "messages": [
+      { "role": "user", "content": "一只戴着复古飞行员护目镜的可爱粉色小恐龙，温暖日落金光" }
+    ]
+  }'
+```
+
+也支持直接调用 `POST /v1/responses`（传 `input` 与可选 `tools: [{ "type": "image_generation" }]`），完整格式见 [Chat / Responses 生图](/docs/image/openai-chat-responses)。
+
+</Tab>
+<Tab>
+
+```bash
+# 1. 提交任务（支持 n = 1-10 并发批量，失败自动退费）
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-imagine-image-2.0",
+    "prompt": "赛博朋克雨夜街头，霓虹拉面摊前的机能风小恐龙，电影感广角",
+    "aspect_ratio": "16:9",
+    "size": "2K",
+    "n": 4
+  }'
+
+# 2. 轮询结果（status 为 completed 时读取 data[].url）
+curl https://api.klong.lat/v1/images/tasks/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+完整异步参数、multipart 文件上传与状态机说明见 [异步任务生图接口](/docs/image/async-tasks)。
+
+</Tab>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{ "role": "user", "parts": [{ "text": "一只玻璃质感的小恐龙微距摄影" }] }],
+    "generationConfig": {
+      "responseModalities": ["TEXT"],
+      "imageConfig": { "aspectRatio": "16:9", "imageSize": "4K" }
+    }
+  }'
+```
+
+`responseModalities` 传 `["TEXT"]` 返回 R2 图片直链，传 `["IMAGE"]` 返回标准 `inlineData` Base64；完整 Gemini 参数详见 [香蕉分组（Gemini 协议）](/docs/image/gemini)。
+
+</Tab>
+</Tabs>
+
+## 进阶参考
+
+- **通用尺寸与交付编码**：[图片尺寸、返回方式与文件编码](/docs/image/openai-parameters)
+- **Chat / Responses 与多轮修图**：[Chat / Responses 生图](/docs/image/openai-chat-responses)
+- **异步提交、轮询与退费规则**：[异步任务生图接口](/docs/image/async-tasks)
+- **下游 New API 站长插件接入**：[下游 New API 站长一键对接插件](/docs/image/new-api-plugin)

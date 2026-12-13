@@ -11,19 +11,7 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 | **`happywan-fixed`** | **Flat per clip** | **`4-45` s flat** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`, cannot mix with references) |
 | **`wan-3.0`** | Per second | `2-30` s | `480p` / `720p` / `1080p` | 10 images + 5 videos + 5 audios (≤ 15s media total) | No separate tail frame |
 
-## Endpoints and authentication
-
-| Item | Value |
-| --- | --- |
-| API Root | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| Models | `happywan`, `happywan-fixed`, `wan-3.0` |
-| Authentication | `Authorization: Bearer <API_KEY>` |
-| Token Group | `视频分组` |
-| Submit Task | `POST https://api.klong.lat/v1/videos` |
-| Query Task | `GET https://api.klong.lat/v1/videos/{task_id}` |
-| Download Video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
-
+> **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Pricing
 
 | Model | Resolution Tier | Generation / Flat Rate | Ref Video Surcharge (`$0` if omitted) |

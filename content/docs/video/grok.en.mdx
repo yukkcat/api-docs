@@ -5,19 +5,7 @@ description: Generate videos with xAI Grok Imagine 1.5 using the OpenAI-compatib
 
 `grok-imagine-video-1.5` uses the OpenAI-compatible asynchronous video workflow: submit a generation task to obtain a task `id`, poll until completion, and download the rendered MP4 file. It supports `1-15` second durations, `480p / 720p / 1080p` resolutions, first/last frame control, and up to `14` subject/style reference images.
 
-## Endpoints and authentication
-
-| Item | Value |
-| --- | --- |
-| API root | `https://api.klong.lat` |
-| SDK Base URL | `https://api.klong.lat/v1` |
-| Model ID | `grok-imagine-video-1.5` |
-| Authentication | `Authorization: Bearer <API_KEY>` |
-| Required token group | `视频分组` |
-| Submit task | `POST https://api.klong.lat/v1/videos` |
-| Poll task | `GET https://api.klong.lat/v1/videos/{task_id}` |
-| Download video | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
-
+> **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Specifications and pricing
 
 | Item | Details |

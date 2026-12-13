@@ -22,19 +22,7 @@ The examples on this page use OpenAI Images. **All 6 Nano Banana models in both 
 | `nano-banana-2-lite` | **`$0.03 / img`** | `1K` only | 10 standard (`1:1`–`21:9`), image refs | **Supported** (PDF, MP4, YouTube) | Lightweight thinking control | Not supported |
 | `nano-banana` | **`$0.03 / img`** | Fixed `1K` (omit `image_size`) | 10 standard (`1:1`–`21:9`), ≤3 imgs recommended | Not supported (text & images only) | Not supported | Not supported |
 
-## Endpoints and authentication
-
-| Item | Value |
-| --- | --- |
-| API root | `https://api.klong.lat` |
-| OpenAI SDK Base URL | `https://api.klong.lat/v1` |
-| Authentication | `Authorization: Bearer <API_KEY>` |
-| Image generation | `POST /v1/images/generations` |
-| Image editing | `POST /v1/images/edits` |
-| Chat / Responses image | `POST /v1/chat/completions`, `POST /v1/responses` (`stream: true` supported) |
-| Native Gemini generate / SSE (same key) | `POST /v1beta/models/{model}:generateContent`, `POST /v1beta/models/{model}:streamGenerateContent?alt=sse` |
-| Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
-| Example models | `nano-banana-3`, `nano-banana-2.1`, `nano-banana-2`, `nano-banana-pro` |
+> All 6 Nano Banana models support the unified **OpenAI 5-protocol suite + native Gemini protocol**; see the [Unified Image API Overview](/en/docs/image/overview) for shared endpoints and authentication.
 
 ## Generate an image (OpenAI, Gemini & Async with one key)
 
