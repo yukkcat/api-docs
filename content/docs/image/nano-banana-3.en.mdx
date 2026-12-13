@@ -780,22 +780,30 @@ curl https://api.klong.lat/v1/images/tasks \
 
 ## 7. OpenAI & Async full-parameter mapping
 
-When calling `POST /v1/images/generations`, `POST /v1/images/edits`, or `POST /v1/images/tasks`, Nano Banana 3 capabilities map as follows:
+When calling `POST /v1/images/generations`, `POST /v1/images/edits`, `POST /v1/chat/completions`, `POST /v1/responses`, or `POST /v1/images/tasks`, Nano Banana 3 capabilities map deterministically as follows (**resolution precedence**: `image_size` / `resolution` / `imageSize` > `size` tier or longest pixel edge > `quality` > default `1K`):
+
+| Target Gemini tier | `image_size` / `resolution` / `size` tokens | Pixel `size` longest-edge rule | `quality` mapping |
+| --- | --- | --- | --- |
+| **`1K`** (default) | `"1K"`, `"1024"`, `"1024px"`, `"IMAGE_SIZE_ONE_K"` | Longest edge `< 1800px` | Omitted, `"low"`, `"standard"`, `"auto"` |
+| **`2K`** | `"2K"`, `"2048"`, `"2048px"`, `"IMAGE_SIZE_TWO_K"` | Longest edge `1800`–`3499px` | `"medium"` / `"hd"` |
+| **`4K`** | `"4K"`, `"4096"`, `"4096px"`, `"IMAGE_SIZE_FOUR_K"` | Longest edge `3500`–`6999px` | `"high"` |
+| **`8K`** (Banana 3 exclusive) | `"8K"`, `"8192"`, `"8192px"`, `"IMAGE_SIZE_EIGHT_K"` | Longest edge `>= 7000px` | `"max"` / `"xhigh"` |
 
 | OpenAI / Async field | Native Gemini field | Values & notes |
 | --- | --- | --- |
-| `image_size` | `imageConfig.imageSize` | `"1K"`, `"2K"`, `"4K"`, **`"8K"`** (aliases: `resolution`, `imageSize`; or `quality: "max"` / `"xhigh"` for `8K`) |
-| `size` | `imageConfig.imageSize` / `aspectRatio` | Explicit pixels such as `"1024x1024"`, `"768x512"` (`64`-multiples in `256`–`4096` pass through natively on full-featured nodes), or ratio/tier syntax |
-| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` (omitting during edits or layer decomposition preserves input aspect ratio) |
+| `image_size` | `imageConfig.imageSize` | `"1K"`, `"2K"`, `"4K"`, **`"8K"`** (aliases: `resolution`, `imageSize`; or triggered via `quality` / pixel `size` above) |
+| `size` | `imageConfig.imageSize` / `aspectRatio` | Explicit pixels such as `"1024x1024"`, `"2560x1440"` (longest edge sets tier and nearest log-aspect snaps `aspectRatio`), or ratio/tier syntax |
+| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, `9:21`, plus `1:4`, `4:1`, `1:8`, `8:1` (omitting during edits or layer decomposition preserves input aspect ratio) |
 | `background` | `imageConfig.background` | `"transparent"` (true RGBA PNG or transparent GIF), `"opaque"`, `"auto"` |
 | `task` | `imageConfig.task` | `"upscale"` (official lossless direct upsampling; omit `prompt` and `aspect_ratio`), `"svg_layering"` (layered vector SVG) |
 | `mask` | `parts[].imageMetadata.referenceType: "MASK"` | Localized inpainting mask on `/v1/images/edits` (`alpha = 0` marks editable pixels); accepts multipart `mask` file or JSON URL / Data URL |
-| `thinking_level` / `complexity` | `thinkingConfig.thinkingLevel` | `"minimal"`, `"low"`, `"medium"` (default), `"high"` (aliases: `reasoning_effort`, `complexity`) |
+| `thinking_level` / `reasoning_effort` | `thinkingConfig.thinkingLevel` | `"minimal"`, `"low"`, `"medium"` (default), `"high"` (uppercased automatically; `thinkingLevel` / `thinkingConfig` also accepted) |
+| `google_search` / `image_search` | `tools[].googleSearch` | `google_search: true` (or `web_search: true`) enables Web Search; `image_search: true` enables Web + Image Search |
 | `image` / `images` / `image_url` / `reference_images` | `parts[].inlineData` | Up to 14 reference images via JSON URL / Data URL or multipart `image` / `image[]` |
 | `file` / `files` / `file_url` | `parts[].inlineData` (`application/pdf`) | PDF document input via multipart `-F "file=@report.pdf"` or JSON `"file_url": "https://..."` |
 | `video` / `video_url` | `parts[].inlineData` (`video/mp4`) | Video input via multipart `-F "video=@clip.mp4"` or JSON `"video_url": "https://..."` |
-| `youtube_url` | `parts[].fileData` (`video/mp4`) | Public YouTube video link (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) |
-| `output_format` | `responseFormat.image.mimeType` / `imageConfig.outputMimeType` | `"png"`, `"jpeg"`, `"webp"`, **`"svg"`** (layered SVG vector output), **`"gif"`** (looping GIF animation with optional `frame_count: 2..16` and `frame_duration_ms`) |
+| `youtube_url` | `parts[].fileData` (`video/*`) | Public YouTube video link (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) |
+| `output_format` + `output_compression` | `responseFormat.image.mimeType` / `imageConfig.outputMimeType` | `"png"`, `"jpeg"`, `"webp"`, **`"svg"`** (layered SVG vector output), **`"gif"`** (looping GIF animation with optional `frame_count: 2..16` and `frame_duration_ms`); `output_compression` accepts `0`–`100` |
 
 ---
 

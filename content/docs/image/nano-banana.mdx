@@ -22,7 +22,38 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `nano-banana-2-lite` | **`$0.03 / 张`** | 仅 `1K` | 10 种常规（`1:1`–`21:9`），单图/多图参考 | **支持**（PDF、MP4、YouTube） | 轻量思考控制 | 不支持 |
 | `nano-banana` | **`$0.03 / 张`** | 固定 `1K`（省略 `image_size`） | 10 种常规（`1:1`–`21:9`），建议 ≤3 张图 | 不支持（仅文本与图片） | 不支持 | 不支持 |
 
-> 全系 6 款香蕉模型均已接入统一 **OpenAI 五协议 + Gemini 原生第六协议**，通用接口地址与认证方式见 [统一图像接口总览](/docs/image/overview)。
+> 全系 6 款香蕉模型均已接入统一 **OpenAI 五协议 + Gemini 原生第六协议**，通用接口地址与认证方式见 [统一图像接口总览](/docs/image/overview)。下方「参数映射规则对照表」列出了 OpenAI / 异步参数到 Gemini 原生 `imageConfig` 的完整转换规则。
+
+## OpenAI 与 Gemini 参数映射规则对照表
+
+当你使用 OpenAI 协议（`/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`、`/v1/responses`）或异步任务（`/v1/images/tasks`）调用任意香蕉模型时，网关会按以下固定优先级自动转换为 Google 原生 Gemini `:generateContent` 参数：
+
+### 1. 分辨率档位映射（`image_size` / `size` / `quality` -> `imageConfig.imageSize`）
+
+**解析优先级**：`image_size` / `resolution` / `imageSize` > `size`（档位字面量或像素长边） > `quality` > 默认 `1K`。
+
+| Gemini 原生档位 | `image_size` / `resolution` / `size` 档位写法（大小写不敏感） | 像素 `size` 长边自动映射（`WxH`） | `quality` 映射 | 适用香蕉模型 |
+| --- | --- | --- | --- | --- |
+| **`512`** | `"512"`、`"512px"`、`"0.5K"`、`"IMAGE_SIZE_FIVE_TWELVE"` | 须显式传 `image_size` / `resolution` | 无 | 仅 `nano-banana-2` |
+| **`1K`**（默认） | `"1K"`、`"1024"`、`"1024px"`、`"IMAGE_SIZE_ONE_K"` | 长边 `< 1800px`（如 `1024x1024`、`1536x1024`） | 省略、`"low"`、`"standard"`、`"auto"` | 全系 6 款（`nano-banana` / `2-lite` 固定 `1K`） |
+| **`2K`** | `"2K"`、`"2048"`、`"2048px"`、`"IMAGE_SIZE_TWO_K"` | 长边 `1800`–`3499px`（如 `2048x2048`、`2560x1440`） | `"medium"` / `"hd"` | `nano-banana-3`、`2.1`、`pro`、`2` |
+| **`4K`** | `"4K"`、`"4096"`、`"4096px"`、`"IMAGE_SIZE_FOUR_K"` | 长边 `3500`–`6999px`（如 `3840x2160`、`4096x4096`） | `"high"`（非香蕉 3 传 `"max"` / `"xhigh"` 自动回落 `4K`） | `nano-banana-3`、`2.1`、`pro`、`2`（`香蕉2大甩卖` 最高 `2K`） |
+| **`8K`** | `"8K"`、`"8192"`、`"8192px"`、`"IMAGE_SIZE_EIGHT_K"` | 长边 `>= 7000px`（如 `8192x8192`、`7680x4320`） | `"max"` / `"xhigh"` | **仅 `nano-banana-3`**（其余模型自动降档至 `4K`） |
+
+### 2. 宽高比与扩展能力映射
+
+| OpenAI / 异步参数 | 对应 Gemini 原生字段 | 映射规则与取值 |
+| --- | --- | --- |
+| `aspect_ratio` / `aspectRatio` / `size` | `generationConfig.imageConfig.aspectRatio` | 优先取显式比例（`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9`、`9:21`、`1:4`、`4:1`、`1:8`、`8:1`）；若只传像素 `size`（如 `1920x1080`），按对数宽高比自动吸附到最接近的标准比例；有参考图且省略比例时不强制写 `1:1`，保持原图比例 |
+| `thinking_level` / `reasoning_effort` | `generationConfig.thinkingConfig.thinkingLevel` | `"minimal"` / `"low"` / `"medium"` / `"high"` 自动转为大写枚举；也支持直接透传 `thinkingConfig` 对象 |
+| `google_search` / `web_search` | `tools` | 传 `true` / `1` 自动注入 `[{"googleSearch": {}}]`（网页搜索联网增强） |
+| `image_search` | `tools` | 传 `true` / `1` 自动注入 `[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]`（网页 + 图片搜索） |
+| `background`（仅香蕉 3） | `imageConfig.background` | `"transparent"` -> `"TRANSPARENT"`（真 RGBA 透明背景），`"opaque"` -> `"OPAQUE"` |
+| `task`（仅香蕉 3） | `imageConfig.task` | `"upscale"` -> `"UPSCALE"`（直超分，须省略 `prompt` 与比例）；`"svg_layering"` 或 `output_format: "svg"` -> `"SVG_LAYERING"` |
+| `output_format` + `output_compression` | `imageConfig.outputMimeType` / `outputCompressionQuality` / `responseFormat` | `"png"` / `"jpeg"`（`"jpg"`） / `"webp"` / `"gif"` / `"svg"` 对应各自 MIME 类型；`output_compression` 取 `0`–`100` |
+| `response_format` | OpenAI 返回字段（非 Gemini 字段） | 默认 `"url"`（返回 24h R2 高速图床直链）；传 `"b64_json"` 返回纯 Base64（Gemini 原生协议用 `responseModalities: ["TEXT"]` / `["IMAGE"]` 控制） |
+| `image` / `images` / `file` / `video` / `youtube_url` | `contents[].parts[].inlineData` / `fileData` | URL、Data URL 与 multipart 上传的参考图、PDF、MP4 自动转为 `inlineData`；`youtube_url` 自动转为 `fileData` 直通 |
+| `n`（`1`–`10`） | 网关并发拆分合并 | 传 `n > 1` 时网关自动拆分为 `n` 路并行 `n = 1` 上游调用并合并 `data[]` 与 `usage` |
 
 ## 文生图（同令牌支持 OpenAI / Gemini / 异步协议）
 
@@ -313,7 +344,6 @@ for index, item in enumerate(result.data):
 
 2026-09-24 实测通过 Nano2/Pro 文生图和图生图、URL/Base64，以及部分 PNG/JPEG/WebP 组合。Nano2 还验证了标准 Chat 图生图和 Chat SSE，后者首次返回 400、重试后成功；这不是每种模型与协议组合均无错误的保证。
 
-- 建议使用 `n: 1`（批量抽卡可搭配 `/v1/images/tasks` 异步接口传 `n = 1`–`10`）；输入参考图数量与输出图片数量是两个概念，多图支持应按渠道验证。
-- `nano-banana-3` 已原生支持 `background: "transparent"`（输出真 RGBA 透明 PNG）、`8K` 档位与 `task: "upscale"` 无损直超分（详见[香蕉 3 专篇](/docs/image/nano-banana-3)）；其余早期 Nano 模型不支持通过 `background` 控制透明背景，全系当前 OpenAI Images 路由均不使用 `mask` 蒙版字段。
-- NewAPI 的 Chat 入口不接受 `response_format: "url"` 或 `"b64_json"` 这种字符串图片参数。使用分组默认交付方式，或改用本页 Images 接口按请求控制返回方式。
-- 本轮没有完成 Nano Responses 的端到端验证，不能仅替换 GPT Responses 示例中的模型名就视为已支持。Chat 已验证的请求与返回见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
+- 同步与异步接口均支持 `n = 1`–`10` 批量生成（推荐 `n > 1` 或 `4K`/`8K` 优先走 `/v1/images/tasks` 异步队列防超时）；输入参考图数量与输出图片数量相互独立。
+- `nano-banana-3` 已原生支持 `background: "transparent"`（输出真 RGBA 透明 PNG）、`8K` 档位（`image_size: "8K"` 或 `quality: "max"`）、`task: "upscale"` 无损直超分、`output_format: "svg"` 分层矢量、`output_format: "gif"` 动图与 `mask` 局部重绘（详见[香蕉 3 专篇](/docs/image/nano-banana-3)）；其余早期香蕉模型不支持这些香蕉 3 专属参数。
+- OpenAI Chat（`/v1/chat/completions`）与 Responses（`/v1/responses`）均已全线打通并支持流式 SSE，完整请求与响应结构见[对话与 Responses 生图](/docs/image/openai-chat-responses)。

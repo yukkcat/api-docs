@@ -22,7 +22,38 @@ The examples on this page use OpenAI Images. **All 6 Nano Banana models in both 
 | `nano-banana-2-lite` | **`$0.03 / img`** | `1K` only | 10 standard (`1:1`–`21:9`), image refs | **Supported** (PDF, MP4, YouTube) | Lightweight thinking control | Not supported |
 | `nano-banana` | **`$0.03 / img`** | Fixed `1K` (omit `image_size`) | 10 standard (`1:1`–`21:9`), ≤3 imgs recommended | Not supported (text & images only) | Not supported | Not supported |
 
-> All 6 Nano Banana models support the unified **OpenAI 5-protocol suite + native Gemini protocol**; see the [Unified Image API Overview](/en/docs/image/overview) for shared endpoints and authentication.
+> All 6 Nano Banana models support the unified **OpenAI 5-protocol suite + native Gemini protocol**; see the [Unified Image API Overview](/en/docs/image/overview) for shared endpoints and authentication. The parameter mapping tables below document the exact conversion rules from OpenAI / Async fields to native Gemini `imageConfig`.
+
+## OpenAI to Gemini Parameter Mapping Reference
+
+When you call any Nano Banana model via OpenAI endpoints (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`, `/v1/responses`) or Async Tasks (`/v1/images/tasks`), the gateway converts parameters into native Google Gemini `:generateContent` fields using these deterministic rules:
+
+### 1. Resolution tier mapping (`image_size` / `size` / `quality` -> `imageConfig.imageSize`)
+
+**Precedence**: `image_size` / `resolution` / `imageSize` > `size` (tier token or longest pixel edge) > `quality` > default `1K`.
+
+| Native Gemini tier | `image_size` / `resolution` / `size` tokens (case-insensitive) | Pixel `size` longest-edge rule (`WxH`) | `quality` mapping | Applicable models |
+| --- | --- | --- | --- | --- |
+| **`512`** | `"512"`, `"512px"`, `"0.5K"`, `"IMAGE_SIZE_FIVE_TWELVE"` | Must pass `image_size` / `resolution` explicitly | None | `nano-banana-2` only |
+| **`1K`** (default) | `"1K"`, `"1024"`, `"1024px"`, `"IMAGE_SIZE_ONE_K"` | Longest edge `< 1800px` (e.g. `1024x1024`, `1536x1024`) | Omitted, `"low"`, `"standard"`, `"auto"` | All 6 models (`nano-banana` / `2-lite` fixed `1K`) |
+| **`2K`** | `"2K"`, `"2048"`, `"2048px"`, `"IMAGE_SIZE_TWO_K"` | Longest edge `1800`–`3499px` (e.g. `2048x2048`, `2560x1440`) | `"medium"` / `"hd"` | `nano-banana-3`, `2.1`, `pro`, `2` |
+| **`4K`** | `"4K"`, `"4096"`, `"4096px"`, `"IMAGE_SIZE_FOUR_K"` | Longest edge `3500`–`6999px` (e.g. `3840x2160`, `4096x4096`) | `"high"` (`"max"` / `"xhigh"` on non-Banana-3 falls back to `4K`) | `nano-banana-3`, `2.1`, `pro`, `2` (`香蕉2大甩卖` max `2K`) |
+| **`8K`** | `"8K"`, `"8192"`, `"8192px"`, `"IMAGE_SIZE_EIGHT_K"` | Longest edge `>= 7000px` (e.g. `8192x8192`, `7680x4320`) | `"max"` / `"xhigh"` | **`nano-banana-3` only** (other models fall back to `4K`) |
+
+### 2. Aspect ratio and extended capability mapping
+
+| OpenAI / Async field | Native Gemini field | Mapping rules & accepted values |
+| --- | --- | --- |
+| `aspect_ratio` / `aspectRatio` / `size` | `generationConfig.imageConfig.aspectRatio` | Uses explicit ratio first (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`, `9:21`, `1:4`, `4:1`, `1:8`, `8:1`); pixel `size` values (e.g. `1920x1080`) snap to the closest valid ratio by log-aspect distance; omitted on reference edits preserves input aspect ratio |
+| `thinking_level` / `reasoning_effort` | `generationConfig.thinkingConfig.thinkingLevel` | `"minimal"` / `"low"` / `"medium"` / `"high"` uppercased automatically; full `thinkingConfig` object also passes through |
+| `google_search` / `web_search` | `tools` | Truthy (`true` / `1`) injects `[{"googleSearch": {}}]` for Web Search Grounding |
+| `image_search` | `tools` | Truthy (`true` / `1`) injects `[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]` for Web + Image Search |
+| `background` (Banana 3 only) | `imageConfig.background` | `"transparent"` -> `"TRANSPARENT"` (true RGBA alpha), `"opaque"` -> `"OPAQUE"` |
+| `task` (Banana 3 only) | `imageConfig.task` | `"upscale"` -> `"UPSCALE"` (omit `prompt` and ratio); `"svg_layering"` or `output_format: "svg"` -> `"SVG_LAYERING"` |
+| `output_format` + `output_compression` | `imageConfig.outputMimeType` / `outputCompressionQuality` / `responseFormat` | `"png"`, `"jpeg"` (`"jpg"`), `"webp"`, `"gif"`, `"svg"` mapped to corresponding MIME types; `output_compression` accepts `0`–`100` |
+| `response_format` | OpenAI delivery selector | Defaults to `"url"` (24h R2 direct URL); `"b64_json"` returns raw Base64 (native Gemini uses `responseModalities: ["TEXT"]` vs `["IMAGE"]`) |
+| `image` / `images` / `file` / `video` / `youtube_url` | `contents[].parts[].inlineData` / `fileData` | URL, Data URL, and multipart images, PDFs, and MP4 videos map to `inlineData`; `youtube_url` maps directly to `fileData` |
+| `n` (`1`–`10`) | Gateway parallel fan-out | When `n > 1`, the gateway fans out `n` parallel `n = 1` upstream requests and merges `data[]` and `usage` |
 
 ## Generate an image (OpenAI, Gemini & Async with one key)
 
@@ -311,7 +342,6 @@ These responses omit usage and other fields. Images responses differ from Chat M
 
 Live testing on September 24, 2026 covered Nano2/Pro generation and editing, URL/Base64, and selected PNG/JPEG/WebP combinations. Nano2 standard Chat editing and Chat SSE were also tested; SSE initially returned 400 and succeeded on retry. This does not establish error-free behavior for every model and protocol combination.
 
-- Prefer `n: 1` on synchronous calls (or `n = 1`–`10` via `/v1/images/tasks`); reference-image count and output-image count are independent.
-- `nano-banana-3` natively supports `background: "transparent"` (true RGBA PNG), `8K` output, and `task: "upscale"` lossless upsampling (see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)). Earlier Nano models do not support transparent-background control via `background`, and `mask` is not used on Nano OpenAI Images routes.
-- NewAPI Chat rejects string image selectors such as `response_format: "url"` or `"b64_json"`. Use the group's delivery default, or use the Images endpoints on this page for per-request delivery selection.
-- Nano Responses was not verified end to end in this run. Merely replacing the model in a GPT Responses example does not establish support. See [Chat and Responses images](/en/docs/image/openai-chat-responses) for verified Chat requests and responses.
+- Both synchronous and async endpoints support `n = 1`–`10` batching (prefer `/v1/images/tasks` for `n > 1` or `4K`/`8K` to avoid client timeouts); reference-image count and output-image count are independent.
+- `nano-banana-3` natively supports `background: "transparent"` (true RGBA PNG), `8K` (`image_size: "8K"` or `quality: "max"`), `task: "upscale"` lossless upsampling, `output_format: "svg"` layered vectors, `output_format: "gif"` animations, and `mask` inpainting (see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)); earlier Nano models do not support these Banana 3 exclusive fields.
+- OpenAI Chat (`/v1/chat/completions`) and Responses (`/v1/responses`) are fully enabled with SSE streaming across all 6 Banana models; see [Chat and Responses images](/en/docs/image/openai-chat-responses).

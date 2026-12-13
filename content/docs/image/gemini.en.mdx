@@ -22,7 +22,7 @@ Gemini image requests use `contents` and `generationConfig`, with results in `ca
 | `gemini-3.1-flash-lite-image` | **`$0.03 / img`** | `nano-banana-2-lite` | `1K` only | Text/image/PDF/MP4/YouTube inputs & 10 standard ratios for cost-effective low-latency generation and editing |
 | `gemini-2.5-flash-image` | **`$0.03 / img`** | `nano-banana` | Fixed `1K` (omit `imageSize`) | Classic 1st-gen 1K generation and editing (10 standard ratios; **text & image inputs only, no PDF/video**) |
 
-This page focuses on the native Gemini request shape; your `香蕉分组` key can also call `/v1/images/generations`, `/v1/images/edits`, and `/v1/images/tasks` directly using the `gemini-*` model IDs above. For OpenAI Images examples, see [Drawing group (Nano Banana)](/en/docs/image/nano-banana); for async polling, see [Asynchronous Image Tasks](/en/docs/image/async-tasks).
+This page focuses on the native Gemini request shape; your `香蕉分组` key can also call `/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`, `/v1/responses`, and `/v1/images/tasks` directly using the `gemini-*` model IDs above. See [Drawing group (Nano Banana)](/en/docs/image/nano-banana) for the full OpenAI-to-Gemini field & resolution mapping table, and [Asynchronous Image Tasks](/en/docs/image/async-tasks) for async polling.
 
 This page describes Klong's Gemini-compatible endpoint. Using `responseModalities` to select URL/Base64 is this platform's compatibility convention, not a rule to apply to every Google Gemini service.
 

@@ -22,7 +22,7 @@ Gemini 图片接口使用 `contents` 和 `generationConfig`，返回 `candidates
 | `gemini-3.1-flash-lite-image` | **`$0.03 / 张`** | `nano-banana-2-lite` | 仅 `1K` | 文本/图片/PDF/MP4/YouTube 输入与 10 种常规宽高比，面向高性价比低延迟生图与改图 |
 | `gemini-2.5-flash-image` | **`$0.03 / 张`** | `nano-banana` | 固定 `1K`（省略 `imageSize`） | 一代经典单图生成与编辑（10 种常规宽高比，**仅支持文本与图片输入，不支持 PDF/视频**） |
 
-本页主要展示 Gemini 原生协议格式；使用 `香蕉分组` 令牌同样可直接按 OpenAI Images 格式（`/v1/images/generations`、`/v1/images/edits`）或异步任务格式（`/v1/images/tasks`）传入上表 `gemini-*` 模型 ID 调用，OpenAI 参数写法详见[画图分组（Nano Banana）](/docs/image/nano-banana)，异步轮询详见[异步任务生图接口](/docs/image/async-tasks)。
+本页主要展示 Gemini 原生协议格式；使用 `香蕉分组` 令牌同样可直接按 OpenAI Images / Chat / Responses 格式或异步任务格式（`/v1/images/tasks`）传入上表 `gemini-*` 模型 ID 调用，完整 OpenAI 与 Gemini 字段及档位映射规则见[画图分组（Nano Banana）](/docs/image/nano-banana)，异步轮询详见[异步任务生图接口](/docs/image/async-tasks)。
 
 本页描述 Klong 的 Gemini 兼容接口。下文用 `responseModalities` 选择 URL/Base64，是本平台的兼容约定，不应套用到所有 Google Gemini 服务。
 

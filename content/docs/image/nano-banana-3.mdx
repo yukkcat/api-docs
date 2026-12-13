@@ -780,22 +780,30 @@ curl https://api.klong.lat/v1/images/tasks \
 
 ## 7. OpenAI 与异步协议满血参数对照表
 
-使用画图分组或香蕉分组调用 `POST /v1/images/generations`、`POST /v1/images/edits` 或 `POST /v1/images/tasks` 时，支持以下完整扩展参数：
+使用画图分组或香蕉分组调用 `POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions`、`POST /v1/responses` 或 `POST /v1/images/tasks` 时，支持以下完整扩展参数（**分辨率解析优先级**：`image_size` / `resolution` / `imageSize` > `size` 档位或像素长边 > `quality` > 默认 `1K`）：
+
+| 分辨率目标档位 | `image_size` / `resolution` / `size` 档位写法 | 像素 `size` 长边自动映射 | `quality` 映射 |
+| --- | --- | --- | --- |
+| **`1K`**（默认） | `"1K"`、`"1024"`、`"1024px"`、`"IMAGE_SIZE_ONE_K"` | 长边 `< 1800px` | 省略、`"low"`、`"standard"`、`"auto"` |
+| **`2K`** | `"2K"`、`"2048"`、`"2048px"`、`"IMAGE_SIZE_TWO_K"` | 长边 `1800`–`3499px` | `"medium"` / `"hd"` |
+| **`4K`** | `"4K"`、`"4096"`、`"4096px"`、`"IMAGE_SIZE_FOUR_K"` | 长边 `3500`–`6999px` | `"high"` |
+| **`8K`**（香蕉 3 独占） | `"8K"`、`"8192"`、`"8192px"`、`"IMAGE_SIZE_EIGHT_K"` | 长边 `>= 7000px` | `"max"` / `"xhigh"` |
 
 | OpenAI / 异步参数 | 对应 Gemini 原生字段 | 取值与说明 |
 | --- | --- | --- |
-| `image_size` | `imageConfig.imageSize` | `"1K"`、`"2K"`、`"4K"`、**`"8K"`**（兼容别名 `resolution`、`imageSize`；或 `quality: "max"` / `"xhigh"` 触发 `8K`） |
-| `size` | `imageConfig.imageSize` / `aspectRatio` | 明确像素宽高如 `"1024x1024"`、`"768x512"`（`256`–`4096` 内 `64` 的倍数在满血节点可原生直出），也兼容比例或档位写法 |
-| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`、`2:3`、`3:2`、`3:4`、`4:3`、`4:5`、`5:4`、`9:16`、`16:9`、`21:9` 及超长宽比 `1:4`、`4:1`、`1:8`、`8:1`（改图或图层拆解省略该字段时自动保持原图比例） |
+| `image_size` | `imageConfig.imageSize` | `"1K"`、`"2K"`、`"4K"`、**`"8K"`**（兼容别名 `resolution`、`imageSize`；或按上表通过 `quality` / 像素 `size` 触发） |
+| `size` | `imageConfig.imageSize` / `aspectRatio` | 明确像素宽高如 `"1024x1024"`、`"2560x1440"`（自动按长边映射档位并按最近对数比例吸附 `aspectRatio`），也兼容比例或档位字面量 |
+| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`、`2:3`、`3:2`、`3:4`、`4:3`、`4:5`、`5:4`、`9:16`、`16:9`、`21:9`、`9:21` 及超长宽比 `1:4`、`4:1`、`1:8`、`8:1`（改图或图层拆解省略该字段时自动保持原图比例） |
 | `background` | `imageConfig.background` | `"transparent"`（输出真 RGBA PNG 或透明 GIF）、`"opaque"`、`"auto"` |
 | `task` | `imageConfig.task` | `"upscale"`（官方无损构图直超分，须省略 `prompt` 与 `aspect_ratio`）、`"svg_layering"`（分层矢量图） |
 | `mask` | `parts[].imageMetadata.referenceType: "MASK"` | `/v1/images/edits` 局部重绘遮罩（透明像素 `alpha = 0` 为重绘区）；支持 multipart `mask` 文件或 JSON URL / Data URL |
-| `thinking_level` / `complexity` | `thinkingConfig.thinkingLevel` | `"minimal"`、`"low"`、`"medium"`（默认）、`"high"`（兼容别名 `reasoning_effort`、`complexity`） |
+| `thinking_level` / `reasoning_effort` | `thinkingConfig.thinkingLevel` | `"minimal"`、`"low"`、`"medium"`（默认）、`"high"`（自动转大写，兼容 `thinkingLevel` / `thinkingConfig`） |
+| `google_search` / `image_search` | `tools[].googleSearch` | `google_search: true`（或 `web_search: true`）开启网页搜索；`image_search: true` 同时开启网页 + 图片搜索 |
 | `image` / `images` / `image_url` / `reference_images` | `parts[].inlineData` | 单张或多张参考图片（最多 14 张）；JSON 传 URL / Data URL，multipart 传 `image` 或 `image[]` |
 | `file` / `files` / `file_url` | `parts[].inlineData` (`application/pdf`) | PDF 文档输入；multipart 传 `-F "file=@report.pdf"`，JSON 传 `"file_url": "https://..."` |
 | `video` / `video_url` | `parts[].inlineData` (`video/mp4`) | 视频文件输入；multipart 传 `-F "video=@clip.mp4"`，JSON 传 `"video_url": "https://..."` |
-| `youtube_url` | `parts[].fileData` (`video/mp4`) | 公开 YouTube 视频链接（支持 `youtube.com/watch?v=...`、`youtu.be/...`、`youtube.com/shorts/...`） |
-| `output_format` | `responseFormat.image.mimeType` / `imageConfig.outputMimeType` | `"png"`、`"jpeg"`、`"webp"`、**`"svg"`**（分层 SVG 矢量直出）、**`"gif"`**（多帧循环动图，可配 `frame_count: 2..16` 与 `frame_duration_ms`） |
+| `youtube_url` | `parts[].fileData` (`video/*`) | 公开 YouTube 视频链接（支持 `youtube.com/watch?v=...`、`youtu.be/...`、`youtube.com/shorts/...`） |
+| `output_format` + `output_compression` | `responseFormat.image.mimeType` / `imageConfig.outputMimeType` | `"png"`、`"jpeg"`、`"webp"`、**`"svg"`**（分层 SVG 矢量直出）、**`"gif"`**（多帧循环动图，可配 `frame_count: 2..16` 与 `frame_duration_ms`）；`output_compression` 取 `0`–`100` |
 
 ---
 
