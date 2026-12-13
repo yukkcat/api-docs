@@ -5,7 +5,7 @@ description: OpenAI Images text-to-image, reference image editing, and pricing f
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-This guide covers ByteDance Seedream 5.5 and 5.0 Pro models in the `画图分组` (Drawing group). All models use standard OpenAI Images endpoints (`POST /v1/images/generations` and `POST /v1/images/edits`), support 1K / 2K / 4K generation with crisp bilingual typography rendering, and charge a flat per-image rate across all resolutions.
+This guide covers ByteDance Seedream 5.5 and 5.0 Pro models in the `画图分组` (Drawing group). All models are unified across **all 5 OpenAI image endpoints** (`POST /v1/images/generations`, `POST /v1/images/edits`, `POST /v1/chat/completions` incl. streaming, `POST /v1/responses` incl. streaming, and async `POST /v1/images/tasks`), support 1K / 2K / 4K generation, `n = 1`–`10` batching, and crisp bilingual typography rendering at a flat per-image rate across all resolutions.
 
 ## Endpoints and authentication
 
@@ -17,6 +17,7 @@ This guide covers ByteDance Seedream 5.5 and 5.0 Pro models in the `画图分组
 | Required token group | API key assigned to `画图分组` |
 | Text-to-image | `POST https://api.klong.lat/v1/images/generations` |
 | Reference image editing | `POST https://api.klong.lat/v1/images/edits` |
+| Chat / Responses image | `POST /v1/chat/completions`, `POST /v1/responses` (streaming supported; see [Chat / Responses Images](/en/docs/image/openai-chat-responses)) |
 | Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
 
 ## Models and pricing
@@ -124,7 +125,7 @@ JSON reference fields accept `image`, `images`, `image_url`, or `reference_image
 | `size` | string | Optional: explicit `WxH` pixels (such as `"3840x2160"`), aspect ratio (`"16:9"`), or resolution tier (`"1K"`, `"2K"`, `"4K"`) |
 | `aspect_ratio` | string | Optional: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, or `"21:9"` |
 | `image_size` | string | Optional: `"1K"`, `"2K"`, or `"4K"` (alias: `resolution`) |
-| `n` | integer | Optional: number of images to generate, default `1` (billed per generated image) |
+| `n` | integer | Optional: number of images to generate, `1`–`10` (default `1`, billed per generated image) |
 | `quality` | string | Optional: `"high"` or `"auto"` |
 | `response_format` | string | Optional: `"url"` (default) or `"b64_json"` |
 

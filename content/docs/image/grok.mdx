@@ -5,7 +5,7 @@ description: 画图分组中 xAI Grok Imagine 2.0 的 OpenAI Images、Chat 对�
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-本页介绍 `画图分组` 中 `grok-imagine-image-2.0` 的调用方式。接口同时兼容 **OpenAI Images**（`/v1/images/generations`、`/v1/images/edits`）与 **OpenAI Chat Completions**（`/v1/chat/completions`，支持非流式与 `stream: true` SSE 流式返回），支持 `1K / 2K / 4K` 及自定义像素尺寸出图、最多 `14` 张参考图融合与多轮对话修图，所有尺寸统一按张一口价计费。
+本页介绍 `画图分组` 中 `grok-imagine-image-2.0` 的调用方式。接口统一兼容 **OpenAI 全五协议**（`/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions` 含流式、`/v1/responses` 含流式及异步 `/v1/images/tasks`），支持 `1K / 2K / 4K` 及自定义像素尺寸出图、最多 `14` 张参考图融合与多轮对话修图，所有尺寸统一按张一口价计费。
 
 ## 接口与认证
 
@@ -19,7 +19,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 文生图 / 参考图生成 | `POST https://api.klong.lat/v1/images/generations` |
 | 本地上传参考图编辑 | `POST https://api.klong.lat/v1/images/edits` |
 | 异步任务提交 / 查询 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（详见[异步任务生图接口](/docs/image/async-tasks)） |
-| 对话生图 / 多轮修图 | `POST https://api.klong.lat/v1/chat/completions`（支持 `stream: true`） |
+| 对话 / Responses 生图 | `POST /v1/chat/completions`、`POST /v1/responses`（均支持 `stream: true`） |
 | 计费标准 | **`$0.03 / 张`**（1K / 2K / 4K 及自定义尺寸同价） |
 
 ## 文生图示例

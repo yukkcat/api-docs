@@ -3,7 +3,7 @@ title: Chat / Responses Images
 description: Message inputs, image tools, response formats, and SSE for OpenAI image models
 ---
 
-This page describes the platform's `/v1/chat/completions` and `/v1/responses` image endpoints. All GPT Image groups (`gpt-image`, `gpt-image codex`, `gpt-image ad`, `gpt-image 官转`) as well as Banana and Grok image groups are unified across all five OpenAI endpoints (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions` with streaming, `/v1/responses` with streaming, and `/v1/images/tasks` async). Channels whose underlying upstream only serves `/v1/images/*` are bridged transparently, so callers do not need to switch protocols per group. Check the [pricing page](https://api.klong.lat/pricing) for current models and pricing multipliers.
+This page describes the platform's `/v1/chat/completions` and `/v1/responses` image endpoints. All GPT Image groups (`gpt-image`, `gpt-image codex`, `gpt-image ad`, `gpt-image 官转`) as well as Banana, Seedream, and Grok image groups are unified across all five OpenAI endpoints (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions` with streaming, `/v1/responses` with streaming, and `/v1/images/tasks` async; Banana additionally supports native Gemini `:generateContent`), so callers do not need to switch protocols per group. Check the [pricing page](https://api.klong.lat/pricing) for current models and pricing multipliers.
 
 See [GPT Image series](/en/docs/image/gpt-image-2) for Images generation and editing, and [Image Dimensions, Delivery, and Encoding](/en/docs/image/openai-parameters) for dimensions, exact resizing, and encoding. All requests use `Authorization: Bearer <API_KEY>`. There is no separate `/chat` endpoint.
 

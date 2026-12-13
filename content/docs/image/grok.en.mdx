@@ -5,7 +5,7 @@ description: OpenAI Images, Chat Completions generation, multi-reference editing
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group). It supports both **OpenAI Images** (`/v1/images/generations`, `/v1/images/edits`) and **OpenAI Chat Completions** (`/v1/chat/completions`, both non-streaming JSON and `stream: true` SSE), outputs `1K / 2K / 4K` tiers or custom `WxH` pixel dimensions, accepts up to `14` reference images or multi-turn conversational edits, and bills a flat per-image rate across all sizes.
+This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group). It is unified across **all 5 OpenAI image endpoints** (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions` incl. `stream: true` SSE, `/v1/responses` incl. streaming, and async `/v1/images/tasks`), outputs `1K / 2K / 4K` tiers or custom `WxH` pixel dimensions, accepts up to `14` reference images or multi-turn conversational edits, and bills a flat per-image rate across all sizes.
 
 ## Endpoints and authentication
 
@@ -19,7 +19,7 @@ This guide covers `grok-imagine-image-2.0` in the `画图分组` (Drawing group)
 | Generation | `POST https://api.klong.lat/v1/images/generations` |
 | Multipart file edit | `POST https://api.klong.lat/v1/images/edits` |
 | Async task submit / poll | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (see [Asynchronous Image Tasks](/en/docs/image/async-tasks)) |
-| Chat generation & multi-turn edit | `POST https://api.klong.lat/v1/chat/completions` (`stream: true` supported) |
+| Chat / Responses image & edit | `POST /v1/chat/completions`, `POST /v1/responses` (`stream: true` supported) |
 | Price | **`$0.03 / image`** (flat rate across 1K, 2K, 4K, and custom pixels) |
 
 ## Generate an image

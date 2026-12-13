@@ -5,7 +5,7 @@ description: 画图分组中即梦 Seedream 5.5 / 5.0 Pro 的 OpenAI Images 文�
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-本页介绍 `画图分组` 中即梦 Seedream 5.5 / 5.0 Pro 系列模型的调用方式。接口完全兼容 OpenAI Images 标准格式（`POST /v1/images/generations` 与 `POST /v1/images/edits`），支持 1K / 2K / 4K 多档分辨率生成与中英文文字精准渲染，且同一模型不同分辨率采用按张一口价计费。
+本页介绍 `画图分组` 中即梦 Seedream 5.5 / 5.0 Pro 系列模型的调用方式。接口统一兼容 **OpenAI 全五协议**（`POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions` 含流式、`POST /v1/responses` 含流式与异步 `POST /v1/images/tasks`），支持 1K / 2K / 4K 多档分辨率生成、单次 `n = 1`–`10` 并发出图与中英文文字精准渲染，且同一模型不同分辨率采用按张一口价计费。
 
 ## 接口与认证
 
@@ -17,6 +17,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 令牌要求 | 具备 `画图分组` 访问权限的 API Key |
 | 文生图 | `POST https://api.klong.lat/v1/images/generations` |
 | 参考图编辑（图生图） | `POST https://api.klong.lat/v1/images/edits` |
+| 对话 / Responses 生图 | `POST /v1/chat/completions`、`POST /v1/responses`（均支持 `stream: true`，详见[Chat / Responses 生图](/docs/image/openai-chat-responses)） |
 | 异步任务提交 / 查询 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（详见[异步任务生图接口](/docs/image/async-tasks)） |
 
 ## 可用模型与计费
@@ -124,7 +125,7 @@ JSON 请求中的参考图字段兼容 `image`、`images`、`image_url`、`refer
 | `size` | string | 可选：推荐传明确像素尺寸（如 `"3840x2160"`），也兼容比例（`"16:9"`）或档位（`"1K"` / `"2K"` / `"4K"`） |
 | `aspect_ratio` | string | 可选：宽高比，如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`、`"3:2"`、`"2:3"`、`"21:9"` |
 | `image_size` | string | 可选：分辨率档位 `"1K"`、`"2K"`、`"4K"`（兼容别名 `resolution`） |
-| `n` | integer | 可选：生成图片张数，默认 `1`（按实际返回张数计费） |
+| `n` | integer | 可选：生成图片张数，支持 `1`–`10`（默认 `1`，按实际返回张数计费） |
 | `quality` | string | 可选：`"high"` 或 `"auto"` |
 | `response_format` | string | 可选：`"url"`（默认，返回图片临时直链）或 `"b64_json"`（返回无前缀 Base64） |
 
