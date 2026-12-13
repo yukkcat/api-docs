@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Async Image Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.1.0
+// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.2.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「系统设置 -> 任务插件」上传本文件并确认状态为「已启用」。
@@ -105,17 +105,22 @@ export const meta = {
   name: {en: "Klong Image Official", zh: "小恐龙画图官方插件"},
   icon: "Dalle.Color",
   description: {
-    en: "Official Klong API downstream async image plugin (/v1/images/tasks) supporting Nano Banana 3 (8K, RGBA transparent, lossless upscale, multi-layer, PDF/MP4/YouTube), GPT-Image, Seedream, and Grok with direct file uploads and automatic failure refunds.",
-    zh: "小恐龙 API（api.klong.lat）官方全系画图异步任务下游对接插件（/v1/images/tasks），一键接入香蕉 3 满血 8K/透明背景/无损直超分/多图层拆解/PDF与视频生图、即梦 Seedream、Grok 与 GPT-Image 全系列，免对象存储支持本地文件直传，失败自动退费。",
+    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, GPT-Image, Seedream & Grok.",
+    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、Seedream、Grok 与 GPT-Image。",
   },
-  version: "1.1.0",
-  author: {name: "Klong AI"},
+  version: "1.2.0",
+  website: "https://docs.klong.lat/docs/image/new-api-plugin",
+  author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
   allowedHosts: ["api.klong.lat", "api.klong-ai.com"],
   upstreams: ["vendor", "new_api"],
   models: SUPPORTED_MODELS,
   fetchMode: "per_task",
   auth: "api_key",
+  keyHint: {
+    en: "Klong API key for 画图分组 / 香蕉分组 / gpt-image",
+    zh: "填写在小恐龙 API 创建的对应分组（画图分组 / 香蕉分组 / gpt-image）sk-... 令牌",
+  },
   usageSchema: SCHEMA_ALL_4,
   usageProfiles: [
     {
@@ -236,11 +241,15 @@ function detectResolutionTier(body, modelName) {
 function normalizeImageRequestBody(rawBody, fallbackModel) {
   if (!isObject(rawBody)) throw new Error("Request body must be an object");
   const model = canonicalModel(fallbackModel || rawBody.model);
-  const isUpscale = trimmed(rawBody.task).toLowerCase() === "upscale";
-  const prompt = isUpscale ? trimmed(rawBody.prompt) : requiredString(rawBody.prompt, "prompt");
+  const taskKind = trimmed(rawBody.task).toLowerCase();
+  const promptOptional =
+    taskKind === "upscale" ||
+    taskKind === "layer_decomposition" ||
+    taskKind === "svg_layering";
+  const prompt = promptOptional ? trimmed(rawBody.prompt) : requiredString(rawBody.prompt, "prompt");
   const n = parseCountN(rawBody.n);
 
-  const out = isUpscale && !prompt ? {model, n} : {model, prompt, n};
+  const out = promptOptional && !prompt ? {model, n} : {model, prompt, n};
   for (const k of Object.keys(rawBody)) {
     if (k === "model" || k === "prompt" || k === "n") continue;
     const v = rawBody[k];
@@ -490,16 +499,29 @@ function extractImageEntries(dataObj) {
   if (!isObject(dataObj) || !Array.isArray(dataObj.data)) return [];
   const out = [];
   for (const item of dataObj.data) {
-    if (isObject(item) && typeof item.url === "string" && item.url.trim()) {
-      const entry = {url: item.url.trim()};
-      if (typeof item.revised_prompt === "string" && item.revised_prompt.trim()) {
-        entry.revised_prompt = item.revised_prompt.trim();
-      }
-      if (typeof item.mime_type === "string" && item.mime_type.trim()) {
-        entry.mime_type = item.mime_type.trim();
-      }
-      out.push(entry);
+    if (!isObject(item)) continue;
+    const hasUrl = typeof item.url === "string" && item.url.trim();
+    const hasB64 = typeof item.b64_json === "string" && item.b64_json.trim();
+    if (!hasUrl && !hasB64) continue;
+    const entry = {};
+    if (hasUrl) entry.url = item.url.trim();
+    if (hasB64) entry.b64_json = item.b64_json.trim();
+    if (typeof item.revised_prompt === "string" && item.revised_prompt.trim()) {
+      entry.revised_prompt = item.revised_prompt.trim();
     }
+    if (typeof item.mime_type === "string" && item.mime_type.trim()) {
+      entry.mime_type = item.mime_type.trim();
+    }
+    if (typeof item.format === "string" && item.format.trim()) {
+      entry.format = item.format.trim();
+    }
+    if (typeof item.layer_index === "number" && Number.isFinite(item.layer_index)) {
+      entry.layer_index = item.layer_index;
+    }
+    if (typeof item.layer_name === "string" && item.layer_name.trim()) {
+      entry.layer_name = item.layer_name.trim();
+    }
+    out.push(entry);
   }
   return out;
 }

@@ -3,10 +3,10 @@ title: Downstream New API Gateway Plugin
 description: Official turnkey async image task plugin and sync passthrough channel guide for downstream New API administrators
 ---
 
-If you operate your own **New API gateway (`v1.0.0-rc.48` or newer with Task Plugin support)**, you can onboard the entire Klong image model lineup — including full-featured **`nano-banana-3`** (native `8K`, true RGBA transparency, lossless `upscale`, multi-layer spatial decomposition, and PDF / MP4 / YouTube multimodal generation), **`seedream-5.5`**, **`grok-imagine-image-2.0`**, and the **`gpt-image-2.6`** series — in **2 minutes** using two complementary modes:
+If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard the entire Klong image model lineup — including full-featured **`nano-banana-3`** (native `8K`, true RGBA transparency, lossless `upscale`, multi-layer spatial decomposition, and PDF / MP4 / YouTube multimodal generation), **`seedream-5.5`**, **`grok-imagine-image-2.0`**, and the **`gpt-image-2.6`** series — in **2 minutes** using two complementary modes:
 
-1. **Official Async Image Task Plugin `klong-image-partner.js` (Recommended)**: Enables `POST /v1/images/tasks` and `GET /v1/images/tasks/{task_id}` on your gateway, **eliminating long-connection timeouts on 4K/8K, multi-layer, and PDF/video requests**, streaming local multipart uploads (`image`, `file`, `video`, `mask`) without deploying your own R2/S3 bucket, billing by actual generated image count, and automatically refunding failed tasks.
-2. **Synchronous OpenAI / Gemini Passthrough Channels (No plugin required, can run alongside async)**: Standard `OpenAI` and `Google Gemini` channels with **Pass-through Request Body** enabled for `/v1/images/generations`, `/v1/images/edits`, and `:generateContent`.
+1. **Official Async Image Task Plugin `klong-image-partner.js` (`v1.2.0`, Recommended)**: Enables `POST /v1/images/tasks` and `GET /v1/images/tasks/{task_id}` on your gateway, **eliminating long-connection timeouts on 4K/8K, multi-layer, and PDF/video requests**, streaming local multipart uploads (`image`, `file`, `video`, `mask`) without deploying your own R2/S3 bucket, billing by actual generated image count, and automatically refunding failed tasks.
+2. **Synchronous OpenAI / Gemini Passthrough Channels (No plugin required, can run alongside async)**: Standard `OpenAI` and `Google Gemini` channels with **Pass-through Request Body** enabled for `/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`, `/v1/responses`, and native Gemini `:generateContent`.
 
 > **Note**: Application developers calling `/v1/images/tasks` or `/v1/images/generations` directly from scripts or clients do **not** need to download this plugin — see [Async Image Tasks API](/en/docs/image/async-tasks) or [Nano Banana 3 Guide](/en/docs/image/nano-banana-3).
 
@@ -18,7 +18,7 @@ If you operate your own **New API gateway (`v1.0.0-rc.48` or newer with Task Plu
 
 Download the plugin file directly or pull it via CLI:
 
-- **Direct download**: <a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">Download klong-image-partner.js (v1.1.0 — full dynamic passthrough)</a>
+- **Direct download**: <a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">Download klong-image-partner.js (v1.2.0 — full dynamic passthrough)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
@@ -26,7 +26,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
 
 1. Open your New API admin console and navigate to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and select `klong-image-partner.js`.
-3. Verify that **Klong Image Official** (`klong-image-partner`, version `1.1.0`) is **Enabled**. Version `1.1.0` dynamically forwards all custom JSON and multipart parameters automatically so future model parameters work without upgrading the plugin.
+3. Verify that **Klong Image Official** (`klong-image-partner`, version `1.2.0`) is **Enabled**. Version `1.2.0` dynamically forwards all custom JSON and multipart parameters, allows prompt-optional `layer_decomposition` / `svg_layering` tasks, and preserves layered output metadata (`format`, `layer_index`, `layer_name`) automatically.
 
 ---
 
@@ -65,11 +65,14 @@ The plugin reports both **`image_count`** (actual delivered image count, automat
 #### Option A: Flat per-image pricing (`1:1` Klong base cost templates — adjust for your markup)
 
 ```js
-// nano-banana-3 (Klong Draw Group base cost: $0.10 / image across 512 ~ 8K)
-tier("image", u("image_count") * 0.10)
+// nano-banana-3 (Klong Draw Group base cost: $0.08 / image across 512 ~ 8K)
+tier("image", u("image_count") * 0.08)
 
-// nano-banana-2.1 / nano-banana-pro / nano-banana-2 / nano-banana-2-lite / nano-banana ($0.05 / image)
+// nano-banana-2.1 / nano-banana-pro / nano-banana-2 ($0.05 / image)
 tier("image", u("image_count") * 0.05)
+
+// nano-banana-2-lite / nano-banana ($0.03 / image)
+tier("image", u("image_count") * 0.03)
 
 // grok-imagine-image-2.0 ($0.05 / image; check live pricing page)
 tier("image", u("image_count") * 0.05)
@@ -77,28 +80,30 @@ tier("image", u("image_count") * 0.05)
 // seedream-5.5 / seedream-5.5-b / seedream-5.0-pro (~$0.08 - $0.09 / image)
 tier("image", u("image_count") * 0.08)
 
-// gpt-image-2 / gpt-image-2.5 / gpt-image-2.6 series ($1.00 / image)
+// gpt-image-2 / gpt-image-2.5 / gpt-image-2.6 series (adjust per your gpt-image group ratio)
 tier("image", u("image_count") * 1.00)
 ```
 
 #### Option B: Custom resolution-tiered retail pricing (`1K` / `2K` / `4K` / `8K`)
 
-Even though Klong bills `nano-banana-3` at a flat `$0.10 / image`, you can optionally charge tiered retail rates for `4K` and `8K` using `resolution_tier`:
+Even though Klong bills `nano-banana-3` at a flat `$0.08 / image`, you can optionally charge tiered retail rates for `4K` and `8K` using `resolution_tier`:
 
 ```js
-// Example custom retail tiers for nano-banana-3 (1K/2K $0.12 | 4K $0.16 | 8K $0.22 / image)
+// Example custom retail tiers for nano-banana-3 (1K/2K $0.10 | 4K $0.14 | 8K $0.20 / image)
 u("resolution_tier") == "8k"
-  ? tier("8K", u("image_count") * 0.22)
+  ? tier("8K", u("image_count") * 0.20)
   : u("resolution_tier") == "4k"
-    ? tier("4K", u("image_count") * 0.16)
-    : tier("1K_2K", u("image_count") * 0.12)
+    ? tier("4K", u("image_count") * 0.14)
+    : tier("1K_2K", u("image_count") * 0.10)
 ```
+
+> **Sync + Async Coexistence Tip (New API `v1.0.0-rc.52`)**: When the same model is served by both an ordinary sync passthrough channel and this async task plugin, keep ordinary per-call pricing at the model level and place the `u("image_count")` expression above inside the **`klong-image-partner`** plugin override under Model Pricing.
 
 ---
 
 ## 2. Synchronous OpenAI & Gemini Passthrough Channels (Optional, No Plugin Needed)
 
-You can run standard synchronous channels alongside the async plugin so downstream clients can also call `/v1/images/generations`, `/v1/images/edits`, and `:generateContent`:
+You can run standard synchronous channels alongside the async plugin so downstream clients can also call all unified OpenAI endpoints (`/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`, `/v1/responses`) and native Gemini `:generateContent` for Banana models:
 
 1. **Synchronous OpenAI Images Channel (`画图分组` / `gpt-image`)**:
    - **Type**: `OpenAI`

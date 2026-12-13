@@ -3,10 +3,10 @@ title: 下游 New API 站长一键对接插件
 description: 面向下游 New API 站点管理员的官方异步画图任务插件与同步透传渠道配置指南
 ---
 
-如果你自己运营着基于 **New API（`v1.0.0-rc.48` 及以上支持任务插件的版本）** 的二级或企业内部 API 站点，可以通过以下两种方式在 **2 分钟内**完整接入小恐龙全系画图模型（含满血 **`nano-banana-3` 8K / 真透明背景 / 无损直超分 / 多图层拆解 / PDF 与视频多模态生图**、**`seedream-5.5`**、**`grok-imagine-image-2.0`** 与 **`gpt-image-2.6`** 全系列）：
+如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的二级或企业内部 API 站点，可以通过以下两种方式在 **2 分钟内**完整接入小恐龙全系画图模型（含满血 **`nano-banana-3` 8K / 真透明背景 / 无损直超分 / 多图层拆解 / PDF 与视频多模态生图**、**`seedream-5.5`**、**`grok-imagine-image-2.0`** 与 **`gpt-image-2.6`** 全系列）：
 
-1. **异步画图任务插件 `klong-image-partner.js`（强烈推荐）**：一键开通 `POST /v1/images/tasks` 与 `GET /v1/images/tasks/{task_id}` 异步队列接口，**完美规避 4K / 8K、多图层拆解与 PDF / 视频生图的长连接超时问题**；免对象存储支持本地图片 / PDF / MP4 直传，按实际产出张数精准结算，失败自动全额退费。
-2. **同步 OpenAI / Gemini 透传渠道（免插件可并行开启）**：新建标准 `OpenAI` 或 `Gemini` 渠道并开启「透传请求体」，即可同步对外提供 `/v1/images/generations`、`/v1/images/edits` 与 Gemini 原生 `:generateContent`。
+1. **异步画图任务插件 `klong-image-partner.js`（`v1.2.0`，强烈推荐）**：一键开通 `POST /v1/images/tasks` 与 `GET /v1/images/tasks/{task_id}` 异步队列接口，**完美规避 4K / 8K、多图层拆解与 PDF / 视频生图的长连接超时问题**；免对象存储支持本地图片 / PDF / MP4 直传，按实际产出张数精准结算，失败自动全额退费。
+2. **同步 OpenAI / Gemini 透传渠道（免插件可并行开启）**：新建标准 `OpenAI` 或 `Google Gemini` 渠道并开启「透传请求体」，即可同步对外提供 `/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`、`/v1/responses` 与香蕉系列 Gemini 原生 `:generateContent`。
 
 > **提示**：如果你是普通业务开发者、脚本调用或 AI 客户端用户（非搭建 New API 中转站），**无需下载此插件**，直接阅读 [异步任务生图接口](/docs/image/async-tasks) 或 [香蕉 3 满血指南](/docs/image/nano-banana-3) 调用接口即可。
 
@@ -18,7 +18,7 @@ description: 面向下游 New API 站点管理员的官方异步画图任务插�
 
 点击下方链接直接下载插件文件（或通过服务器命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">点击下载 klong-image-partner.js（v1.1.0，全参数动态透传版）</a>
+- **直接下载**：<a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">点击下载 klong-image-partner.js（v1.2.0，全参数动态透传版）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
@@ -26,7 +26,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择 `klong-image-partner.js` 上传。
-3. 上传后在列表中确认 **「小恐龙画图官方插件」**（标识 `klong-image-partner`，版本 `1.1.0`）状态为 **已启用**。`v1.1.0` 采用动态字段透传引擎，上游未来新增任何图像参数均无需重新升级插件。
+3. 上传后在列表中确认 **「小恐龙画图官方插件」**（标识 `klong-image-partner`，版本 `1.2.0`）状态为 **已启用**。`v1.2.0` 采用动态字段透传引擎，新增无提示词多图层拆解（`layer_decomposition` / `svg_layering`）与图层元数据（`format`、`layer_index`、`layer_name`）透传，上游未来新增图像参数均无需重新升级插件。
 
 ---
 
@@ -65,11 +65,14 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
 #### 方案 A：按张一口价模板（1:1 基准成本示例，请自行乘以你的利润系数）
 
 ```js
-// nano-banana-3（小恐龙画图分组基准价：$0.10 / 张，512 ~ 8K 同价）
-tier("image", u("image_count") * 0.10)
+// nano-banana-3（小恐龙画图分组基准价：$0.08 / 张，512 ~ 8K 同价）
+tier("image", u("image_count") * 0.08)
 
-// nano-banana-2.1 / nano-banana-pro / nano-banana-2 / nano-banana-2-lite / nano-banana（基准价：$0.05 / 张）
+// nano-banana-2.1 / nano-banana-pro / nano-banana-2（基准价：$0.05 / 张）
 tier("image", u("image_count") * 0.05)
+
+// nano-banana-2-lite / nano-banana（基准价：$0.03 / 张）
+tier("image", u("image_count") * 0.03)
 
 // grok-imagine-image-2.0（基准价：$0.05 / 张，以实时定价页为准）
 tier("image", u("image_count") * 0.05)
@@ -77,30 +80,32 @@ tier("image", u("image_count") * 0.05)
 // seedream-5.5 / seedream-5.5-b / seedream-5.0-pro（基准价约 $0.08 ~ $0.09 / 张）
 tier("image", u("image_count") * 0.08)
 
-// gpt-image-2 / gpt-image-2.5 / gpt-image-2.6 系列（基准价：$1.00 / 张）
+// gpt-image-2 / gpt-image-2.5 / gpt-image-2.6 系列（基准价请按对应 gpt-image 分组实时倍率折算）
 tier("image", u("image_count") * 1.00)
 ```
 
 #### 方案 B：下游自定义 1K / 2K / 4K / 8K 阶梯售价模板（可选）
 
-虽然小恐龙上游对 `nano-banana-3` 采用 `$0.10 / 张` 全分辨率一口价，但如果你希望在自己的站点对 `4K` / `8K` 设置差异化零售价，可直接使用内置 `resolution_tier` 档位：
+虽然小恐龙上游对 `nano-banana-3` 采用 `$0.08 / 张` 全分辨率一口价，但如果你希望在自己的站点对 `4K` / `8K` 设置差异化零售价，可直接使用内置 `resolution_tier` 档位：
 
 ```js
-// 示例：下游自定义 nano-banana-3 分辨率阶梯零售价（1K/2K $0.12 | 4K $0.16 | 8K $0.22 / 张）
+// 示例：下游自定义 nano-banana-3 分辨率阶梯零售价（1K/2K $0.10 | 4K $0.14 | 8K $0.20 / 张）
 u("resolution_tier") == "8k"
-  ? tier("8K", u("image_count") * 0.22)
+  ? tier("8K", u("image_count") * 0.20)
   : u("resolution_tier") == "4k"
-    ? tier("4K", u("image_count") * 0.16)
-    : tier("1K_2K", u("image_count") * 0.12)
+    ? tier("4K", u("image_count") * 0.14)
+    : tier("1K_2K", u("image_count") * 0.10)
 ```
 
+> **同步 + 异步并行定价提示（New API `v1.0.0-rc.52`）**：如果同一个模型同时挂了普通同步透传渠道与本异步任务插件，请在模型层级保留普通按次定价，并将上方 `u("image_count")` 表达式配置在「模型定价」中对应 **`klong-image-partner`** 插件覆写项下，互不冲突。
+>
 > **汇率换算提示**：小恐龙站内采用 **`$1 = ¥1.00` 人民币（1:1）** 计价。若你的下游站点采用 `$1 = ¥7` 或其他充值汇率，请按你的站点汇率折算单价系数。
 
 ---
 
-## 二、同步生图与编辑渠道接入（免插件，推荐同时配置）
+## 二、同步生图与对话渠道接入（免插件，推荐同时配置）
 
-除了 `/v1/images/tasks` 异步任务接口外，你还可以同时配置普通同步渠道，让下游客户直接调用标准 OpenAI Images（`/v1/images/generations`、`/v1/images/edits`）与 Gemini 原生（`/v1beta/models/...:generateContent`）：
+除了 `/v1/images/tasks` 异步任务接口外，你还可以同时配置普通同步渠道，让下游客户直接调用全站统一的 OpenAI 同步协议（`/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`、`/v1/responses`）与香蕉系列 Gemini 原生协议（`/v1beta/models/...:generateContent`）：
 
 1. **同步 OpenAI Images 渠道（`画图分组` / `gpt-image`）**：
    - 在「渠道 -> 添加渠道」中选择类型为 **`OpenAI`**

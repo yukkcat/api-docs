@@ -11,7 +11,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 - **香蕉系列额外开放第 6 套 Gemini 原生协议**：`香蕉分组`（`gemini-*`）与 `画图分组`（`nano-banana-*`）在 OpenAI 五协议基础上，均同时原生支持 `:generateContent` 与 `:streamGenerateContent?alt=sse`。
 - **全局批量并发与免公网图床**：全系支持 `n = 1`–`10` 批量生成，参考图兼容公网 URL、Data URL / Base64 及 `multipart/form-data` 本地文件直传；成品默认返回 R2 高速图床临时直链（保留约 24 小时），同步 `/v1/images/*` 亦可传 `response_format: "b64_json"` 获取原始 Base64。
 - **异步防断连 + 失败自动退费**：4K/8K 超清、多图层拆解或 `n > 1` 批量任务推荐使用 `POST /v1/images/tasks`，百毫秒内返回 `task_id`，失败自动按 `0` 张全额退费。
-- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin) 下载配套插件一键接入。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin) 下载最新官方插件（`v1.2.0`，适配最新版 New API `v1.0.0-rc.52`）一键接入。
 
 ## 统一接口地址与协议矩阵
 

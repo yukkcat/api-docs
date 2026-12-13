@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.4.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.5.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -12,9 +12,9 @@
 const DEFAULT_BASE_URL = "https://api.klong.lat";
 
 const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
-const MAX_TOTAL_UPLOAD_BYTES = 100 * 1024 * 1024;
+const MAX_TOTAL_UPLOAD_BYTES = 150 * 1024 * 1024;
 
 const MODEL_SPECS = {
   "grok-imagine-video-1.5": {
@@ -167,8 +167,8 @@ const ALL_MODELS = Object.keys(MODEL_SPECS);
 const MODEL_CASES = new Map(ALL_MODELS.map((m) => [m.toLowerCase(), m]));
 
 const ALLOWED_FIELDS = new Set([
-  "model", "prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
-  "enable_audio", "extra_parameters", "watermark",
+  "model", "prompt", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
+  "enable_audio", "generate_audio", "camera_fixed", "fps", "extra_parameters", "watermark",
   "task_mode", "mode", "video_url",
   "input_reference", "image", "image_url", "reference_image",
   "first_frame", "firstFrame", "start_image_url",
@@ -274,18 +274,25 @@ export const meta = {
   apiVersion: 1,
   key: "klong-video-partner",
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
+  icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin supporting all 18 models, direct file uploads, Base64, and measured reference-video billing.",
-    zh: "小恐龙 API（api.klong.lat）官方全系视频下游对接插件，一键支持全部 18 款模型、本地文件直传、Base64、阶梯/参考视频结算与制品预览。",
+    en: "Official Klong API downstream video plugin for all 18 models with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 18 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.4.0",
-  author: {name: "Klong AI"},
+  version: "1.5.0",
+  website: "https://docs.klong.lat/docs/video/new-api-plugin",
+  author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
+  allowedHosts: ["api.klong.lat", "api.klong-ai.com"],
   upstreams: ["vendor", "new_api"],
   models: ALL_MODELS,
   fetchMode: "per_task",
   protocols: ["openai_video"],
   auth: "api_key",
+  keyHint: {
+    en: "Klong API key for 视频分组 (https://api.klong.lat/keys)",
+    zh: "填写在小恐龙 API 创建的「视频分组」sk-... 令牌",
+  },
   usageSchema: SCHEMA_ALL,
   usageProfiles: [
     {models: ["seedance2.0-mini", "seedance2.0-fast", "seedance2.5-flash"], schema: SCHEMA_SD_2},
@@ -408,7 +415,7 @@ function decodeBody(body) {
       }
     } else {
       if (values.length !== 1) throw new Error("Each scalar form field must occur once: " + key);
-      if (key === "enable_audio") {
+      if (key === "enable_audio" || key === "generate_audio" || key === "camera_fixed" || key === "watermark") {
         const low = values[0].trim().toLowerCase();
         out[key] = low === "false" || low === "0" ? false : true;
       } else {
@@ -431,7 +438,7 @@ function decodeBody(body) {
       }
       totalBytes += file.size;
       if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
-        throw new Error("Total uploaded media size exceeds 100 MiB");
+        throw new Error("Total uploaded media size exceeds 150 MiB");
       }
       const placeholder = {
         __fileRef: file.ref,

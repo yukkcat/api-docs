@@ -11,7 +11,7 @@ Klong API unifies all image generation models (**GPT Image series**, **Nano Bana
 - **Native Gemini 6th Protocol for Banana**: Both `香蕉分组` (`gemini-*`) and `画图分组` (`nano-banana-*`) additionally support native Gemini `:generateContent` and `:streamGenerateContent?alt=sse` on the same group token.
 - **Global `n = 1`–`10` Batching & Zero Image Hosting Needed**: Reference images accept public HTTPS URLs, Data URLs / raw Base64, and `multipart/form-data` direct file uploads. Outputs default to fast 24h R2 URLs (or `b64_json` when requested on `/v1/images/*`).
 - **Async Protection & Auto-Refund**: Use `POST /v1/images/tasks` for 4K/8K outputs, multi-layer decomposition, or `n > 1` batches; returns a `task_id` in under 100ms and automatically refunds 100% on failure.
-- **Downstream New API Operators**: Install the companion plugins in minutes via the [Downstream New API Gateway Plugin Guide](/en/docs/image/new-api-plugin).
+- **Downstream New API Operators**: Install our latest companion plugin (`v1.2.0`, built for latest New API `v1.0.0-rc.52`) in minutes via the [Downstream New API Gateway Plugin Guide](/en/docs/image/new-api-plugin).
 
 ## Unified Endpoints & Protocol Matrix
 
