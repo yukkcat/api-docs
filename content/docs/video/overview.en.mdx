@@ -42,7 +42,7 @@ Klong API unifies all **18 video generation models** (ByteDance Seedance 11-mode
 | `seedance2.5-flash-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | **Supported** (`first_frame` and/or `last_frame`) | **Supported** (`video_url` or 1 ref video) |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (ref + output ≤ 25s) | Not supported |
 | `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
-| `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
+| `happywan-fixed` *(paused)* | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
 | `magi2` | `4-30s` | Fixed `1080p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (use image+video refs) | Not supported |
@@ -59,7 +59,7 @@ Klong API unifies all **18 video generation models** (ByteDance Seedance 11-mode
 | `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | None | [Grok Guide](/en/docs/video/grok) |
 | `minimax-h3` | `3-15s` | `$0.06/s` | `$0.08/s` (768P) | `$0.09/s` (1088P) | `$0.11/s` (1440P) | None | [MiniMax H3 Guide](/en/docs/video/h3) |
 | `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
-| `happywan` | `4-45s` | `$0.12/s` | `$0.18/s` (720P) | `$0.30/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Wan & HappyWan Guide](/en/docs/video/wan) |
+| `happywan` | `4-45s` | `$0.15/s` | `$0.24/s` (720P) | `$0.45/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Wan & HappyWan Guide](/en/docs/video/wan) |
 | `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.5-promo` | `4-30s` | `$0.15/s` | `$0.23/s` (720P) | `$0.45/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Seedance Guide](/en/docs/video/seedance) |
 | `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Wan & HappyWan Guide](/en/docs/video/wan) |
@@ -75,7 +75,7 @@ Klong API unifies all **18 video generation models** (ByteDance Seedance 11-mode
 | `seedance2.0-mini-fixed` | `4-15s` flat | Fixed `720p` | **`$0.60 / clip`** | None | `$0.04/s` at 15s 720P; 9 images + up to 3 combined video/audio refs ([Guide](/en/docs/video/seedance)) |
 | `seedance2.0-fast-fixed` | `4-15s` flat | Fixed `720p` | **`$0.90 / clip`** | None | Fast 720P flat rate (`$0.06/s` at 15s); 9 images + up to 3 combined video/audio refs ([Guide](/en/docs/video/seedance)) |
 | `seedance2.0-fixed` | `2-15s` flat | Fixed `720p` | **`$2.70 / clip`** | None | High-quality 15s 720P flat rate; native face support + 9 img / 3 vid / 3 aud ([Guide](/en/docs/video/seedance)) |
-| `happywan-fixed` | `4-45s` flat | `480p` / `720p` / `1080p` | **480P `$2.40 / clip`**<br />**720P `$4.95 / clip`**<br />**1080P `$9.90 / clip`** | 480P `+$0.12/s`<br />720P `+$0.18/s`<br />1080P `+$0.30/s` | Up to **45s continuous shots**; 50 images + 10 videos + 10 audios (≤ 70 total) + keyframes ([Guide](/en/docs/video/wan)) |
+| `happywan-fixed` *(paused)* | `4-45s` flat | `480p` / `720p` / `1080p` | **Temporarily hidden** (use `happywan`) | - | Flat-rate tier temporarily hidden; please use per-second `happywan` ([Guide](/en/docs/video/wan)) |
 | `seedance2.5-flash-fixed` | `4-30s` flat | Fixed `720p` | **`$3.90 / clip`** | None | `$0.13/s` at 30s; first/last frame + 10 img / 5 vid / 5 aud + edit/extend ([Guide](/en/docs/video/seedance)) |
 | `seedance2.5-fixed` | `4-30s` flat | Fixed `720p` | **`$4.50 / clip`** | None | `$0.15/s` at 30s; flagship 720P flat rate, 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/seedance)) |
 | `magi2` | `4-30s` flat | Fixed `1080p` | **`$4.50 / clip`** | None | 1080P long-form flat rate; 10 images + 5 videos + 5 audios ([Guide](/en/docs/video/magi)) |

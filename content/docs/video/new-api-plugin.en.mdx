@@ -60,7 +60,7 @@ u("resolution") == "1440p" ? tier("1440p", u("seconds") * 0.11) : u("resolution"
 u("resolution") == "720p" ? tier("720p", u("seconds") * 0.15) : tier("480p", u("seconds") * 0.08)
 
 // happywan (4-45s per-second + measured reference video seconds)
-u("resolution") == "480p" ? tier("480P", u("seconds") * 0.12 + u("video_ref_seconds") * 0.12) : u("resolution") == "720p" ? tier("720P", u("seconds") * 0.18 + u("video_ref_seconds") * 0.18) : tier("1080P", u("seconds") * 0.30 + u("video_ref_seconds") * 0.30)
+u("resolution") == "480p" ? tier("480P", u("seconds") * 0.15 + u("video_ref_seconds") * 0.15) : u("resolution") == "720p" ? tier("720P", u("seconds") * 0.24 + u("video_ref_seconds") * 0.24) : tier("1080P", u("seconds") * 0.45 + u("video_ref_seconds") * 0.45)
 
 // seedance2.0-fast
 u("resolution") == "720p" ? tier("720p", u("seconds") * 0.20) : tier("480p", u("seconds") * 0.15)

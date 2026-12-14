@@ -8,7 +8,7 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 | Model (`model`) | Billing | Duration | Resolutions | Multimodal Reference Limits | First / Last Frame |
 | --- | --- | --- | --- | --- | --- |
 | **`happywan`** | Per second | **`4-45` s** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`, cannot mix with references) |
-| **`happywan-fixed`** | **Flat per clip** | **`4-45` s flat** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`, cannot mix with references) |
+| **`happywan-fixed`** *(temporarily hidden)* | **Flat per clip** | **`4-45` s flat** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (temporarily paused; please use **`happywan`**) |
 | **`wan-3.0`** | Per second | `2-30` s | `480p` / `720p` / `1080p` | 10 images + 5 videos + 5 audios (≤ 15s media total) | No separate tail frame |
 
 > **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
@@ -16,8 +16,8 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 
 | Model | Resolution Tier | Generation / Flat Rate | Ref Video Surcharge (`$0` if omitted) |
 | --- | --- | --- | --- |
-| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.12 / s`**<br />**`$0.18 / s`**<br />**`$0.30 / s`** | `+$0.12 / s`<br />`+$0.18 / s`<br />`+$0.30 / s` |
-| **`happywan-fixed`** (`4-45s` flat) | `480P`<br />`720P`<br />`1080P` | **`$2.40 / clip`**<br />**`$4.95 / clip`**<br />**`$9.90 / clip`** | `+$0.12 / s`<br />`+$0.18 / s`<br />`+$0.30 / s` |
+| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.15 / s`**<br />**`$0.24 / s`**<br />**`$0.45 / s`** | `+$0.15 / s`<br />`+$0.24 / s`<br />`+$0.45 / s` |
+| **`happywan-fixed`** *(temporarily hidden)* | `480P` / `720P` / `1080P` | **Temporarily hidden** (use `happywan`) | - |
 | **`wan-3.0`** (`2-30s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.17 / s`**<br />**`$0.38 / s`**<br />**`$0.62 / s`** | None |
 
 Reference images, keyframes, and reference audio incur no surcharge (`happywan` / `happywan-fixed` require at least one image or video when passing reference audio). Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
@@ -61,9 +61,9 @@ curl --fail-with-body \
   }'
 ```
 
-### First & last frame transition (`happywan` / `happywan-fixed`)
+### First & last frame transition (`happywan`)
 
-Both `happywan` and `happywan-fixed` support dedicated `first_frame` / `last_frame` control (`last_frame` requires `first_frame` and cannot be mixed with `reference_*` inputs):
+`happywan` supports dedicated `first_frame` / `last_frame` control (`last_frame` requires `first_frame` and cannot be mixed with `reference_*` inputs):
 
 ```bash
 curl --fail-with-body \
@@ -71,7 +71,7 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "happywan-fixed",
+    "model": "happywan",
     "prompt": "Smooth timelapse transition from a sunlit stone street at dawn to glowing lanterns at night",
     "seconds": 10,
     "resolution": "720p",
