@@ -38,9 +38,9 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `seedance2.0-fast-fixed` | `4-15s` | 固定 `720p` | **最多 9 张** | **最多 3 段** (≤ 15s) | **最多 3 段** (视频+音频 ≤ 3) | 不支持独立尾帧（支持全 6 比例与多参考） | 不支持 |
 | `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** | **最多 3 段** (总计 ≤ 12) | 不支持独立尾帧（支持单/多图引导） | **支持** (`480p/720p`，1 段源视频) |
 | `seedance2.0-mini-fixed` | `4-15s` | 固定 `720p` | **最多 9 张** | **最多 3 段** (≤ 15s) | **最多 3 段** (视频+音频 ≤ 3) | 不支持独立尾帧（支持全 6 比例与多参考） | 不支持 |
-| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **最多 30 张** | **最多 10 段** (`480p/720p`) | **最多 10 段** (总计 ≤ 50) | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **最多 30 张** | **最多 10 段** (`480p/720p`) | **最多 10 段** (总计 ≤ 50) | **支持**（原生过人脸；首帧或首尾帧过渡，最高 `4k`） | **支持** (`480p/720p`，1 段源视频) |
 | `seedance2.5-promo` | `4-30s` | `480p` / `720p` / `1080p` | **最多 30 张** | **最多 10 段** (1.8-30.2s) | **最多 10 段** (总计 ≤ 50) | **支持**（原生过人脸；首帧或首尾帧过渡） | 不支持 |
-| `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **最多 30 张** | **最多 10 段** | **最多 10 段** (总计 ≤ 50) | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持** (`480p/720p`，1 段源视频) |
+| `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **最多 30 张**（含参考视频 ≤ 10 张） | **最多 5 段** | **最多 10 段**（含参考视频 ≤ 5 段） | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持 `edit`**（暂不支持 `extend`，`480p/720p`） |
 | `seedance2.5-flash-fixed` | `4-30s` | 固定 `720p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | **支持**（首帧、尾帧可单传或同传） | **支持** (`video_url` 或 1 段参考视频) |
 | `seedance2.5-fixed` | `4-30s` | 固定 `720p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | 不支持独立尾帧（参考视频+生成总时长 ≤ 25s） | 不支持 |
 | `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
@@ -67,7 +67,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `wan-3.0` | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 无附加 | [Wan & HappyWan 详解](/docs/video/wan) |
 | `seedance2.0` | `4-15s` | `$0.20/秒` | `$0.30/秒` (720P) | `$0.95/秒` (1080P) | `$2.21/秒` (4K) | 无附加 | [Seedance 详解](/docs/video/seedance) |
 | `seedance2.5-flash` | `4-30s` | `$0.20/秒` | `$0.30/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.5` | `4-30s` | `$0.30/秒` | `$0.47/秒` (720P) | `$1.10/秒` (1080P) | `$2.68/秒` (4K) | 无附加 | [Seedance 详解](/docs/video/seedance) |
+| `seedance2.5` | `4-30s` | `$0.30/秒` | `$0.47/秒` (720P) | `$1.20/秒` (1080P) | `$2.87/秒` (4K) | 无附加 | [Seedance 详解](/docs/video/seedance) |
 
 ### 2. 按条一口价系列（8 款，不限生成秒数同价）
 
@@ -174,7 +174,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. 首帧与首尾帧过渡控制实例（`first_frame` + `last_frame`）
 
-目前支持独立首尾帧精准过渡的模型共有 **6 款**：`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-promo`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed`。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
+目前支持独立首尾帧精准过渡的模型共有 **7 款**：`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5`、`seedance2.5-promo`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed`。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
 
 <Tabs items={['Grok 1.5 首尾帧 (JSON)', 'Seedance 2.0 首尾帧 (需 Auto 比例)', 'Seedance 2.5 一口价首尾帧', 'multipart 本地首尾帧直传']}>
 <Tab>
@@ -319,10 +319,10 @@ curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/co
 | `resolution` | string | 可选：输出分辨率档位（如 `480p`、`720p`、`768p`、`1080p`、`1088p`、`1440p`、`4k`） |
 | `aspect_ratio` / `ratio` | string | 可选：宽高比（如 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`；`seedance2.0` 首尾帧需填 `Auto`） |
 | `first_frame` | string / file | 可选：首帧图片（兼容别名 `start_image_url`；Grok 亦兼容 `image` / `input_reference`） |
-| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5-promo`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed` 支持） |
+| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`seedance2.0`、`seedance2.5`、`seedance2.5-promo`、`seedance2.5-flash-fixed`、`happywan`、`happywan-fixed` 支持） |
 | `input_reference` / `image` | string / file | 可选：单张参考图或首帧（支持 URL、Data URL、Base64 或 `multipart` 文件） |
 | `reference_images` / `images` | array / files | 可选：多张参考图片数组（各模型张数上限见上方矩阵表） |
 | `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、HappyWan 全系、Wan 3.0、MAGI-2 支持） |
 | `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2 支持） |
 | `references` | array | 可选：统一多模态参考数组 `[{ "type": "image" \| "video" \| "audio", "source": "..." }]` |
-| `task_mode` | string | 可选：`generate`（默认）、`edit`（视频编辑）或 `extend`（视频延长，仅 Seedance 按秒全系 5 款与 `seedance2.5-flash-fixed` 支持） |
+| `task_mode` | string | 可选：`generate`（默认）、`edit`（视频编辑）或 `extend`（视频延长；按秒系列 `seedance2.0*`、`seedance2.5` 及按条 `seedance2.5-flash-fixed` 支持 `edit`/`extend`，`seedance2.5-flash` 支持 `edit`） |

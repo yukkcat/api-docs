@@ -36,9 +36,9 @@ Klong API unifies all **18 video generation models** (ByteDance Seedance 11-mode
 | `seedance2.0-fast-fixed` | `4-15s` | Fixed `720p` | **Up to 9** | **Up to 3** (≤ 15s) | **Up to 3** (vid+aud ≤ 3) | No separate tail frame (all 6 ratios + multi-ref) | Not supported |
 | `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | No separate tail frame (use image refs) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.0-mini-fixed` | `4-15s` | Fixed `720p` | **Up to 9** | **Up to 3** (≤ 15s) | **Up to 3** (vid+aud ≤ 3) | No separate tail frame (all 6 ratios + multi-ref) | Not supported |
-| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (`480p/720p`) | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (`480p/720p`) | **Up to 10** (≤ 50 total) | **Supported** (native face support; `first_frame` / `last_frame`, up to `4k`) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.5-promo` | `4-30s` | `480p` / `720p` / `1080p` | **Up to 30** | **Up to 10** (1.8-30.2s) | **Up to 10** (≤ 50 total) | **Supported** (native face support; `first_frame` / `last_frame`) | Not supported |
-| `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (use `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** (≤ 10 with ref video) | **Up to 5** | **Up to 10** (≤ 5 with ref video) | No separate tail frame (use `@图1/@视频1` refs) | **`edit` only** (`480p/720p`; no `extend`) |
 | `seedance2.5-flash-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | **Supported** (`first_frame` and/or `last_frame`) | **Supported** (`video_url` or 1 ref video) |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (ref + output ≤ 25s) | Not supported |
 | `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
@@ -65,7 +65,7 @@ Klong API unifies all **18 video generation models** (ByteDance Seedance 11-mode
 | `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Wan & HappyWan Guide](/en/docs/video/wan) |
 | `seedance2.0` | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.10/s` (1080P) | `$2.68/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
+| `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.20/s` (1080P) | `$2.87/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
 
 ### 2. Flat-rate per-clip models (8 models)
 
@@ -162,7 +162,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. First & last frame transition examples (`first_frame` + `last_frame`)
 
-Six models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `seedance2.0`, `seedance2.5-promo`, `seedance2.5-flash-fixed`, `happywan`, and `happywan-fixed`) via URL, Data URL / Base64, or `multipart/form-data`:
+Seven models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `seedance2.0`, `seedance2.5`, `seedance2.5-promo`, `seedance2.5-flash-fixed`, `happywan`, and `happywan-fixed`) via URL, Data URL / Base64, or `multipart/form-data`:
 
 <Tabs items={['Grok 1.5 (JSON)', 'Seedance 2.0 (aspect_ratio: Auto)', 'Seedance 2.5 Flat-Rate', 'multipart Local Upload']}>
 <Tab>
