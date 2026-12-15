@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.5.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.6.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 18 款模型并保存
+//    - 模型：一键填入全部 19 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -161,6 +161,14 @@ const MODEL_SPECS = {
     resolutions: ["1080p"],
     defaultResolution: "1080p",
   },
+  "kling-4.5": {
+    billing: "per_second",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 45,
+    resolutions: ["480p", "1080p"],
+    defaultResolution: "1080p",
+  },
 };
 
 const ALL_MODELS = Object.keys(MODEL_SPECS);
@@ -168,7 +176,8 @@ const MODEL_CASES = new Map(ALL_MODELS.map((m) => [m.toLowerCase(), m]));
 
 const ALLOWED_FIELDS = new Set([
   "model", "prompt", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
-  "enable_audio", "generate_audio", "camera_fixed", "fps", "extra_parameters", "watermark",
+  "enable_audio", "generate_audio", "generateAudio", "camera_fixed", "fps", "extra_parameters", "watermark",
+  "draft", "return_last_frame", "omni_reference_task_type",
   "task_mode", "mode", "video_url",
   "input_reference", "image", "image_url", "reference_image",
   "first_frame", "firstFrame", "start_image_url",
@@ -244,6 +253,7 @@ function makeResEnum(values) {
 }
 
 const SCHEMA_SD_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p"])};
+const SCHEMA_KLING_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "1080p"])};
 const SCHEMA_SD_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p", "4k"])};
 const SCHEMA_STD_3 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p"])};
 const SCHEMA_H3_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "768p", "1088p", "1440p"])};
@@ -276,10 +286,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 18 models with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 18 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
+    en: "Official Klong API downstream video plugin for all 19 models with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 19 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.5.0",
+  version: "1.6.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -296,6 +306,7 @@ export const meta = {
   usageSchema: SCHEMA_ALL,
   usageProfiles: [
     {models: ["seedance2.0-mini", "seedance2.0-fast", "seedance2.5-flash"], schema: SCHEMA_SD_2},
+    {models: ["kling-4.5"], schema: SCHEMA_KLING_2},
     {models: ["seedance2.0", "seedance2.5"], schema: SCHEMA_SD_4},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
@@ -415,7 +426,7 @@ function decodeBody(body) {
       }
     } else {
       if (values.length !== 1) throw new Error("Each scalar form field must occur once: " + key);
-      if (key === "enable_audio" || key === "generate_audio" || key === "camera_fixed" || key === "watermark") {
+      if (key === "enable_audio" || key === "generate_audio" || key === "generateAudio" || key === "camera_fixed" || key === "watermark" || key === "draft" || key === "return_last_frame") {
         const low = values[0].trim().toLowerCase();
         out[key] = low === "false" || low === "0" ? false : true;
       } else {
@@ -528,6 +539,9 @@ function computeUsageFacts(rawBody, modelValue) {
     : undefined;
   if (!resolution && rawBody && rawBody.size !== undefined) {
     resolution = deriveResolutionFromSize(String(rawBody.size), spec);
+  }
+  if (!resolution && rawBody && rawBody.draft === true && spec.resolutions.includes("480p")) {
+    resolution = "480p";
   }
   if (!resolution || !spec.resolutions.includes(resolution)) {
     resolution = spec.defaultResolution;

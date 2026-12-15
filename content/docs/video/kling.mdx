@@ -1,0 +1,138 @@
+---
+title: 可灵 Kling 4.5 视频接口（45 秒直出 & 样片模式）
+description: 使用 OpenAI 兼容的视频任务接口调用可灵 Kling 4.5（kling-4.5）：支持 4–45 秒直出、1080P 正片与 480P 样片预览、首尾帧控制、原生音频开关及本地文件直传
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`kling-4.5` 是快手可灵新一代 45 秒超长视频生成模型，接入小恐龙统一 OpenAI 兼容异步视频接口（`POST /v1/videos` -> 轮询 -> `/content` 下载），支持 **4–45 秒直出**、**1080P 正式片**与 **480P 低成本样片预览（`draft: true`）**、**首尾帧过渡控制（`first_frame` / `last_frame`）**、**原生音频开关**以及 **公网 URL / Base64 / `multipart/form-data` 本地文件直传**。
+
+> **统一接口与认证**：本模型复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+
+## 规格与计费标准
+
+| 模式 | 分辨率 (`resolution`) | 单价（按实际生成秒数结算） | 关键参数 | 说明 |
+| --- | --- | --- | --- | --- |
+| **正式片（默认）** | **`1080p`** | **`$0.75 / 秒`** | `resolution: "1080p"`（默认） | 高清正片直出，支持 `4–45` 秒 |
+| **样片预览** | **`480p`** | **`$0.30 / 秒`** | `resolution: "480p"` 或 `draft: true` | 低成本快速验证构图、运镜与动作（传入 `480p` 时网关自动补齐 `draft: true`） |
+
+- **时长范围**：`4–45` 整数秒（默认 `5` 秒，不支持 `-1`）。
+- **画幅比例**：`16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`（不支持 `adaptive` / `auto`）。
+- **不支持项**：不支持 `720p` / `4k`、不支持多图/参考视频/参考音频数组、不支持 `task_mode: "edit" / "extend"`。
+- **自动退费**：参数校验不通过零扣费；生成失败或超时系统自动 100% 退回预扣额度。实时价格以 [模型广场](https://api.klong.lat/pricing) 为准。
+
+## 1. 提交视频任务
+
+<Tabs items={['1080P 文生正片', '480P 低价样片预览', '首尾帧过渡 (JSON)', 'multipart 本地直传']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "黄昏时分航拍蜿蜒的海岸公路，金色阳光洒在海面上，跑车沿弯道疾驰，电影级光影与原生环境音",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "generate_audio": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+将 `resolution` 设为 `"480p"` 或传入 `"draft": true` 即可自动进入 480P 样片预览模式（`$0.30/秒`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "雨夜赛博朋克巷口，霓虹灯招牌在湿润地面倒映，镜头缓慢推近主角背影",
+    "seconds": 6,
+    "resolution": "480p",
+    "draft": true,
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+支持单传 `first_frame` 图生视频，或同时传 `first_frame` + `last_frame` 控制首尾帧过渡（传 `last_frame` 时必须同时传 `first_frame`；也可设 `"return_last_frame": true` 在完成响应中取回尾帧签名图 `last_frame_url`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "清晨的雪山湖泊平滑延时过渡到繁星满天的极光之夜，镜头保持稳定",
+    "seconds": 10,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/dawn_lake.jpg",
+    "last_frame": "https://example.com/aurora_night.jpg",
+    "return_last_frame": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+无需自备公网图床，直接上传本地首尾帧图片文件（单张 ≤ 30 MB）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=kling-4.5" \
+  -F "prompt=镜头缓慢环绕主角，微风吹动发丝与衣摆" \
+  -F "seconds=6" \
+  -F "resolution=1080p" \
+  -F "aspect_ratio=9:16" \
+  -F "first_frame=@./start.jpg" \
+  -F "last_frame=@./end.jpg"
+```
+
+</Tab>
+</Tabs>
+
+### 请求参数说明
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | 是 | 固定填 `kling-4.5`。 |
+| `prompt` | string | 是 | 视频画面与动作描述（最长 `10000` 字符）。 |
+| `seconds` / `duration` | integer | 否 | 整数时长 `4–45` 秒（默认 `5` 秒）。 |
+| `resolution` | string | 否 | `1080p`（默认正片）或 `480p`（样片模式；不支持 `720p` / `4k`）。 |
+| `draft` | boolean | 否 | 设为 `true` 启用 480P 样片预览模式（省略 `resolution` 时自动切为 `480p`；若显式传 `resolution: "480p"` 网关也会自动补齐 `draft: true`）。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`（不支持 `adaptive` / `auto`）。 |
+| `first_frame` | string / file | 否 | 首帧图片（兼容 `input_reference` / `image` / `start_image_url`，支持公网 URL、Data URL / Base64 或 `multipart` 本地上传）。 |
+| `last_frame` | string / file | 否 | 尾帧图片（兼容 `end_image_url`；传入时必须同时提供 `first_frame`）。 |
+| `generate_audio` / `enable_audio` | boolean | 否 | 是否生成原生音频（设为 `false` 可输出静音视频）。 |
+| `return_last_frame` | boolean | 否 | 设为 `true` 时，任务完成后在响应中额外返回尾帧签名图片链接 `last_frame_url`（默认 `false`）。 |
+| `watermark` | boolean | 否 | 是否添加水印（默认 `false`）。 |
+
+## 2. 查询任务状态与下载 MP4
+
+轮询 `GET /v1/videos/<TASK_ID>`（建议间隔 `5–10` 秒），`status` 变为 `completed` 后通过 `/content` 下载 MP4（链接含签名有效期，请及时转存）：
+
+```bash
+# 1. 轮询状态
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. 下载成品 MP4
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o kling45.mp4
+```

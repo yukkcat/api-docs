@@ -129,6 +129,7 @@ All 5 flat-rate models output fixed **`720p`** at a **single flat price regardle
 > **Important capability boundary**:
 > - Within the `-fixed` lineup, **only `seedance2.5-flash-fixed` supports dedicated `first_frame` / `last_frame` transitions and `edit` / `extend` modes**.
 > - The other 4 models (`seedance2.0-mini-fixed`, `seedance2.0-fast-fixed`, `seedance2.0-fixed`, `seedance2.5-fixed`) are **`generate`-only** — sending `task_mode: "edit" | "extend"` or `last_frame` returns HTTP `400` with zero billing. Use the Part 1 per-second series or `seedance2.5-flash-fixed` when you need editing, extension, or end-frame locking.
+> - **`seedance2.5-fixed` requires at least 1 reference image** (pure text-to-video without an image returns HTTP `400` with zero billing; use `seedance2.5`, `seedance2.5-promo`, or `seedance2.5-flash-fixed` for pure text-to-video).
 
 ### 2.1 Flat-rate specs, pricing & capability limits (5 `-fixed` models)
 
@@ -138,7 +139,7 @@ All 5 flat-rate models output fixed **`720p`** at a **single flat price regardle
 | `seedance2.0-fast-fixed` | **`$0.90 / clip`** | `4-15` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | Up to **9 images** (≤20MB), **3 videos** (≤15s), **3 audios** (≤15s, ≤20MB); **videos + audios ≤ 3 combined** (≤ 12 total) | Standard | No | **Not supported** |
 | `seedance2.0-fixed` | **`$2.70 / clip`** | `2-15` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | Up to **9 images**, **3 videos**, **3 audios** (≤ 15 total; combined ref video + output ≤ 25s) | **Supported** | No | **Not supported** |
 | `seedance2.5-flash-fixed` | **`$3.90 / clip`** | `4-30` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | Up to **10 images**, **5 videos**, **5 audios** | Standard | **Supported** | **Supported** (with optional img/audio) |
-| `seedance2.5-fixed` | **`$4.50 / clip`** | `4-30` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | Up to **10 images**, **5 videos**, **5 audios** (≤ 20 total; combined ref video + output ≤ 25s) | Standard | No | **Not supported** |
+| `seedance2.5-fixed` | **`$6.50 / clip`** | `4-30` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1` | **≥ 1 reference image required**; up to **30 images**, **10 videos**, **10 audios** (≤ 50 total; combined ref video + output ≤ 25s) | Standard | No | **Not supported** |
 
 ### 2.2 Flat-rate examples
 
@@ -246,6 +247,7 @@ Persist completed videos within 24 hours.
 ### 3.3 Troubleshooting
 
 - `400 ... only supports generate mode`: `task_mode: "edit" | "extend"` was sent to a generate-only `-fixed` model (`seedance2.0-mini-fixed`, `seedance2.0-fast-fixed`, `seedance2.0-fixed`, or `seedance2.5-fixed`); switch to the Part 1 per-second series or `seedance2.5-flash-fixed`.
+- `400 seedance2.5-fixed 至少需要提供 1 张参考图片`: `seedance2.5-fixed` requires at least 1 reference image (`input_reference`, `image`, `reference_images`, or `first_frame`); use `seedance2.5`, `seedance2.5-promo`, or `seedance2.5-flash-fixed` for pure text-to-video.
 - `400 当前模型不支持独立尾帧（last_frame）`: For first/last frame control, use `seedance2.0` (with `"aspect_ratio": "Auto"`) or `seedance2.5-flash-fixed`.
 - `400 ... supports at most 3 combined reference videos and audios`: On `seedance2.0-mini-fixed` and `seedance2.0-fast-fixed`, keep `reference_videos.length + reference_audios.length <= 3`.
 - `400 first_frame/last_frame require aspect_ratio Auto`: Include `"aspect_ratio": "Auto"` when passing keyframes to `seedance2.0`.

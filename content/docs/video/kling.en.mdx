@@ -1,0 +1,136 @@
+---
+title: Kling 4.5 Video API (45s & Draft Mode)
+description: Call Kling 4.5 (kling-4.5) through the OpenAI-compatible video task API with 4-45s output, 1080P regular & 480P draft preview, first/last frame control, and native audio toggle
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`kling-4.5` delivers **4–45 second** cinematic video generation through Klong's unified OpenAI-compatible asynchronous `/v1/videos` endpoint, supporting **1080P regular generation**, **480P low-cost draft preview (`draft: true`)**, **first/last frame transitions (`first_frame` / `last_frame`)**, **native audio toggle**, and **URL / Base64 / `multipart/form-data` direct uploads**.
+
+> **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
+
+## Specs & Pricing
+
+| Mode | Resolution (`resolution`) | Rate (billed by actual output seconds) | Key Parameter | Notes |
+| --- | --- | --- | --- | --- |
+| **Regular (Default)** | **`1080p`** | **`$0.75 / s`** | `resolution: "1080p"` (default) | Full HD output, `4–45s` |
+| **Draft Preview** | **`480p`** | **`$0.30 / s`** | `resolution: "480p"` or `draft: true` | Fast low-cost composition preview (gateway auto-sets `draft: true` when `480p` is passed) |
+
+- **Duration**: Integer `4–45` seconds (default `5`; `-1` not supported).
+- **Aspect Ratios**: `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9` (`adaptive` / `auto` not supported).
+- **Not Supported**: `720p` / `4k`, multi-reference arrays (`reference_images` / `reference_videos` / `reference_audios`), and `task_mode: "edit" / "extend"`.
+- **Automatic Refund**: Invalid parameters incur zero charge; failed or timed-out tasks automatically refund 100%. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+
+## 1. Submit a Video Task
+
+<Tabs items={['1080P Text-to-Video', '480P Draft Preview', 'First/Last Frame (JSON)', 'multipart Direct Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "Aerial sunset shot following a coastal highway as golden sunlight glints across the ocean and a sports car sweeps through the curve",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "generate_audio": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass `resolution: "480p"` or `draft: true` for low-cost 480P draft preview (`$0.30/s`):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "Rainy cyberpunk alley at night with neon reflections in puddles, slow push-in behind the protagonist",
+    "seconds": 6,
+    "resolution": "480p",
+    "draft": true,
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass `first_frame` alone or both `first_frame` + `last_frame` (`last_frame` requires `first_frame`; set `"return_last_frame": true` to also receive a signed `last_frame_url` on completion):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "Smooth timelapse transition from a snowy alpine lake at dawn to an aurora-lit starry night",
+    "seconds": 10,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/dawn_lake.jpg",
+    "last_frame": "https://example.com/aurora_night.jpg",
+    "return_last_frame": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+Upload local keyframe images directly without external image hosting (≤ 30 MB per image):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=kling-4.5" \
+  -F "prompt=Slow orbit around the character as gentle wind moves their hair and coat" \
+  -F "seconds=6" \
+  -F "resolution=1080p" \
+  -F "aspect_ratio=9:16" \
+  -F "first_frame=@./start.jpg" \
+  -F "last_frame=@./end.jpg"
+```
+
+</Tab>
+</Tabs>
+
+### Request Parameters
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | `kling-4.5`. |
+| `prompt` | string | Yes | Video description up to `10000` characters. |
+| `seconds` / `duration` | integer | No | Integer `4–45` seconds (default `5`). |
+| `resolution` | string | No | `1080p` (default regular) or `480p` (draft preview; `720p` / `4k` unsupported). |
+| `draft` | boolean | No | Set `true` for 480P draft mode (omitting `resolution` defaults to `480p`; passing `resolution: "480p"` automatically enables `draft: true`). |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9` (`adaptive` / `auto` unsupported). |
+| `first_frame` | string / file | No | Start frame image (aliases `input_reference` / `image` / `start_image_url`; URL, Base64, or `multipart` upload). |
+| `last_frame` | string / file | No | End frame image (alias `end_image_url`; requires `first_frame`). |
+| `generate_audio` / `enable_audio` | boolean | No | Native audio generation toggle (`false` outputs silent video). |
+| `return_last_frame` | boolean | No | Set `true` to include signed `last_frame_url` on completion (default `false`). |
+| `watermark` | boolean | No | Watermark toggle (default `false`). |
+
+## 2. Poll and Download
+
+Poll `GET /v1/videos/<TASK_ID>` every `5–10` seconds until `status` is `completed`, then download the MP4 via `/content`:
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o kling45.mp4
+```

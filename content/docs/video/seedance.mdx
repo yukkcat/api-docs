@@ -134,6 +134,7 @@ curl --fail-with-body \
 > **重要能力差异（务必阅读）**：
 > - 按条系列中，**只有 `seedance2.5-flash-fixed` 支持独立首尾帧（`first_frame` + `last_frame`）以及视频编辑/续写（`edit` / `extend`）**；
 > - 其余 4 款（`seedance2.0-mini-fixed`、`seedance2.0-fast-fixed`、`seedance2.0-fixed`、`seedance2.5-fixed`）均为纯 **`generate` 生成模式**——**不支持 `task_mode: "edit" / "extend"`，也不支持独立尾帧 `last_frame`**（传入会直接返回 `400` 且零扣费；如需编辑或续写请选用第一部分的按秒系列或 `seedance2.5-flash-fixed`）。
+> - **`seedance2.5-fixed` 至少需提供 1 张参考图片**（不支持无图纯文生视频；未传参考图会直接返回 `400` 且零扣费，如需纯文生视频请选用 `seedance2.5`、`seedance2.5-promo` 或 `seedance2.5-flash-fixed`）。
 
 ### 2.1 规格、价格与能力边界总表（按条 5 款）
 
@@ -143,13 +144,13 @@ curl --fail-with-body \
 | `seedance2.0-fast-fixed` | **`$0.90 / 条`** | `4-15` 秒同价 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` | 最多 **9 图**（≤20MB/张）+ **3 视频**（≤15s/段）+ **3 音频**（≤15s，≤20MB）；**视频 + 音频合计 ≤ 3**（总计 ≤ 12） | 常规审核 | 不支持 | **不支持** |
 | `seedance2.0-fixed` | **`$2.70 / 条`** | `2-15` 秒同价 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1` | 最多 **9 图** + **3 视频** + **3 音频**（合计 ≤ 15；带参考视频时参考与生成总时长 ≤ 25s） | **支持** | 不支持 | **不支持** |
 | `seedance2.5-flash-fixed` | **`$3.90 / 条`** | `4-30` 秒同价 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1` | 最多 **10 图** + **5 视频** + **5 音频** | 常规审核 | **支持**（可单传或同传） | **支持**（可附带参考图/音频） |
-| `seedance2.5-fixed` | **`$4.50 / 条`** | `4-30` 秒同价 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` | 最多 **10 图** + **5 视频** + **5 音频**（合计 ≤ 20；带参考视频时参考与生成总时长 ≤ 25s） | 常规审核 | 不支持 | **不支持** |
+| `seedance2.5-fixed` | **`$6.50 / 条`** | `4-30` 秒同价 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1` | **必传 ≥ 1 张参考图**；最多 **30 图** + **10 视频** + **10 音频**（合计 ≤ 50；带参考视频时参考与生成总时长 ≤ 25s） | 常规审核 | 不支持 | **不支持** |
 
 - **选型速览**：
   - **10–15 秒极致性价比跑量**：`seedance2.0-mini-fixed`（`$0.60/条`，15s 折合 `$0.04/秒`）或高速版 `seedance2.0-fast-fixed`（`$0.90/条`，15s 折合 `$0.06/秒`）。
   - **15 秒高画质 + 原生过人脸**：`seedance2.0-fixed`（`$2.70/条`，支持 `2-15` 秒与 9 图 / 3 视频 / 3 音频）。
   - **15–30 秒超长镜头 + 首尾帧 / 编辑续写**：`seedance2.5-flash-fixed`（`$3.90/条`，30s 折合 `$0.13/秒`）。
-  - **15–30 秒 Seedance 2.5 旗舰一口价**：`seedance2.5-fixed`（`$4.50/条`，支持 `21:9` 宽画幅）。
+  - **15–30 秒 Seedance 2.5 旗舰多参考一口价**：`seedance2.5-fixed`（`$6.50/条`，30s 折合 `$0.22/秒`，必传 ≥ 1 张参考图，支持最多 30 图 + 10 视频 + 10 音频）。
 
 ### 2.2 按条系列调用示例
 
@@ -263,6 +264,7 @@ curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
 ### 3.3 常见错误排查
 
 - `400 ... only supports generate mode`：在不支持编辑/续写的按条模型（`seedance2.0-mini-fixed`、`seedance2.0-fast-fixed`、`seedance2.0-fixed`、`seedance2.5-fixed`）上传了 `task_mode: "edit" | "extend"`；请改用**按秒全功能系列**或 `seedance2.5-flash-fixed`。
+- `400 seedance2.5-fixed 至少需要提供 1 张参考图片`：`seedance2.5-fixed` 必须传入至少 1 张参考图（`input_reference` / `image` / `reference_images` / `first_frame` 均可）；纯文生视频请改用 `seedance2.5`、`seedance2.5-promo` 或 `seedance2.5-flash-fixed`。
 - `400 当前模型不支持独立尾帧（last_frame）`：如需首尾帧控制，请改用 `seedance2.0`（按秒，需设 `"aspect_ratio": "Auto"`）或 `seedance2.5-flash-fixed`（按条）。
 - `400 ... supports at most 3 combined reference videos and audios`：`seedance2.0-mini-fixed` / `seedance2.0-fast-fixed` 要求参考视频与参考音频数量合计不超过 3 个。
 - `400 first_frame/last_frame require aspect_ratio Auto`：调用 `seedance2.0` 首尾帧时未传 `"aspect_ratio": "Auto"`。
