@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.6.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.7.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -175,13 +175,13 @@ const ALL_MODELS = Object.keys(MODEL_SPECS);
 const MODEL_CASES = new Map(ALL_MODELS.map((m) => [m.toLowerCase(), m]));
 
 const ALLOWED_FIELDS = new Set([
-  "model", "prompt", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
+  "model", "prompt", "content", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
   "enable_audio", "generate_audio", "generateAudio", "camera_fixed", "fps", "extra_parameters", "watermark",
-  "draft", "return_last_frame", "omni_reference_task_type",
+  "draft", "draft_task_id", "return_last_frame", "omni_reference_task_type",
   "task_mode", "mode", "video_url",
   "input_reference", "image", "image_url", "reference_image",
-  "first_frame", "firstFrame", "start_image_url",
-  "last_frame", "lastFrame", "end_image_url",
+  "first_frame", "firstFrame", "start_image_url", "first_image",
+  "last_frame", "lastFrame", "end_image_url", "last_image",
   "images", "reference_images", "referenceImages", "reference_image_urls",
   "video", "videos", "reference_videos", "referenceVideos",
   "audio", "audios", "reference_audios", "referenceAudios",
@@ -197,7 +197,7 @@ const ARRAY_FORM_FIELDS = new Set([
 ]);
 
 const JSON_FORM_FIELDS = new Set([
-  "references", "extra", "extra_parameters", "metadata",
+  "content", "references", "extra", "extra_parameters", "metadata",
   "images", "reference_images", "referenceImages", "reference_image_urls",
   "videos", "reference_videos", "referenceVideos",
   "audios", "reference_audios", "referenceAudios",
@@ -289,7 +289,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 19 models with direct uploads and ref-video billing.",
     zh: "小恐龙 API 官方全系 19 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.6.0",
+  version: "1.7.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -525,6 +525,22 @@ function countRefVideos(rawBody) {
   return count;
 }
 
+function extractDraftToken(rawBody) {
+  if (!isObject(rawBody)) return undefined;
+  if (typeof rawBody.draft_task_id === "string" && rawBody.draft_task_id.trim()) {
+    return rawBody.draft_task_id.trim();
+  }
+  if (Array.isArray(rawBody.content)) {
+    for (const item of rawBody.content) {
+      if (isObject(item) && item.type === "draft_task") {
+        const id = isObject(item.draft_task) ? item.draft_task.id : item.id;
+        if (typeof id === "string" && id.trim()) return id.trim();
+      }
+    }
+  }
+  return undefined;
+}
+
 function computeUsageFacts(rawBody, modelValue) {
   const model = canonicalModel(modelValue || (rawBody && rawBody.model));
   const spec = MODEL_SPECS[model];
@@ -532,7 +548,18 @@ function computeUsageFacts(rawBody, modelValue) {
     return {billing: "per_request", requests: 1};
   }
   const rawSec = rawBody && (rawBody.seconds !== undefined ? rawBody.seconds : rawBody.duration);
-  const seconds = rawSec !== undefined ? parsePositiveInt(rawSec, "seconds") : spec.defaultSeconds;
+  let seconds = rawSec !== undefined ? parsePositiveInt(rawSec, "seconds") : spec.defaultSeconds;
+
+  const draftToken = extractDraftToken(rawBody);
+  if (rawSec === undefined && draftToken) {
+    const m = /^kd_(\d{1,2})_/.exec(draftToken);
+    if (m) {
+      const parsedSec = Number(m[1]);
+      if (Number.isSafeInteger(parsedSec) && parsedSec >= spec.minSeconds && parsedSec <= spec.maxSeconds) {
+        seconds = parsedSec;
+      }
+    }
+  }
 
   let resolution = rawBody && typeof rawBody.resolution === "string" && rawBody.resolution.trim()
     ? rawBody.resolution.trim().toLowerCase()
@@ -879,7 +906,7 @@ export const protocols = {
         model: ctx.model,
         status: statuses[task.status] || "queued",
       };
-      for (const field of ["created_at", "completed_at", "progress", "resolution", "aspect_ratio", "size", "usage"]) {
+      for (const field of ["created_at", "completed_at", "progress", "resolution", "aspect_ratio", "size", "usage", "draft", "draft_task_id", "last_frame_url"]) {
         if (data[field] !== undefined) result[field] = data[field];
       }
       if (data.seconds !== undefined) result.seconds = String(data.seconds);

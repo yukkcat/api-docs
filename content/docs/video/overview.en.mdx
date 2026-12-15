@@ -11,7 +11,7 @@ Klong API unifies all **19 video generation models** (ByteDance Seedance 11-mode
 - **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.6.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 19 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.7.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 19 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -30,7 +30,7 @@ Klong API unifies all **19 video generation models** (ByteDance Seedance 11-mode
 | Model ID (`model`) | Duration | Resolutions | Max Ref Images | Max Ref Videos | Max Ref Audios | First / Last Frame (`first_frame` / `last_frame`) | Video Edit / Extend (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `grok-imagine-video-1.5` | `1-15s` | `480p` / `720p` / `1080p` | **Up to 14** | 0 (Not supported) | 0 (Not supported) | **Supported** (`last_frame` requires `480p` or `720p`) | Not supported |
-| `kling-4.5` | `4-45s` | `480p` (draft) / `1080p` (regular) | Keyframes only (≤ 2) | 0 (Not supported) | 0 (Not supported) | **Supported** (`first_frame` / `last_frame`, optional `return_last_frame`) | Not supported |
+| `kling-4.5` | `4-45s` | `480p` (draft) / `1080p` (regular) | Keyframes only (≤ 2) | 0 (Not supported) | 0 (Not supported) | **Supported** (`first_frame` / `last_frame`; **480P draft → 1080P one-click upgrade `draft_task_id`** + `return_last_frame`) | Not supported |
 | `seedance2.0` | `4-15s` | `480p` / `720p` / `1080p` / `4k` | **Up to 9** | **Up to 3** (`480p/720p`) | **Up to 3** (≤ 12 total) | **Supported** (requires `"aspect_ratio": "Auto"`) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.0-fixed` | `2-15s` | Fixed `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 15 total) | No separate tail frame (native face support; ref + output ≤ 25s) | Not supported |
 | `seedance2.0-fast` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | No separate tail frame (use image refs) | **Supported** (`480p/720p`, 1 source video) |
