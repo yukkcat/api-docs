@@ -16,7 +16,7 @@
 
 - [统一视频接口总览（全系 20 款规格、首尾帧与多参考总表）](/docs/video/overview)
 - [Seedance 视频接口（2.0 / 2.5 全系 11 款）](/docs/video/seedance)
-- [可灵 Kling 4.5 视频接口（45 秒 & 样片一键转正片）](/docs/video/kling)
+- [可灵 Kling 4.5 视频接口（45 秒 480P / 1080P）](/docs/video/kling)
 - [PixVerse V7 视频接口（60 秒超长 2K 全模态）](/docs/video/pixverse)
 - [Grok Imagine 1.5 视频接口](/docs/video/grok)
 - [Wan 3.0 & HappyWan 45s 视频接口](/docs/video/wan)

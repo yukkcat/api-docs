@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择刚刚下载的 `klong-video-partner.js` 上传。
-3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.8.0`），确认状态为 **已启用**。`v1.8.0` 新增 **`pixverse-v7`**（4–60s、480P/720P/1080P/2K 四档清晰度与参考视频实测按秒补差），同时完整支持可灵 `kling-4.5` 480P 样片一键转 1080P 正片（`draft_task_id` / `content[].draft_task`）与 `happywan-fixed` 720P/1080P 两档一口价。
+3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.8.0`），确认状态为 **已启用**。`v1.8.0` 新增 **`pixverse-v7`**（4–60s、480P/720P/1080P/2K 四档清晰度与参考视频实测按秒补差），并完整支持可灵 `kling-4.5`（480P/1080P 按秒直出）与 `happywan-fixed` 720P/1080P 两档一口价。
 
 ---
 
@@ -83,8 +83,8 @@ u("resolution") == "720p" ? tier("720p", u("seconds") * 0.30) : tier("480p", u("
 // 10. seedance2.5（拿货价：480p $0.30 | 720p $0.47 | 1080p $1.20 | 4k $2.87 /秒）
 u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 1.20) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.47) : tier("480p", u("seconds") * 0.30)
 
-// 11. kling-4.5（4-45s 拿货价：480p 样片 $0.30 | 1080p 正片 $0.75 /秒）
-u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)
+// 11. kling-4.5（4-45s 拿货价：480p $0.20 | 1080p $0.70 /秒）
+u("resolution") == "480p" ? tier("480P", u("seconds") * 0.20) : tier("1080P", u("seconds") * 0.70)
 
 // 12. pixverse-v7（4-60s 拿货价：480p $0.14 | 720p $0.20 | 1080p $0.33 | 2k $0.57 /秒，参考视频同价按秒结算）
 u("resolution") == "2k" ? tier("2K", u("seconds") * 0.57 + u("video_ref_seconds") * 0.57) : u("resolution") == "1080p" ? tier("1080P", u("seconds") * 0.33 + u("video_ref_seconds") * 0.33) : u("resolution") == "720p" ? tier("720P", u("seconds") * 0.20 + u("video_ref_seconds") * 0.20) : tier("480P", u("seconds") * 0.14 + u("video_ref_seconds") * 0.14)
