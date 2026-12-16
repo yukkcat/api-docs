@@ -16,7 +16,7 @@
 
 - [Unified Video API Overview (All 20 Models, First/Last Frame & Multimodal Limits)](/en/docs/video/overview)
 - [Seedance video API (2.0 / 2.5 11-model lineup)](/en/docs/video/seedance)
-- [Kling 4.5 video API (45s 480P / 1080P)](/en/docs/video/kling)
+- [Kling 4.5 video API (45s & draft-to-1080P upgrade)](/en/docs/video/kling)
 - [PixVerse V7 video API (60s 2K multimodal)](/en/docs/video/pixverse)
 - [Grok Imagine 1.5 video API](/en/docs/video/grok)
 - [Wan 3.0 & HappyWan 45s video API](/en/docs/video/wan)

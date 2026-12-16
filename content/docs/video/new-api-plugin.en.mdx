@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and upload `klong-video-partner.js`.
-3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.8.0`) is **Enabled**. Version `1.8.0` adds **`pixverse-v7`** (4–60s, 480P/720P/1080P/2K with measured reference-video settlement) alongside `kling-4.5` (4–45s 480P/1080P) and updated `happywan-fixed` 720P/1080P tiers.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.8.0`) is **Enabled**. Version `1.8.0` adds **`pixverse-v7`** (4–60s, 480P/720P/1080P/2K with measured reference-video settlement) alongside `kling-4.5` one-click 480P draft-to-1080P upgrade (`draft_task_id` / `content[].draft_task`) and updated `happywan-fixed` 720P/1080P tiers.
 
 ---
 
@@ -80,8 +80,8 @@ u("resolution") == "720p" ? tier("720p", u("seconds") * 0.30) : tier("480p", u("
 // seedance2.5
 u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 1.20) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.47) : tier("480p", u("seconds") * 0.30)
 
-// kling-4.5 (4-45s: 480P $0.20/s | 1080P $0.70/s)
-u("resolution") == "480p" ? tier("480P", u("seconds") * 0.20) : tier("1080P", u("seconds") * 0.70)
+// kling-4.5 (4-45s: 480P draft $0.30/s | 1080P regular $0.75/s)
+u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)
 
 // pixverse-v7 (4-60s: 480P $0.14 | 720P $0.20 | 1080P $0.33 | 2K $0.57 /s + measured reference video seconds)
 u("resolution") == "2k" ? tier("2K", u("seconds") * 0.57 + u("video_ref_seconds") * 0.57) : u("resolution") == "1080p" ? tier("1080P", u("seconds") * 0.33 + u("video_ref_seconds") * 0.33) : u("resolution") == "720p" ? tier("720P", u("seconds") * 0.20 + u("video_ref_seconds") * 0.20) : tier("480P", u("seconds") * 0.14 + u("video_ref_seconds") * 0.14)
