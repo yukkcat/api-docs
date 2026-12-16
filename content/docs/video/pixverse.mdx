@@ -1,0 +1,166 @@
+---
+title: PixVerse V7 视频接口（60 秒超长 2K 全模态）
+description: 使用 OpenAI 兼容的视频任务接口调用 PixVerse V7（pixverse-v7）：支持 4–60 秒超长视频、480P / 720P / 1080P / 2K 四档清晰度、首帧生视频与最多 30 图 + 5 视频 + 5 音频多模态参考
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`pixverse-v7` 是新一代超长视频生成模型，接入小恐龙统一 OpenAI 兼容异步视频接口（`POST /v1/videos` -> 轮询 -> `/content` 下载），原生自带音轨，核心亮点：
+
+- **4–60 秒超长单次直出**：支持最长 60 秒连续叙事镜头，是目前站内单次直出时长最长的视频模型；
+- **480P / 720P / 1080P / 2K 四档清晰度**：支持最高 `2560x1440`（`16:9`）/ `3360x1440`（`21:9`）真 2K 输出；
+- **丰富多模态参考**：单次支持最多 **30 张参考图 + 5 段参考视频 + 5 段参考音频（合计 ≤ 40 项）**，以及纯首帧生视频（`first_frame`）；
+- **免公网图床**：支持公网 HTTP(S) URL、`Data URL` / Base64 及 `multipart/form-data` 本地文件直传。
+
+> **统一接口与认证**：本模型复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+
+## 规格与计费标准
+
+| 分辨率 (`resolution`) | 生成单价（按输出秒数） | 参考视频附加（未传不收） | 典型 16:9 尺寸 | 说明 |
+| --- | --- | --- | --- | --- |
+| **`480p`**（默认） | **`$0.14 / 秒`** | `+$0.14 / 秒` | `854x480` | 低成本快速验证与批量出片 |
+| **`720p`** | **`$0.20 / 秒`** | `+$0.20 / 秒` | `1280x720` | 高性价比标准高清 |
+| **`1080p`** | **`$0.33 / 秒`** | `+$0.33 / 秒` | `1920x1080` | 全高清成片 |
+| **`2k`** | **`$0.57 / 秒`** | `+$0.57 / 秒` | `2560x1440` | 2K 电影级高细节成片 |
+
+- **计费公式**：`（生成秒数 + 参考视频实测总秒数）× 对应清晰度单价`；参考图片、首帧图片与参考音频**不另收费**。
+- **时长范围**：`4–60` 整数秒（默认 `5` 秒，兼容 `seconds` / `duration`）。
+- **画幅比例**：仅支持 **6 种固定比例**（`16:9` 默认、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`），**不支持 `adaptive` / `auto`**。
+- **提示词上限**：文生视频与参考模式最多 `10000` 字符，纯首帧模式最多 `5000` 字符。
+- **音频说明**：默认原生有声（`enable_audio: true`），不支持关闭声音（`enable_audio: false`）。
+- **参考与首帧限制**：
+  - 最多 **30 图 + 5 视频 + 5 音频（合计 ≤ 40）**，每段参考视频与参考音频时长需在 **3–30 秒** 内；
+  - **仅支持首帧（`first_frame` / `input_reference` / `image`），不支持尾帧（`last_frame`）**；
+  - 首帧模式与多模态参考数组（`reference_images` / `reference_videos` / `reference_audios`）不可混用；
+  - 不支持 `4k` 及 `task_mode: "edit" / "extend"`。
+- **失败自动退费**：参数校验不通过零扣费；生成失败或审核拦截系统自动 100% 退回预扣额度。实时价格以 [模型广场](https://api.klong.lat/pricing) 为准。
+
+---
+
+## 全档位标准尺寸速查
+
+提交时可通过 `resolution` + `aspect_ratio` 组合指定，也可直接传入对应像素 `size`（均支持 `1440p` 自动映射为 `2k`）：
+
+| 画幅 (`aspect_ratio`) | 480P | 720P | 1080P | 2K |
+| --- | --- | --- | --- | --- |
+| `16:9`（默认） | `854x480` | `1280x720` | `1920x1080` | `2560x1440` |
+| `9:16` | `480x854` | `720x1280` | `1080x1920` | `1440x2560` |
+| `4:3` | `640x480` | `960x720` | `1440x1080` | `1920x1440` |
+| `3:4` | `480x640` | `720x960` | `1080x1440` | `1440x1920` |
+| `1:1` | `480x480` | `720x720` | `1080x1080` | `1440x1440` |
+| `21:9` | `1120x480` | `1680x720` | `2520x1080` | `3360x1440` |
+
+---
+
+## 调用示例
+
+<Tabs items={['2K 文生视频 (JSON)', '首帧生视频 (JSON)', '多模态参考 (图+视频+音频)', 'multipart 本地直传']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "pixverse-v7",
+    "prompt": "黄昏时分的海岸公路，海风吹拂棕榈树，复古跑车沿悬崖弯道疾驰，航拍镜头平稳跟随，电影级光影与真实海浪环境音",
+    "seconds": 15,
+    "resolution": "2k",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+支持通过 `first_frame`、`input_reference` 或 `image` 传入首帧图片（URL / Base64 均可；不支持 `last_frame`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "pixverse-v7",
+    "prompt": "镜头从静谧的咖啡馆桌面缓慢推近，热咖啡升起袅袅白气，窗外细雨滑落玻璃",
+    "seconds": 10,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/cafe_start.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+单次最多支持 30 张参考图 + 5 段参考视频 + 5 段参考音频（合计 ≤ 40，音视频 3–30 秒；参考视频按服务端实测秒数同价结算）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "pixverse-v7",
+    "prompt": "保持参考图中的角色形象，复刻参考视频的运镜节奏，配合参考音频节拍完成一段 20 秒完整舞台表演",
+    "seconds": 20,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      { "image_url": "https://example.com/character.jpg" }
+    ],
+    "reference_videos": [
+      { "video_url": "https://example.com/camera_motion.mp4" }
+    ],
+    "reference_audios": [
+      { "audio_url": "https://example.com/stage_beat.mp3" }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+无需先上传公网图床，直接通过表单上传本地图片、视频或音频文件：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=pixverse-v7" \
+  -F "prompt=镜头缓慢环绕展示产品金属质感与柔和光影变化" \
+  -F "seconds=10" \
+  -F "resolution=2k" \
+  -F "aspect_ratio=16:9" \
+  -F "first_frame=@./product.png"
+```
+
+</Tab>
+</Tabs>
+
+## 查询结果与用量结算说明
+
+轮询 `GET /v1/videos/{task_id}` 至 `status` 变为 `"completed"` 后，通过 `GET /v1/videos/{task_id}/content` 下载成品 MP4。响应中的 `usage` 字段会返回最终结算用量（含实测参考视频秒数）：
+
+```json
+{
+  "id": "task_01abc...",
+  "object": "video",
+  "model": "pixverse-v7",
+  "status": "completed",
+  "progress": 100,
+  "seconds": "20",
+  "size": "1920x1080",
+  "resolution": "1080p",
+  "aspect_ratio": "16:9",
+  "usage": {
+    "version": 1,
+    "state": "final",
+    "seconds": 20,
+    "reference_video_seconds": 6
+  },
+  "url": "https://api.klong.lat/v1/videos/task_01abc.../content",
+  "video_url": "https://api.klong.lat/v1/videos/task_01abc.../content"
+}
+```

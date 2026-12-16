@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.7.1
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.8.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 19 款模型并保存
+//    - 模型：一键填入全部 20 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -169,6 +169,14 @@ const MODEL_SPECS = {
     resolutions: ["480p", "1080p"],
     defaultResolution: "1080p",
   },
+  "pixverse-v7": {
+    billing: "per_second_plus_ref",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 60,
+    resolutions: ["480p", "720p", "1080p", "2k"],
+    defaultResolution: "480p",
+  },
 };
 
 const ALL_MODELS = Object.keys(MODEL_SPECS);
@@ -273,8 +281,13 @@ const SCHEMA_HW_SEC_REF = {
   seconds: SECONDS_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
+const SCHEMA_PIXVERSE_SEC_REF = {
+  resolution: makeResEnum(["480p", "720p", "1080p", "2k"]),
+  seconds: SECONDS_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
 const SCHEMA_ALL = {
-  resolution: makeResEnum(["480p", "720p", "768p", "1080p", "1088p", "1440p", "4k"]),
+  resolution: makeResEnum(["480p", "720p", "768p", "1080p", "1088p", "1440p", "2k", "4k"]),
   requests: REQUESTS_FIELD,
   seconds: SECONDS_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
@@ -286,10 +299,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 19 models with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 19 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
+    en: "Official Klong API downstream video plugin for all 20 models with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 20 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.7.1",
+  version: "1.8.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -313,6 +326,7 @@ export const meta = {
     {models: ["muse-video", "seedance2.0-mini-fixed", "seedance2.0-fast-fixed", "seedance2.0-fixed", "seedance2.5-flash-fixed", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF},
     {models: ["happywan", "seedance2.5-promo"], schema: SCHEMA_HW_SEC_REF},
+    {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF},
   ],
 };
 
@@ -375,12 +389,14 @@ function deriveResolutionFromSize(rawSize, spec) {
   if (typeof rawSize !== "string" || !rawSize.trim()) return undefined;
   const s = rawSize.trim().toLowerCase();
   if (spec.resolutions.includes(s)) return s;
+  if (s === "1440p" && spec.resolutions.includes("2k") && !spec.resolutions.includes("1440p")) return "2k";
   const adaptiveMatch = /^adaptive-(\d{3,4}p)$/.exec(s);
   if (adaptiveMatch && spec.resolutions.includes(adaptiveMatch[1])) return adaptiveMatch[1];
   const m = /^(\d{2,5})x(\d{2,5})$/.exec(s);
   if (!m) return undefined;
   const shortEdge = Math.min(Number(m[1]), Number(m[2]));
   if (shortEdge >= 2000 && spec.resolutions.includes("4k")) return "4k";
+  if (shortEdge >= 1400 && spec.resolutions.includes("2k")) return "2k";
   if (shortEdge >= 1400 && spec.resolutions.includes("1440p")) return "1440p";
   if (shortEdge >= 1084 && spec.resolutions.includes("1088p")) return "1088p";
   if (shortEdge >= 1000 && spec.resolutions.includes("1080p")) return "1080p";
@@ -564,6 +580,9 @@ function computeUsageFacts(rawBody, modelValue) {
   let resolution = rawBody && typeof rawBody.resolution === "string" && rawBody.resolution.trim()
     ? rawBody.resolution.trim().toLowerCase()
     : undefined;
+  if (resolution === "1440p" && spec.resolutions.includes("2k") && !spec.resolutions.includes("1440p")) {
+    resolution = "2k";
+  }
   if (!resolution && rawBody && rawBody.size !== undefined) {
     resolution = deriveResolutionFromSize(String(rawBody.size), spec);
   }
@@ -827,6 +846,7 @@ export function extractUsageOnComplete(task, result, data) {
   if (saved && saved.billing === "flat_plus_ref") {
     const refSec = extractMeasuredRefVideoSeconds(saved, body);
     return {
+      resolution: finalRes,
       requests: 1,
       video_ref_seconds: refSec !== null ? refSec : 0,
     };
@@ -835,6 +855,7 @@ export function extractUsageOnComplete(task, result, data) {
   if (saved && saved.billing === "per_second_plus_ref") {
     const refSec = extractMeasuredRefVideoSeconds(saved, body);
     return {
+      resolution: finalRes,
       seconds: finalSeconds,
       video_ref_seconds: refSec !== null ? refSec : 0,
     };

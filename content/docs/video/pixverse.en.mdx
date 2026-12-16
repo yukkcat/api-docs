@@ -1,0 +1,166 @@
+---
+title: PixVerse V7 Video API (Up to 60s, 2K Multimodal)
+description: Call PixVerse V7 (pixverse-v7) via the unified OpenAI-compatible Video API with 4-60s duration, 480P / 720P / 1080P / 2K tiers, first-frame conditioning, and up to 30 images + 5 videos + 5 audios
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`pixverse-v7` is a long-form multimodal video generation model integrated into Klong API's unified OpenAI-compatible asynchronous Video API (`POST /v1/videos` -> poll -> `/content` download) with native audio generation:
+
+- **4–60s single-shot duration**: The longest single-generation duration on the platform, ideal for extended narrative shots;
+- **4 resolution tiers (`480p` / `720p` / `1080p` / `2k`)**: Up to crisp `2560x1440` (`16:9`) and `3360x1440` (`21:9`) 2K output;
+- **Rich multimodal conditioning**: Supports up to **30 reference images + 5 reference videos + 5 reference audios (≤ 40 items total)**, or dedicated first-frame conditioning (`first_frame`);
+- **No external hosting required**: Accepts public HTTP(S) URLs, `Data URL` / Base64, and `multipart/form-data` direct local file uploads.
+
+> **Unified endpoint & auth**: Uses the same `视频分组` token and three-step `/v1/videos` workflow described in the [Unified Video API Overview](/en/docs/video/overview).
+
+## Specifications & Pricing
+
+| Resolution (`resolution`) | Generation Rate (per output sec) | Reference Video Surcharge (`$0` if omitted) | 16:9 Dimensions | Notes |
+| --- | --- | --- | --- | --- |
+| **`480p`** (default) | **`$0.14 / s`** | `+$0.14 / s` | `854x480` | Low-cost drafts & batch iteration |
+| **`720p`** | **`$0.20 / s`** | `+$0.20 / s` | `1280x720` | Cost-effective standard HD |
+| **`1080p`** | **`$0.33 / s`** | `+$0.33 / s` | `1920x1080` | Full HD production output |
+| **`2k`** | **`$0.57 / s`** | `+$0.57 / s` | `2560x1440` | Crisp 2K cinematic output |
+
+- **Billing formula**: `(output_seconds + measured_reference_video_seconds) × tier_rate`. Reference images, first frame, and reference audio incur **no extra charge**.
+- **Duration**: `4–60` integer seconds (default `5`, supports `seconds` or `duration`).
+- **Aspect ratios**: **6 fixed ratios only** (`16:9` default, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`). **`adaptive` / `auto` is not supported**.
+- **Prompt limit**: Up to `10,000` characters for text-to-video / reference mode; up to `5,000` characters for first-frame-only mode.
+- **Audio**: Native audio is always enabled (`enable_audio: true`; `false` is not supported).
+- **Multimodal & keyframe rules**:
+  - Up to **30 images + 5 videos + 5 audios (≤ 40 total)**; each reference video/audio clip must be **3–30 seconds**;
+  - **First frame only (`first_frame` / `input_reference` / `image`); `last_frame` is not supported**;
+  - `first_frame` cannot be combined with `reference_images` / `reference_videos` / `reference_audios`;
+  - `4k` and `task_mode: "edit" / "extend"` are not supported.
+- **Automatic failure refunds**: Validation errors incur zero cost; failed or moderated generations automatically refund 100% of pre-authorized quota. Live pricing is always published on the [Pricing Page](https://api.klong.lat/pricing).
+
+---
+
+## Supported Dimensions Matrix
+
+Specify either `resolution` + `aspect_ratio` or an exact pixel `size` (`1440p` automatically maps to `2k`):
+
+| Aspect Ratio (`aspect_ratio`) | 480P | 720P | 1080P | 2K |
+| --- | --- | --- | --- | --- |
+| `16:9` (default) | `854x480` | `1280x720` | `1920x1080` | `2560x1440` |
+| `9:16` | `480x854` | `720x1280` | `1080x1920` | `1440x2560` |
+| `4:3` | `640x480` | `960x720` | `1440x1080` | `1920x1440` |
+| `3:4` | `480x640` | `720x960` | `1080x1440` | `1440x1920` |
+| `1:1` | `480x480` | `720x720` | `1080x1080` | `1440x1440` |
+| `21:9` | `1120x480` | `1680x720` | `2520x1080` | `3360x1440` |
+
+---
+
+## Request Examples
+
+<Tabs items={['2K Text-to-Video (JSON)', 'First-Frame Conditioning', 'Multimodal (Image + Video + Audio)', 'multipart Local Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "pixverse-v7",
+    "prompt": "Coastal highway at sunset, palm trees swaying in the sea breeze, vintage sports car cruising along cliffside bends, smooth aerial tracking shot with natural ocean ambiance",
+    "seconds": 15,
+    "resolution": "2k",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass a starting frame via `first_frame`, `input_reference`, or `image` (URL or Base64; `last_frame` is not supported):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "pixverse-v7",
+    "prompt": "Slow dolly-in across a quiet cafe table as warm steam rises from a ceramic espresso cup while rain streaks down the window",
+    "seconds": 10,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/cafe_start.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Combine up to 30 images, 5 videos, and 5 audio clips (≤ 40 total, 3–30s each; reference video seconds are billed at the same per-second tier rate):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "pixverse-v7",
+    "prompt": "Keep the character appearance from the reference image, match the camera rhythm from the reference video, and sync the 20-second stage choreography to the audio beat",
+    "seconds": 20,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      { "image_url": "https://example.com/character.jpg" }
+    ],
+    "reference_videos": [
+      { "video_url": "https://example.com/camera_motion.mp4" }
+    ],
+    "reference_audios": [
+      { "audio_url": "https://example.com/stage_beat.mp3" }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+Upload local image, video, or audio files directly via `multipart/form-data`:
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=pixverse-v7" \
+  -F "prompt=Slow 360-degree studio orbit highlighting brushed metallic textures and soft specular highlights" \
+  -F "seconds=10" \
+  -F "resolution=2k" \
+  -F "aspect_ratio=16:9" \
+  -F "first_frame=@./product.png"
+```
+
+</Tab>
+</Tabs>
+
+## Polling & Final Usage Settlement
+
+Poll `GET /v1/videos/{task_id}` until `status` is `"completed"`, then download the MP4 from `GET /v1/videos/{task_id}/content`. Completed responses include settled `usage` metrics:
+
+```json
+{
+  "id": "task_01abc...",
+  "object": "video",
+  "model": "pixverse-v7",
+  "status": "completed",
+  "progress": 100,
+  "seconds": "20",
+  "size": "1920x1080",
+  "resolution": "1080p",
+  "aspect_ratio": "16:9",
+  "usage": {
+    "version": 1,
+    "state": "final",
+    "seconds": 20,
+    "reference_video_seconds": 6
+  },
+  "url": "https://api.klong.lat/v1/videos/task_01abc.../content",
+  "video_url": "https://api.klong.lat/v1/videos/task_01abc.../content"
+}
+```
