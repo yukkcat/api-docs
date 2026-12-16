@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.7.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.7.1
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -86,8 +86,8 @@ const MODEL_SPECS = {
     defaultSeconds: 5,
     minSeconds: 4,
     maxSeconds: 45,
-    resolutions: ["480p", "720p", "1080p"],
-    defaultResolution: "480p",
+    resolutions: ["720p", "1080p"],
+    defaultResolution: "720p",
   },
   "seedance2.0": {
     billing: "per_second",
@@ -264,7 +264,7 @@ const SCHEMA_SD_FIXED_REF = {
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
 const SCHEMA_HW_FIXED_REF = {
-  resolution: makeResEnum(["480p", "720p", "1080p"]),
+  resolution: makeResEnum(["720p", "1080p"]),
   requests: REQUESTS_CLIP_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
@@ -289,7 +289,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 19 models with direct uploads and ref-video billing.",
     zh: "小恐龙 API 官方全系 19 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.7.0",
+  version: "1.7.1",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
