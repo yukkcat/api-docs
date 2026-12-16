@@ -7,7 +7,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 This guide covers **`midjourney-v8.2`** under **`画图分组` (Draw Group)**. Unlike per-image models, `midjourney-v8.2` uses **flat per-generation pricing at `$0.40 / request`** on the economy queue (`relax`): each call delivers **4 full images + 1 composite grid (`grid_image_url`)** by default, or **24 draft sketches + 1 grid** when `draft: true` is enabled — still billed as a single request, with automatic 100% refund on failure.
 
-> **Recommended endpoint & scope**: Because the economy (`relax`) queue typically renders in `30`–`120` seconds, **we strongly recommend `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`** (returns a `task_id` in under 100ms, immune to HTTP timeouts). Synchronous OpenAI Images (`POST /v1/images/generations` and `POST /v1/images/edits`, supporting `url` and `b64_json`) is also supported. Note: this model **only enables Imagine text-to-image and image-prompt reference**; `POST /v1/images/edits` routes to Imagine image-prompt generation (not pixel-level instruction editing or mask inpainting).
+> **Recommended endpoint & scope**: Because the economy (`relax`) queue typically renders in `30`–`120` seconds, **we strongly recommend `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`** (returns a `task_id` in under 100ms, immune to HTTP timeouts). Like every other model in `画图分组`, synchronous **OpenAI Full Protocol** (`POST /v1/images/generations`, `POST /v1/images/edits`, `POST /v1/chat/completions`, `POST /v1/responses`) and **native Google Gemini** (`POST /v1beta/models/midjourney-v8.2:generateContent`) are also fully supported, with all 4/24 images and `grid_image_url` delivered via unified R2 CDN URLs. Note: this model **only enables Imagine text-to-image and image-prompt reference**; `POST /v1/images/edits` routes to Imagine image-prompt generation (not pixel-level instruction editing or mask inpainting).
 
 ## Key Specifications & Pricing
 
@@ -16,7 +16,7 @@ This guide covers **`midjourney-v8.2`** under **`画图分组` (Draw Group)**. U
 | Model ID | `midjourney-v8.2` |
 | Token group | `画图分组` (reuse your existing Draw Group API key) |
 | Pricing | **Flat `$0.40 / request`** (4 images in standard mode or 24 sketches in `draft: true` mode; automatic full refund on failure) |
-| Supported endpoints | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (Recommended)<br />`POST /v1/images/generations`, `POST /v1/images/edits` (Synchronous wait) |
+| Supported endpoints | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (Recommended)<br />OpenAI Full Protocol: `POST /v1/images/generations`, `POST /v1/images/edits`, `POST /v1/chat/completions`, `POST /v1/responses`<br />Google Gemini Native: `POST /v1beta/models/midjourney-v8.2:generateContent` |
 | Version & queue lock | Locked to Midjourney **v8.2** economy (`relax`) queue with `n = 1`. `--fast`, `--turbo`, `--repeat`/`--r`, `--niji`, and non-`8.2` `--v` flags are rejected upfront with `HTTP 400` at zero charge |
 | Highlights | Native `hd: true`, `raw: true`, 24-image `draft: true`, up to `8` image prompts (URL / Base64 / local multipart upload), `cref`, `sref`, `personalize`, and `dref` |
 
@@ -140,12 +140,12 @@ while True:
   "created_at": 1797415200,
   "completed_at": 1797415268,
   "data": [
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_0/content?access=..." },
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_1/content?access=..." },
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_2/content?access=..." },
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_3/content?access=..." }
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f501.webp" },
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f502.webp" },
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f503.webp" },
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f504.webp" }
   ],
-  "grid_image_url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/grid/content?access=..."
+  "grid_image_url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f500.webp"
 }
 ```
 
@@ -161,7 +161,7 @@ To keep the unified API simple and flat `$0.40 / request` pricing predictable, o
 | **Imagine Image Prompts (Reference)** | ✅ Enabled | Pass up to `8` images via `image_urls` / `image` / `images` / `reference_images` (URL, Data URL / Base64, or `multipart/form-data` upload, `≤ 12 MB` each) with weight `iw` (`0`–`3`); `POST /v1/images/edits` also executes Imagine image-prompt generation |
 | **Secondary Actions (U/V/Zoom/Pan/Reroll/Remix)** | ❌ Not enabled | Action `buttons` are omitted; `U1–U4`, `2x` upscale, `V1–V4` variation, zoom, pan, reroll, and remix are not exposed |
 | **Instruction Edits / Inpaint / Blend / Describe / Video** | ❌ Not enabled | Standalone instruction-edit, `mask` inpainting, promptless Blend, image-to-prompt Describe, and video generation are not exposed |
-| **Chat / Responses Image Endpoints** | ❌ Not enabled | `/v1/chat/completions` and `/v1/responses` are not supported |
+| **Full Sync Protocols (Chat / Responses / Gemini)** | ✅ Enabled | Unified with all Draw Group models across `/v1/images/generations`, `/v1/images/edits`, `/v1/chat/completions`, `/v1/responses`, and `/v1beta/models/midjourney-v8.2:generateContent` (set client HTTP timeout `>= 180s`) |
 | **Fast/Turbo / Repeat / Other Versions & Niji** | ❌ Blocked (400, zero charge) | `fast`/`turbo`, `repeat`/`--r`, non-`8.2` versions, and `--niji` are rejected upfront |
 
 ## Request Parameters
@@ -171,7 +171,7 @@ Structured JSON fields take precedence over inline `--xxx` flags inside `prompt`
 | Parameter | Type | MJ Flag | Description |
 | --- | --- | --- | --- |
 | `model` | string | — | **Required**: `"midjourney-v8.2"` |
-| `prompt` | string | — | **Required**: generation prompt (up to `6000` chars); accepts native MJ flags such as `--ar`, `--s`, `--c`, `--raw`, `--hd`, `--draft` |
+| `prompt` | string | — | **Required**: generation prompt (up to `1023` chars); accepts native MJ flags such as `--ar`, `--s`, `--c`, `--raw`, `--hd`, `--draft` |
 | `size` / `aspect_ratio` | string | `--ar` | Aspect ratio (`"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"4:5"`, `"21:9"`, range `1:14`–`14:1`), or standard OpenAI pixel strings (`"1024x1024"`→`1:1`, `"1792x1024"`→`16:9`) |
 | `hd` | boolean | `--hd` | Native v8.2 **HD** output (mutually exclusive with `draft`; no extra charge) |
 | `draft` | boolean | `--draft` | Fast **24-image draft** grid & singles billed as 1 request (mutually exclusive with `hd`) |
@@ -200,4 +200,5 @@ To keep flat `$0.40 / request` billing predictable, the gateway immediately reje
 - `repeat` or `--repeat` / `--r` batch multipliers
 - Non-`8.2` `version` / `--v` values or `niji: true` / `--niji`
 - Combining `hd: true` and `draft: true` (or `--hd` with `--draft`)
+- Passing `sw`, `cw`, or `dw` weights without a paired `sref`, `cref`, or `dref` reference
 - `n > 1` or `mask` localized inpainting

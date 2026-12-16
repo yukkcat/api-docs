@@ -7,7 +7,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 本页介绍 `画图分组` 中 **`midjourney-v8.2`** 的完整接入方式、开放接口边界与专属参数。与按张计费的其它画图模型不同，`midjourney-v8.2` 采用**经济队列（`relax`）按次一口价 `$0.40 / 次`** 计费：每次调用默认输出 **4 张完整出图 + 1 张拼图（`grid_image_url`）**；开启 `draft: true` 草图模式时单次输出 **24 张低清草图 + 拼图**，同样只收 1 次费用；任务失败自动全额退费。
 
-> **接口推荐与范围提醒**：由于经济队列通常需要 `30`–`120` 秒完成渲染，**强烈推荐使用异步任务接口 `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`**（百毫秒返回 `task_id`，避免长连接超时）；同时兼容 OpenAI 同步接口 `POST /v1/images/generations` 与 `POST /v1/images/edits`（均支持 `url` 与 `b64_json`）。注意：本模型**仅开放 Imagine 文生图与垫图参考**，`POST /v1/images/edits` 亦按 Imagine 垫图模式执行（非像素级改图/局部重绘）。
+> **接口推荐与范围提醒**：由于经济队列通常需要 `30`–`120` 秒完成渲染，**强烈推荐使用异步任务接口 `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`**（百毫秒返回 `task_id`，避免长连接超时）；同时也与 `画图分组` 其它模型一样全面兼容 **OpenAI 全协议**（`POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions`、`POST /v1/responses`）与 **Google Gemini 原生协议**（`POST /v1beta/models/midjourney-v8.2:generateContent`），所有出图与四宫格拼图均统一转存至自有 R2 CDN 直链交付。注意：本模型**仅开放 Imagine 文生图与垫图参考**，`POST /v1/images/edits` 亦按 Imagine 垫图模式执行（非像素级改图/局部重绘）。
 
 ## 核心规格与计费一览
 
@@ -16,7 +16,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 模型 ID | `midjourney-v8.2` |
 | 所属分组 | `画图分组`（直接复用现有 `画图分组` 令牌，无需额外建 Key） |
 | 计费方式 | **按次一口价 `$0.40 / 次`**（标准出 4 图 / `draft: true` 出 24 图均按 1 次结算；任务失败自动 `0` 扣费） |
-| 支持接口 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（推荐）<br />`POST /v1/images/generations`、`POST /v1/images/edits`（同步等待） |
+| 支持接口 | `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（推荐）<br />OpenAI 全协议：`POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions`、`POST /v1/responses`<br />Gemini 原生：`POST /v1beta/models/midjourney-v8.2:generateContent` |
 | 队列与版本锁定 | 固定锁定 Midjourney **v8.2** 与经济队列（`relax`），单次 `n = 1`；禁止 `--fast` / `--turbo` / `--repeat` / `--r` / `--niji` / 非 `8.2` 版本参数（触发直接拦截返回 `400`，不扣费） |
 | 核心亮点 | 支持 `hd: true` 原生高清、`raw: true` 原始风格、`draft: true` 24 张快速草图、最多 `8` 张垫图（URL / Base64 / 本地文件直传）、`cref` 角色参考、`sref` 风格参考与 `dref` 深度参考 |
 
@@ -140,12 +140,12 @@ while True:
   "created_at": 1797415200,
   "completed_at": 1797415268,
   "data": [
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_0/content?access=..." },
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_1/content?access=..." },
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_2/content?access=..." },
-    { "url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/image_3/content?access=..." }
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f501.webp" },
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f502.webp" },
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f503.webp" },
+    { "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f504.webp" }
   ],
-  "grid_image_url": "https://api.klong.lat/v1/tasks/task_01KV52ABCEXAMPLE/artifacts/grid/content?access=..."
+  "grid_image_url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/mj/2026-12-17/8f41c92a7b1348d59a6e01c2d3e4f500.webp"
 }
 ```
 
@@ -161,7 +161,7 @@ Midjourney 生态包含多种子动作，为保持统一接口简洁与一口价
 | **Imagine 垫图参考（Image Prompt）** | ✅ 已开放 | 通过 `image_urls` / `image` / `images` / `reference_images`（最多 `8` 张，支持 URL / Base64 / 本地 `multipart/form-data` 直传，单张 `≤ 12 MB`）配合权重 `iw`（`0`–`3`）参考原图构图与风格；调用 `POST /v1/images/edits` 时同样走垫图参考 |
 | **二次操作按钮（U/V/Zoom/Pan/Reroll/Remix）** | ❌ 未开放 | 不返回 `buttons` 按钮，暂不支持 `U1–U4` 选图、`2x` 放大、`V1–V4` 变体、扩图、平移、重绘与重塑 |
 | **指令改图 / 遮罩重绘 / Blend / Describe / 视频** | ❌ 未开放 | 暂不支持独立指令编辑、局部遮罩 `mask` 重绘、无提示词多图融合（Blend）、图生文反推（Describe）及图生视频 |
-| **Chat / Responses 对话生图** | ❌ 未开放 | 暂不支持 `/v1/chat/completions` 与 `/v1/responses` |
+| **全协议同步调用（Chat / Responses / Gemini）** | ✅ 已开放 | 与 `画图分组` 全系一致，兼容 `/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`、`/v1/responses` 与 `/v1beta/models/midjourney-v8.2:generateContent`（同步等待较久，建议客户端超时设为 `>= 180s`） |
 | **加速队列 / 重复生成 / 旧版与 Niji** | ❌ 拦截（400 不扣费） | 禁止 `fast` / `turbo`、`repeat` / `--r`、非 `8.2` 版本与 `--niji` |
 
 ## 完整请求参数说明
@@ -171,7 +171,7 @@ Midjourney 生态包含多种子动作，为保持统一接口简洁与一口价
 | 参数 | 类型 | 等价 MJ 参数 | 说明 |
 | --- | --- | --- | --- |
 | `model` | string | — | **必填**：固定填 `"midjourney-v8.2"` |
-| `prompt` | string | — | **必填**：英文或中文提示词（最长 `6000` 字符），支持附带 `--ar`、`--s`、`--c`、`--raw`、`--hd`、`--draft` 等原生参数 |
+| `prompt` | string | — | **必填**：英文或中文提示词（最长 `1023` 字符），支持附带 `--ar`、`--s`、`--c`、`--raw`、`--hd`、`--draft` 等原生参数 |
 | `size` / `aspect_ratio` | string | `--ar` | 画幅比例（如 `"1:1"`、`"16:9"`、`"9:16"`、`"4:3"`、`"3:4"`、`"3:2"`、`"4:5"`、`"21:9"`，支持 `1:14` 至 `14:1`）；也自动兼容 OpenAI 像素格式（如 `"1024x1024"`→`1:1`、`"1792x1024"`→`16:9`） |
 | `hd` | boolean | `--hd` | 开启 v8.2 **原生高清**出图（与 `draft` 互斥，同时传会直接返回 `400`；无额外加价） |
 | `draft` | boolean | `--draft` | 开启 v8.2 **快速草图模式**，单次返回 `24` 张低清草图与拼图，按 `1` 次计费（与 `hd` 互斥） |
@@ -200,4 +200,5 @@ Midjourney 生态包含多种子动作，为保持统一接口简洁与一口价
 - 传入 `repeat` 或携带 `--repeat` / `--r` 重复批量参数
 - 传入非 `8.2` 的 `version` / `--v` 或 `niji: true` / `--niji`
 - 同时开启 `hd: true` 与 `draft: true`（或在提示词中同时写 `--hd` 与 `--draft`）
+- 单独传入 `sw` / `cw` / `dw` 权重而未提供对应的 `sref` / `cref` / `dref` 参考图或风格代码
 - 传入 `n > 1` 或 `mask` 局部重绘遮罩
