@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Async Image Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.2.0
+// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.2.1
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「系统设置 -> 任务插件」上传本文件并确认状态为「已启用」。
@@ -33,6 +33,7 @@ const SUPPORTED_MODELS = [
   "seedream-5.5-b",
   "seedream-5.0-pro",
   "grok-imagine-image-2.0",
+  "midjourney-v8.2",
   "gpt-image-2",
   "gpt-image-2-1k",
   "gpt-image-2-2k",
@@ -73,6 +74,13 @@ const IMAGE_COUNT_FIELD = {
   description: {en: "Generated image count", zh: "生成图片张数"},
 };
 
+const REQUEST_COUNT_FIELD = {
+  type: "number",
+  unit: "count",
+  unitLabel: {en: "gen", zh: "次"},
+  description: {en: "Billable generation requests (4 images / 24 in draft)", zh: "按次计费（默认每次 4 图，draft 草图 24 图）"},
+};
+
 function makeTierEnum(values) {
   const enumLabels = {};
   for (const v of values) {
@@ -99,16 +107,20 @@ const SCHEMA_COUNT_ONLY = {
   image_count: IMAGE_COUNT_FIELD,
 };
 
+const SCHEMA_REQUEST_ONLY = {
+  requests: REQUEST_COUNT_FIELD,
+};
+
 export const meta = {
   apiVersion: 1,
   key: "klong-image-partner",
   name: {en: "Klong Image Official", zh: "小恐龙画图官方插件"},
   icon: "Dalle.Color",
   description: {
-    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, GPT-Image, Seedream & Grok.",
-    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、Seedream、Grok 与 GPT-Image。",
+    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, Midjourney v8.2, GPT-Image, Seedream & Grok.",
+    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、Midjourney v8.2、Seedream、Grok 与 GPT-Image。",
   },
-  version: "1.2.0",
+  version: "1.2.1",
   website: "https://docs.klong.lat/docs/image/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -117,15 +129,15 @@ export const meta = {
   models: SUPPORTED_MODELS,
   fetchMode: "per_task",
   auth: "api_key",
-  keyHint: {
-    en: "Klong API key for 画图分组 / 香蕉分组 / gpt-image",
-    zh: "填写在小恐龙 API 创建的对应分组（画图分组 / 香蕉分组 / gpt-image）sk-... 令牌",
-  },
   usageSchema: SCHEMA_ALL_4,
   usageProfiles: [
     {
       models: ["nano-banana-3", "gemini-nano-banana-3"],
       schema: SCHEMA_ALL_4,
+    },
+    {
+      models: ["midjourney-v8.2"],
+      schema: SCHEMA_REQUEST_ONLY,
     },
     {
       models: [
@@ -582,6 +594,9 @@ export const native = {
     if (data.completed_at !== undefined) out.completed_at = data.completed_at;
     if (task.status === "SUCCESS") {
       out.data = extractImageEntries(data);
+      if (typeof data.grid_image_url === "string" && data.grid_image_url.trim()) {
+        out.grid_image_url = data.grid_image_url.trim();
+      }
     } else if (task.status === "FAILURE") {
       const errObj = isObject(data.error) ? data.error : {};
       out.error = {
@@ -659,7 +674,11 @@ export function parseTaskResult(ctx, value, response) {
 export function extractUsage(ctx) {
   const body = (ctx && ctx.requestBody) || {};
   const model = (ctx && (ctx.upstreamModel || ctx.model)) || body.model || "";
-  if (trimmed(model).toLowerCase().startsWith("gpt-image-")) {
+  const lowerModel = trimmed(model).toLowerCase();
+  if (lowerModel === "midjourney-v8.2") {
+    return {requests: 1};
+  }
+  if (lowerModel.startsWith("gpt-image-")) {
     return {image_count: parseCountN(body.n)};
   }
   return {
@@ -673,6 +692,10 @@ export function extractUsageOnSubmit(ctx) {
 }
 
 export function extractUsageOnComplete(task, result, data) {
+  const modelName = trimmed((task && task.model) || "").toLowerCase();
+  if (modelName === "midjourney-v8.2") {
+    return result && result.status === "FAILURE" ? {requests: 0} : {requests: 1};
+  }
   const stored =
     isObject(task) &&
     isObject(task.state) &&
@@ -681,7 +704,6 @@ export function extractUsageOnComplete(task, result, data) {
       ? task.state.klong_image_partner.usage
       : {image_count: 1, resolution_tier: "1k"};
   const tier = stored.resolution_tier || "1k";
-  const modelName = trimmed((task && task.model) || "").toLowerCase();
   const isGptImage = modelName.startsWith("gpt-image-");
 
   if (result && result.status === "FAILURE") {

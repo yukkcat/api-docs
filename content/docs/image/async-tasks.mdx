@@ -9,7 +9,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 异步模式适合**批量并发抽卡（`n = 1`–`10`）**、**4K / 8K 超高分辨率出图**、**全画布多图层拆解**、**PDF / 视频多模态生图**、**小程序 / 移动端防长连接断连**以及**队列化业务后台**：请求在百毫秒内返回任务 ID，后台自动完成生图并将产物转存至 R2 高速图床直链，任务失败自动按 `0` 张全额退回预扣额度。
 
-> **下游 New API 站长提示**：如果你运营着自己的最新版 New API（`v1.0.0-rc.52` 及以上）站点，可直接安装官方任务插件 **`klong-image-partner.js`（`v1.2.0`，全参数动态无损透传）** 一键转发全系异步画图任务与本地文件上传，详见 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin)。
+> **下游 New API 站长提示**：如果你运营着自己的最新版 New API（`v1.0.0-rc.52` 及以上）站点，可直接安装官方任务插件 **`klong-image-partner.js`（`v1.2.1`，全参数动态无损透传，含 `midjourney-v8.2`）** 一键转发全系异步画图任务与本地文件上传，详见 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin)。
 
 ## 接口概览
 
@@ -30,6 +30,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | --- | --- | --- | --- |
 | `gpt-image` / `gpt-image codex` / `gpt-image ad` / `gpt-image 官转` | `gpt-image-2`、`gpt-image-2.5`、`gpt-image-2.6` 全系列（含 `-1k`、`-exact`、`-flare`、`-sunburst`、`-open`） | `1`–`10` | 按实际生成张数结算；失败 `0` 张自动全额退费 |
 | `画图分组`（Grok Imagine） | `grok-imagine-image-2.0` | `1`–`10` | `$0.03 / 张`；失败自动全额退费 |
+| `画图分组`（Midjourney v8.2） | `midjourney-v8.2` | `1`（每次出 4 图 / `draft` 24 图） | **`$0.40 / 次`** 一口价（含 `hd` / `raw` / `draft` / 垫图）；失败自动全额退费 |
 | `画图分组`（即梦 Seedream） | `seedream-5.5`、`seedream-5.5-b`、`seedream-5.0-pro` | `1`–`10` | `$0.08`–`$0.09 / 张`；失败自动全额退费 |
 | `画图分组`（Nano Banana 6 款） | **`nano-banana-3`**（`$0.08`）、`nano-banana-2.1` / `nano-banana-pro` / `nano-banana-2`（`$0.05`）、`nano-banana-2-lite` / `nano-banana`（`$0.03`） | `1`–`10` | `$0.03`–`$0.08 / 张`；失败自动全额退费 |
 | `香蕉分组`（Gemini 香蕉 6 款） | **`gemini-nano-banana-3`**（`$0.08`）、`gemini-nano-banana-2.1` / `gemini-3-pro-image-preview` / `gemini-3.1-flash-image-preview`（`$0.05`）、`gemini-3.1-flash-lite-image` / `gemini-2.5-flash-image`（`$0.03`） | `1`–`10` | `$0.03`–`$0.08 / 张`；失败自动全额退费 |
