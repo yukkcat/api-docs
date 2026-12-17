@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.10.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.10.1
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -311,7 +311,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 21 models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions) with direct uploads and ref-video billing.",
     zh: "小恐龙 API 官方全系 21 款视频下游插件（兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.10.0",
+  version: "1.10.1",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -767,20 +767,44 @@ function progressPercent(body, status) {
   return status === "QUEUED" ? "0%" : undefined;
 }
 
+function isContentSafetyReason(text, body) {
+  if (isObject(body) && isObject(body.error)) {
+    const numCode = Number(body.error.code);
+    const strCode = String(body.error.code || body.error.status || "").toLowerCase();
+    if (
+      numCode === 451 ||
+      strCode === "content_policy_violation" ||
+      strCode === "prohibited_content" ||
+      strCode === "image_safety"
+    ) {
+      return true;
+    }
+  }
+  return (
+    typeof text === "string" &&
+    /(prompt or image unsafe|image unsafe|prompt unsafe|prohibited_content|content_policy|content_filter|image_safety|safety_check|moderation|blocked by safety|violates usage guidelines|\(451\)|status_code=451|http 451|内容违规|未通过审核|审核未通过)/i.test(
+      text
+    )
+  );
+}
+
 function failureMessage(body) {
+  let msg = "";
   if (isObject(body.error) && typeof body.error.message === "string" && body.error.message.trim()) {
-    return body.error.message.trim().slice(0, 600);
+    msg = body.error.message.trim().slice(0, 600);
+  } else if (typeof body.fail_reason === "string" && body.fail_reason.trim()) {
+    msg = body.fail_reason.trim().slice(0, 600);
+  } else if (typeof body.error === "string" && body.error.trim()) {
+    msg = body.error.trim().slice(0, 600);
+  } else if (typeof body.message === "string" && body.message.trim()) {
+    msg = body.message.trim().slice(0, 600);
+  } else {
+    return "Video generation failed";
   }
-  if (typeof body.fail_reason === "string" && body.fail_reason.trim()) {
-    return body.fail_reason.trim().slice(0, 600);
+  if (isContentSafetyReason(msg, body) && !/(\(451\)|status_code=451|http 451)/i.test(msg)) {
+    return (msg + " (451)").slice(0, 600);
   }
-  if (typeof body.error === "string" && body.error.trim()) {
-    return body.error.trim().slice(0, 600);
-  }
-  if (typeof body.message === "string" && body.message.trim()) {
-    return body.message.trim().slice(0, 600);
-  }
-  return "Video generation failed";
+  return msg;
 }
 
 function inferAction(payload) {
