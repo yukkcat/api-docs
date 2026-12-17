@@ -1,17 +1,17 @@
 ---
-title: Unified Video API Overview (All 20 Models)
-description: Call all 20 video generation models through one standard OpenAI-compatible video endpoint, including first/last frame control and multimodal image/video/audio reference limits
+title: Unified Video API Overview (All 21 Models)
+description: Call all 21 video generation models through one standard OpenAI-compatible video endpoint, including first/last frame control and multimodal image/video/audio reference limits
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Klong API unifies all **20 video generation models** (ByteDance Seedance 11-model lineup, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+Klong API unifies all **21 video generation models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 11-model lineup, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
-- **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"`.
+- **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"` (`gemini-omni-1.2-flash` also natively accepts Google Gemini `:predictLongRunning`).
 - **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.8.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 20 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.9.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 21 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -25,10 +25,11 @@ Klong API unifies all **20 video generation models** (ByteDance Seedance 11-mode
 | 2. Poll task status | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## Complete 20-model multimodal reference limits & capability matrix
+## Complete 21-model multimodal reference limits & capability matrix
 
 | Model ID (`model`) | Duration | Resolutions | Max Ref Images | Max Ref Videos | Max Ref Audios | First / Last Frame (`first_frame` / `last_frame`) | Video Edit / Extend (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `gemini-omni-1.2-flash` | `3-15s` | `360p` / `720p` / `1080p` / `4k` | **Up to 7** | 0 (Not supported) | 0 (Not supported) | Start frame only (no `last_frame`; `16:9` / `9:16`, native synced audio) | Not supported |
 | `grok-imagine-video-1.5` | `1-15s` | `480p` / `720p` / `1080p` | **Up to 14** | 0 (Not supported) | 0 (Not supported) | **Supported** (`last_frame` requires `480p` or `720p`) | Not supported |
 | `kling-4.5` | `4-45s` | `480p` (draft) / `1080p` (regular) | Keyframes only (≤ 2) | 0 (Not supported) | 0 (Not supported) | **Supported** (`first_frame` / `last_frame`; **480P draft → 1080P one-click upgrade `draft_task_id`** + `return_last_frame`) | Not supported |
 | `pixverse-v7` | `4-60s` | `480p` / `720p` / `1080p` / `2k` | **Up to 30** | **Up to 5** (`3-30s`) | **Up to 5** (≤ 40 total) | First frame only (no `last_frame`; 6 fixed ratios, no `adaptive`) | Not supported |
@@ -54,10 +55,11 @@ Klong API unifies all **20 video generation models** (ByteDance Seedance 11-mode
 
 ## Pricing summary
 
-### 1. Per-second tiered models (12 models)
+### 1. Per-second tiered models (13 models)
 
-| Model ID (`model`) | Duration | 480P | 720P / 768P | 1080P / 1088P | 2K / 4K / 1440P | Ref Video Surcharge | Guide |
+| Model ID (`model`) | Duration | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K / 1440P | Ref Video Surcharge | Guide |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `gemini-omni-1.2-flash` | `3-15s` | `$0.05/s` (360P) | `$0.09/s` (720P) | `$0.14/s` (1080P) | `$0.29/s` (4K) | None | [Gemini Omni Guide](/en/docs/video/gemini) |
 | `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | None | [Grok Guide](/en/docs/video/grok) |
 | `minimax-h3` | `3-15s` | `$0.06/s` | `$0.08/s` (768P) | `$0.09/s` (1088P) | `$0.11/s` (1440P) | None | [MiniMax H3 Guide](/en/docs/video/h3) |
 | `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |

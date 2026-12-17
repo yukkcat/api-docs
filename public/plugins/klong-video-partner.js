@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.8.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.9.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 20 款模型并保存
+//    - 模型：一键填入全部 21 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -177,6 +177,14 @@ const MODEL_SPECS = {
     resolutions: ["480p", "720p", "1080p", "2k"],
     defaultResolution: "480p",
   },
+  "gemini-omni-1.2-flash": {
+    billing: "per_second",
+    defaultSeconds: 5,
+    minSeconds: 3,
+    maxSeconds: 15,
+    resolutions: ["360p", "720p", "1080p", "4k"],
+    defaultResolution: "720p",
+  },
 };
 
 const ALL_MODELS = Object.keys(MODEL_SPECS);
@@ -263,6 +271,7 @@ function makeResEnum(values) {
 const SCHEMA_SD_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p"])};
 const SCHEMA_KLING_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "1080p"])};
 const SCHEMA_SD_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p", "4k"])};
+const SCHEMA_GEMINI_OMNI_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["360p", "720p", "1080p", "4k"])};
 const SCHEMA_STD_3 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p"])};
 const SCHEMA_H3_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "768p", "1088p", "1440p"])};
 const SCHEMA_PER_REQ = {requests: REQUESTS_FIELD};
@@ -287,7 +296,7 @@ const SCHEMA_PIXVERSE_SEC_REF = {
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
 const SCHEMA_ALL = {
-  resolution: makeResEnum(["480p", "720p", "768p", "1080p", "1088p", "1440p", "2k", "4k"]),
+  resolution: makeResEnum(["360p", "480p", "720p", "768p", "1080p", "1088p", "1440p", "2k", "4k"]),
   requests: REQUESTS_FIELD,
   seconds: SECONDS_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
@@ -299,10 +308,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 20 models with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 20 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
+    en: "Official Klong API downstream video plugin for all 21 models with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 21 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.8.0",
+  version: "1.9.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -327,6 +336,7 @@ export const meta = {
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF},
     {models: ["happywan", "seedance2.5-promo"], schema: SCHEMA_HW_SEC_REF},
     {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF},
+    {models: ["gemini-omni-1.2-flash"], schema: SCHEMA_GEMINI_OMNI_4},
   ],
 };
 
@@ -402,6 +412,7 @@ function deriveResolutionFromSize(rawSize, spec) {
   if (shortEdge >= 1000 && spec.resolutions.includes("1080p")) return "1080p";
   if (shortEdge >= 750 && spec.resolutions.includes("768p")) return "768p";
   if (shortEdge >= 700 && spec.resolutions.includes("720p")) return "720p";
+  if (shortEdge <= 400 && spec.resolutions.includes("360p")) return "360p";
   return spec.defaultResolution;
 }
 

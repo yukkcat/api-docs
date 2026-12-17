@@ -1,0 +1,187 @@
+---
+title: Google Gemini Omni Video API
+description: Call gemini-omni-1.2-flash via both OpenAI /v1/videos and native Google Gemini :predictLongRunning protocols — native synced audio, 3–15s duration, and 360p/720p/1080p/4K tiers
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`gemini-omni-1.2-flash` is Google's native audio-visual multimodal video generation model. Under **`视频分组` (Video Group)**, Klong API exposes **dual-protocol access**: both the unified **OpenAI `/v1/videos`** endpoint and **native Google Gemini `:predictLongRunning`**.
+
+### Key Capabilities
+
+- **Dual-protocol compatibility**: Use either the platform-wide OpenAI Video workflow (`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`) or native Google Gemini REST / GenAI SDK (`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`).
+- **Native synchronized audio**: Generates matching sound effects and ambient audio alongside video at no extra charge.
+- **Flexible duration up to 4K**: Supports any integer duration from `3` to `15` seconds (default `5s`), four resolution tiers (`360p`, `720p` default, `1080p`, `4k`), and `16:9` / `9:16` aspect ratios.
+- **Start frame, multi-image reference & direct uploads**: Pass a single start image (`image` / `input_reference` / `first_frame`) or **up to `7` reference images** (`reference_images` / `instances[0].referenceImages`) via public HTTP(S) URLs, Data URLs / raw Base64, or direct `multipart/form-data` uploads.
+
+> **Note**: `gemini-omni-1.2-flash` **does not support a separate tail frame (`last_frame` / `lastFrame`)** or video/audio reference inputs; passing `last_frame` returns `HTTP 400` upfront at **zero charge**. Generated video streams remain valid for **`48` hours** — download and archive finished MP4s promptly.
+
+## Specifications & Pricing
+
+| Item | Details |
+| --- | --- |
+| Model ID | `gemini-omni-1.2-flash` |
+| Token group | `视频分组` |
+| Supported protocols | OpenAI Standard: `POST /v1/videos`, `GET /v1/videos/{id}`, `GET /v1/videos/{id}/content`<br />Google Gemini Native: `POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`, `GET /v1beta/models/gemini-omni-1.2-flash/operations/{id}` (also `GET /v1beta/operations/{id}`) |
+| Supported duration | `3-15` seconds (integer seconds; defaults to `5s`) |
+| Supported resolutions | `360p`, `720p` (default), `1080p`, `4k` |
+| Supported aspect ratios | `16:9` (default), `9:16` |
+| Image reference limits | Single start image (`image` / `input_reference`) or **up to `7` reference images** (`reference_images`, `≤ 30 MB` each); no `last_frame` |
+| Audio output | Native synchronized audio track (`24fps` MP4) |
+
+| Resolution Tier | Per-Second Rate | Example 5s Clip Cost |
+| --- | --- | --- |
+| **`360P`** | **`$0.05 / s`** | `$0.25` |
+| **`720P` (Default)** | **`$0.09 / s`** | `$0.45` |
+| **`1080P`** | **`$0.14 / s`** | `$0.70` |
+| **`4K`** | **`$0.29 / s`** | `$1.45` |
+
+Failed or safety-filtered tasks automatically refund 100% of pre-authorized quota. Check live rates on the [Model Marketplace](https://api.klong.lat/pricing).
+
+## Option 1: OpenAI `/v1/videos` Protocol (Recommended)
+
+<Tabs items={['Text-to-Video (JSON)', 'Direct File Upload (multipart)', 'Multi-Image Reference (Up to 7)']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "prompt": "A white origami paper boat gently drifting on turquoise water in morning sunlight, crisp gentle wave sounds, shallow depth of field",
+    "seconds": 5,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "negative_prompt": "blurry, watermark, distorted"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=gemini-omni-1.2-flash" \
+  -F "prompt=Slow camera push-in as the character turns toward the lens with a warm smile, gentle breeze in hair" \
+  -F "seconds=6" \
+  -F "resolution=1080p" \
+  -F "aspect_ratio=16:9" \
+  -F "input_reference=@./start_frame.png"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "prompt": "Keep the character appearance and neon rain-soaked street style consistent as the character walks across the crosswalk under an umbrella",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/character_sheet.png",
+      "https://example.com/street_style.png"
+    ]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+Poll `GET https://api.klong.lat/v1/videos/{id}` until `status` reaches `"completed"`, then stream or download the MP4 from `GET https://api.klong.lat/v1/videos/{id}/content` (HTTP `Range` byte-range requests supported).
+
+---
+
+## Option 2: Native Google Gemini `:predictLongRunning` Protocol
+
+Both `Authorization: Bearer <API_KEY>` and `x-goog-api-key: <API_KEY>` headers are accepted, allowing existing Google GenAI SDK / Veo integrations to connect with zero code changes.
+
+### 1. Submit Operation (`:predictLongRunning`)
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/models/gemini-omni-1.2-flash:predictLongRunning" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "instances": [
+      {
+        "prompt": "A cinematic aerial shot of misty pine mountains at sunrise with gentle wind ambience"
+      }
+    ],
+    "parameters": {
+      "durationSeconds": 5,
+      "resolution": "720p",
+      "aspectRatio": "16:9",
+      "numberOfVideos": 1
+    }
+  }'
+```
+
+To supply a start image or up to 7 reference images in native Gemini format, include `image` or `referenceImages` in `instances[0]` (accepts `inlineData`, `bytesBase64Encoded`, or public `fileData.fileUri`):
+
+```json
+{
+  "instances": [
+    {
+      "prompt": "The character walks into a sunlit bookstore, natural footsteps and ambient sound",
+      "referenceImages": [
+        {
+          "image": {
+            "inlineData": {
+              "mimeType": "image/png",
+              "data": "<BASE64_IMAGE_DATA>"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "parameters": {
+    "durationSeconds": 6,
+    "resolution": "1080p",
+    "aspectRatio": "16:9"
+  }
+}
+```
+
+### 2. Poll Operation & Stream Video
+
+Poll `/v1beta/{operation.name}` (or `/v1beta/operations/{task_id}`):
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/models/gemini-omni-1.2-flash/operations/task_01KV58EXAMPLE" \
+  -H "x-goog-api-key: <API_KEY>"
+```
+
+When `done` is `true`, `response.generateVideoResponse.generatedSamples[0].video.uri` contains a signed MP4 streaming URL ready for direct download or `<video>` playback:
+
+```json
+{
+  "name": "models/gemini-omni-1.2-flash/operations/task_01KV58EXAMPLE",
+  "done": true,
+  "response": {
+    "@type": "type.googleapis.com/google.ai.generativelanguage.v1beta.PredictLongRunningResponse",
+    "generateVideoResponse": {
+      "generatedSamples": [
+        {
+          "video": {
+            "uri": "https://api.klong.lat/v1/tasks/task_01KV58EXAMPLE/artifacts/video/content?access=...",
+            "mimeType": "video/mp4"
+          }
+        }
+      ]
+    }
+  }
+}
+```

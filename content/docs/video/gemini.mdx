@@ -1,0 +1,195 @@
+---
+title: Google Gemini Omni 视频接口
+description: 同时支持 OpenAI /v1/videos 与 Google Gemini 原生 :predictLongRunning 双协议调用 gemini-omni-1.2-flash（自带原生音画同步音轨、3–15 秒、360p/720p/1080p/4K）
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`gemini-omni-1.2-flash` 是 Google 推出的新一代原生音画同步多模态视频生成模型。小恐龙 API 在 **`视频分组`** 下为其同时开放了 **OpenAI 标准 `/v1/videos`** 与 **Google Gemini 官方 `:predictLongRunning`** 双协议无缝接入。
+
+### 模型核心能力简介
+
+- **双协议原生兼容**：既可使用全站统一的 OpenAI 视频三步接口（`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`），也可直接使用 Google 官方 GenAI SDK 或 REST 调用 `POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`。
+- **自带原生音画同步音轨**：默认同步生成与画面动作、环境氛围相匹配的音效与背景音轨，无需额外加价。
+- **灵活时长与最高 4K 超清**：支持 `3-15` 秒任意整数时长（默认 `5` 秒），提供 `360p`、`720p`（默认）、`1080p`、`4k` 四档清晰度及 `16:9`（横屏）、`9:16`（竖屏）画幅。
+- **多图参考与本地直传**：支持传入单张起始帧（`image` / `input_reference` / `first_frame`）或**最多 `7` 张参考图**（`reference_images` / `instances[0].referenceImages`），兼容公网 HTTP(S) URL、Data URL / 原始 Base64 以及 `multipart/form-data` 本地文件直传。
+
+> **注意**：`gemini-omni-1.2-flash` **不支持独立尾帧（`last_frame` / `lastFrame`）**，也不支持参考视频/参考音频输入；传入 `last_frame` 会在提交阶段直接返回 `HTTP 400` 参数提示且**不扣费**。生成视频链接有效期为 **`48` 小时**，请在生成完成后及时下载归档。
+
+## 规格与计费
+
+| 项目 | 说明 |
+| --- | --- |
+| 模型名称 | `gemini-omni-1.2-flash` |
+| 令牌分组 | `视频分组` |
+| 支持协议 | OpenAI 标准：`POST /v1/videos`、`GET /v1/videos/{id}`、`GET /v1/videos/{id}/content`<br />Google Gemini 原生：`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`、`GET /v1beta/models/gemini-omni-1.2-flash/operations/{id}`（亦兼容 `GET /v1beta/operations/{id}`） |
+| 支持时长 | `3-15` 秒（整数秒，未传默认 `5` 秒） |
+| 支持分辨率 | `360p`、`720p`（未传默认）、`1080p`、`4k` |
+| 支持画幅比例 | `16:9`（默认）、`9:16` |
+| 图片输入上限 | 单张起始帧（`image` / `input_reference`）或**最多 `7` 张参考图**（`reference_images`，单张 `≤ 30 MB`）；不支持尾帧 `last_frame` |
+| 原生音轨 | 默认自带音画同步音轨（`24fps` MP4） |
+
+| 分辨率档位 | 单价（按秒计费） | 5 秒视频总价示例 |
+| --- | --- | --- |
+| **`360P`** | **`$0.05 / 秒`** | `$0.25` |
+| **`720P`（默认）** | **`$0.09 / 秒`** | `$0.45` |
+| **`1080P`** | **`$0.14 / 秒`** | `$0.70` |
+| **`4K`** | **`$0.29 / 秒`** | `$1.45` |
+
+生成失败或触发安全拦截自动 100% 退回预扣额度；实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
+
+## 方式一：使用统一 OpenAI `/v1/videos` 协议（推荐）
+
+<Tabs items={['文生视频 (JSON)', '本地图片直传 (multipart)', '多参考图一致性 (最多 7 张)']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "prompt": "清晨阳光洒在平静碧绿的海面上，一只白色折纸小船随波轻轻摇晃，海浪轻拍声清晰自然，电影感浅景深",
+    "seconds": 5,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "negative_prompt": "blurry, watermark, distorted"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=gemini-omni-1.2-flash" \
+  -F "prompt=镜头缓慢推近，画面中的主角微笑着转头看向镜头，微风吹动发丝" \
+  -F "seconds=6" \
+  -F "resolution=1080p" \
+  -F "aspect_ratio=16:9" \
+  -F "input_reference=@./start_frame.png"
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "prompt": "保持参考图中的角色形象与赛博朋克街道风格一致，角色撑伞走过雨夜霓虹路口",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/character_sheet.png",
+      "https://example.com/street_style.png"
+    ]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+提交成功后返回任务对象（如 `"id": "task_..."`），随后按统一流程轮询 `GET https://api.klong.lat/v1/videos/{id}`，当 `status` 变为 `"completed"` 时请求 `GET https://api.klong.lat/v1/videos/{id}/content` 下载 MP4 文件（支持 HTTP `Range` 分片流式播放）。
+
+---
+
+## 方式二：使用 Google Gemini 原生 `:predictLongRunning` 协议
+
+同时兼容 `Authorization: Bearer <API_KEY>` 与 `x-goog-api-key: <API_KEY>` 两种认证头，方便现有 Google GenAI SDK / Veo 工作流零改动切换。
+
+### 1. 提交长任务（`:predictLongRunning`）
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/models/gemini-omni-1.2-flash:predictLongRunning" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "instances": [
+      {
+        "prompt": "A cinematic aerial shot of misty pine mountains at sunrise with gentle wind ambience"
+      }
+    ],
+    "parameters": {
+      "durationSeconds": 5,
+      "resolution": "720p",
+      "aspectRatio": "16:9",
+      "numberOfVideos": 1
+    }
+  }'
+```
+
+如需在 Gemini 原生协议中传入起始帧或多参考图，可在 `instances[0]` 中传入 `image` 或 `referenceImages`（同时支持 `inlineData`、`bytesBase64Encoded` 或公网 `fileData.fileUri`）：
+
+```json
+{
+  "instances": [
+    {
+      "prompt": "The character walks into a sunlit bookstore, natural footsteps and ambient sound",
+      "referenceImages": [
+        {
+          "image": {
+            "inlineData": {
+              "mimeType": "image/png",
+              "data": "<BASE64_IMAGE_DATA>"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "parameters": {
+    "durationSeconds": 6,
+    "resolution": "1080p",
+    "aspectRatio": "16:9"
+  }
+}
+```
+
+提交响应示例：
+
+```json
+{
+  "name": "models/gemini-omni-1.2-flash/operations/task_01KV58EXAMPLE"
+}
+```
+
+### 2. 轮询 Operation 状态并获取视频直链
+
+将上一步返回的 `name` 拼接在 `/v1beta/` 后轮询（也兼容简写 `/v1beta/operations/{task_id}`）：
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/models/gemini-omni-1.2-flash/operations/task_01KV58EXAMPLE" \
+  -H "x-goog-api-key: <API_KEY>"
+```
+
+完成后返回 `done: true`，其中 `response.generateVideoResponse.generatedSamples[0].video.uri` 为带访问签名的 MP4 流式下载链接，可直接下载或交由 `<video>` 播放器加载：
+
+```json
+{
+  "name": "models/gemini-omni-1.2-flash/operations/task_01KV58EXAMPLE",
+  "done": true,
+  "response": {
+    "@type": "type.googleapis.com/google.ai.generativelanguage.v1beta.PredictLongRunningResponse",
+    "generateVideoResponse": {
+      "generatedSamples": [
+        {
+          "video": {
+            "uri": "https://api.klong.lat/v1/tasks/task_01KV58EXAMPLE/artifacts/video/content?access=...",
+            "mimeType": "video/mp4"
+          }
+        }
+      ]
+    }
+  }
+}
+```
