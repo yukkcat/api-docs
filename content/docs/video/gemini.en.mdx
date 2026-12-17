@@ -1,15 +1,15 @@
 ---
 title: Google Gemini Omni Video API
-description: Call gemini-omni-1.2-flash via both OpenAI /v1/videos and native Google Gemini :predictLongRunning protocols — native synced audio, 3–15s duration, and 360p/720p/1080p/4K tiers
+description: Call gemini-omni-1.2-flash via OpenAI /v1/videos, official Google /v1beta/interactions, and Gemini :predictLongRunning — native synced audio, 3–15s duration, and 360p/720p/1080p/4K tiers
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`gemini-omni-1.2-flash` is Google's native audio-visual multimodal video generation model. Under **`视频分组` (Video Group)**, Klong API exposes **dual-protocol access**: both the unified **OpenAI `/v1/videos`** endpoint and **native Google Gemini `:predictLongRunning`**.
+`gemini-omni-1.2-flash` is Google's native audio-visual multimodal video generation model. Under **`视频分组` (Video Group)**, Klong API exposes **tri-protocol access**: the unified **OpenAI `/v1/videos`** endpoint, the official **Google Interactions API (`/v1beta/interactions` & `/v1/interactions`)**, and **native Google Gemini `:predictLongRunning`**.
 
 ### Key Capabilities
 
-- **Dual-protocol compatibility**: Use either the platform-wide OpenAI Video workflow (`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`) or native Google Gemini REST / GenAI SDK (`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`).
+- **Tri-protocol compatibility**: Use the platform-wide OpenAI Video workflow (`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`), the official Google Interactions API (`POST /v1beta/interactions` / `client.interactions.create`), or native Gemini `:predictLongRunning` (`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`). All three auth styles (`x-goog-api-key`, `?key=...`, and `Authorization: Bearer`) are natively accepted.
 - **Native synchronized audio**: Generates matching sound effects and ambient audio alongside video at no extra charge.
 - **Flexible duration up to 4K**: Supports any integer duration from `3` to `15` seconds (default `5s`), four resolution tiers (`360p`, `720p` default, `1080p`, `4k`), and `16:9` / `9:16` aspect ratios.
 - **Start frame, multi-image reference & direct uploads**: Pass a single start image (`image` / `input_reference` / `first_frame`) or **up to `7` reference images** (`reference_images` / `instances[0].referenceImages`) via public HTTP(S) URLs, Data URLs / raw Base64, or direct `multipart/form-data` uploads.
@@ -22,7 +22,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | --- | --- |
 | Model ID | `gemini-omni-1.2-flash` |
 | Token group | `视频分组` |
-| Supported protocols | OpenAI Standard: `POST /v1/videos`, `GET /v1/videos/{id}`, `GET /v1/videos/{id}/content`<br />Google Gemini Native: `POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`, `GET /v1beta/models/gemini-omni-1.2-flash/operations/{id}` (also `GET /v1beta/operations/{id}`) |
+| Supported protocols | OpenAI Standard: `POST /v1/videos`, `GET /v1/videos/{id}`, `GET /v1/videos/{id}/content`<br />Google Official Interactions API: `POST /v1beta/interactions`, `GET /v1beta/interactions/{id}` (also `/v1/interactions*`)<br />Google Gemini `:predictLongRunning`: `POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`, `GET /v1beta/models/gemini-omni-1.2-flash/operations/{id}` (also `GET /v1beta/operations/{id}`) |
 | Supported duration | `3-15` seconds (integer seconds; defaults to `5s`) |
 | Supported resolutions | `360p`, `720p` (default), `1080p`, `4k` |
 | Supported aspect ratios | `16:9` (default), `9:16` |
@@ -101,7 +101,146 @@ Poll `GET https://api.klong.lat/v1/videos/{id}` until `status` reaches `"complet
 
 ---
 
-## Option 2: Native Google Gemini `:predictLongRunning` Protocol
+## Option 2: Official Google `/v1beta/interactions` Protocol (GenAI SDK / AI Studio)
+
+Fully compatible with the [official Google Interactions API specification](https://aistudio.google.com/docs/interactions-overview) (both `/v1beta/interactions` and `/v1/interactions`) using `x-goog-api-key: <API_KEY>`, `?key=<API_KEY>`, or `Authorization: Bearer <API_KEY>`.
+
+### 1. Create Background Video Interaction (`POST /v1beta/interactions`)
+
+<Tabs items={['Text-to-Video (REST)', 'Image-to-Video / Multi-Ref (REST)', 'Google GenAI Python SDK']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/interactions" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "input": "A crystal-clear alpine lake reflecting snow-capped peaks at sunrise, gentle ripples on the water with soft birdsong",
+    "response_format": [
+      {
+        "type": "video",
+        "aspect_ratio": "16:9",
+        "resolution": "1080p",
+        "duration": "5s"
+      }
+    ],
+    "background": true,
+    "store": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass `1` start image or up to `7` reference images inside `input` (`data` accepts raw Base64 or Data URLs; `uri` accepts public HTTP(S) image URLs):
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/interactions" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "input": [
+      {
+        "type": "image",
+        "mime_type": "image/png",
+        "uri": "https://example.com/start_frame.png"
+      },
+      {
+        "type": "text",
+        "text": "Smooth camera pull-back as the character smiles and waves, natural breeze ambience"
+      }
+    ],
+    "response_format": [
+      {
+        "type": "video",
+        "aspect_ratio": "16:9",
+        "resolution": "1080p",
+        "duration": "5s"
+      }
+    ],
+    "generation_config": {
+      "video_config": {
+        "task": "image_to_video"
+      }
+    },
+    "background": true,
+    "store": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+```python
+import time
+from google import genai
+
+client = genai.Client(
+    api_key="<API_KEY>",
+    http_options={"base_url": "https://api.klong.lat", "api_version": "v1beta"},
+)
+
+interaction = client.interactions.create(
+    model="gemini-omni-1.2-flash",
+    input="A crystal-clear alpine lake at sunrise with gentle ripples and soft birdsong",
+    response_format=[
+        {"type": "video", "aspect_ratio": "16:9", "resolution": "1080p", "duration": "5s"}
+    ],
+    background=True,
+    store=True,
+)
+
+while interaction.status == "in_progress":
+    time.sleep(5)
+    interaction = client.interactions.get(interaction.id)
+
+print("Status:", interaction.status)
+print("Steps:", interaction.steps)
+```
+
+</Tab>
+</Tabs>
+
+### 2. Poll Interaction (`GET /v1beta/interactions/{id}`)
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/interactions/task_01KV58EXAMPLE" \
+  -H "x-goog-api-key: <API_KEY>"
+```
+
+When `status` reaches `"completed"` (supports `?include_input=true` to prepend `user_input` steps), `steps[].content[0].uri` provides the signed MP4 streaming URL:
+
+```json
+{
+  "id": "task_01KV58EXAMPLE",
+  "object": "interaction",
+  "model": "gemini-omni-1.2-flash",
+  "created": "2026-12-17T11:43:28Z",
+  "updated": "2026-12-17T11:44:35Z",
+  "status": "completed",
+  "steps": [
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "video",
+          "mime_type": "video/mp4",
+          "uri": "https://api.klong.lat/v1/tasks/task_01KV58EXAMPLE/artifacts/video/content?access=..."
+        }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## Option 3: Native Google Gemini `:predictLongRunning` Protocol
 
 Both `Authorization: Bearer <API_KEY>` and `x-goog-api-key: <API_KEY>` headers are accepted, allowing existing Google GenAI SDK / Veo integrations to connect with zero code changes.
 

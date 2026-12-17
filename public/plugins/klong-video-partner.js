@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.9.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.10.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -308,10 +308,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 21 models with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 21 款视频下游插件，支持本地直传、参考视频实测结算与制品预览。",
+    en: "Official Klong API downstream video plugin for all 21 models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions) with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 21 款视频下游插件（兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频实测结算与制品预览。",
   },
-  version: "1.9.0",
+  version: "1.10.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -319,6 +319,15 @@ export const meta = {
   upstreams: ["vendor", "new_api"],
   models: ALL_MODELS,
   fetchMode: "per_task",
+  routes: [
+    {method: "POST", path: "/v1beta/models/:model", type: "submit", decode: "predictLongRunning", render: "operation"},
+    {method: "GET", path: "/v1beta/models/:model/operations/:task_id", type: "query", render: "operation"},
+    {method: "GET", path: "/v1beta/operations/:task_id", type: "query", render: "operation"},
+    {method: "POST", path: "/v1beta/interactions", type: "submit", decode: "createInteraction", render: "interaction"},
+    {method: "GET", path: "/v1beta/interactions/:task_id", type: "query", render: "interaction"},
+    {method: "POST", path: "/v1/interactions", type: "submit", decode: "createInteraction", render: "interaction"},
+    {method: "GET", path: "/v1/interactions/:task_id", type: "query", render: "interaction"},
+  ],
   protocols: ["openai_video"],
   auth: "api_key",
   keyHint: {
@@ -350,19 +359,77 @@ function requiredString(v, name) {
 }
 
 function canonicalModel(v) {
-  const raw = requiredString(v, "model");
+  const raw = requiredString(v, "model").replace(/^models\//i, "");
   const hit = MODEL_CASES.get(raw.toLowerCase());
   if (!hit) throw new Error("Unsupported video model: " + raw);
   return hit;
 }
 
 function parsePositiveInt(v, name) {
+  if (typeof v === "string") {
+    const cleaned = v.trim().replace(/s$/i, "").trim();
+    if (/^\d+(?:\.0+)?$/.test(cleaned)) {
+      const rounded = Math.round(Number(cleaned));
+      if (Number.isSafeInteger(rounded) && rounded > 0) return rounded;
+    }
+  }
   if (typeof v !== "number" && !(typeof v === "string" && /^\d+$/.test(v.trim()))) {
     throw new Error(name + " must be a positive integer");
   }
   const n = Number(v);
   if (!Number.isSafeInteger(n) || n <= 0) throw new Error(name + " must be a positive integer");
   return n;
+}
+
+function toRFC3339(sec) {
+  const n = Number(sec);
+  const ms = Number.isFinite(n) && n > 0 ? (n > 1e12 ? n : n * 1000) : Date.now();
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function resolvePartnerVideoURL(ctx, task) {
+  const art = ctx && isObject(ctx.artifacts) && isObject(ctx.artifacts.video) && typeof ctx.artifacts.video.url === "string"
+    ? ctx.artifacts.video.url.trim()
+    : "";
+  const origin = ctx && typeof ctx.serverAddress === "string" && /^https?:\/\//i.test(ctx.serverAddress.trim())
+    ? ctx.serverAddress.trim().replace(/\/+$/, "")
+    : "";
+  if (art) {
+    if (/^https?:\/\//i.test(art)) return art;
+    return origin + (art.startsWith("/") ? art : "/" + art);
+  }
+  return origin + "/v1/videos/" + encodeURIComponent(task.task_id) + "/content";
+}
+
+function extractInlineOrUriString(node, label) {
+  if (node === undefined || node === null || node === "") return null;
+  if (typeof node === "string") return node.trim() || null;
+  if (!isObject(node)) throw new Error(label + " must be a string or image object");
+  if (node.image !== undefined && !node.inlineData && !node.inline_data && !node.fileData && !node.file_data && !node.url && !node.uri && !node.data) {
+    return extractInlineOrUriString(node.image, label);
+  }
+  const inl = isObject(node.inlineData) ? node.inlineData : (isObject(node.inline_data) ? node.inline_data : null);
+  if (inl && typeof inl.data === "string" && inl.data.trim()) {
+    const d = inl.data.trim();
+    if (d.startsWith("data:")) return d;
+    const m = typeof (inl.mimeType || inl.mime_type) === "string" && (inl.mimeType || inl.mime_type).trim()
+      ? (inl.mimeType || inl.mime_type).trim()
+      : "image/jpeg";
+    return "data:" + m + ";base64," + d;
+  }
+  if (typeof node.data === "string" && node.data.trim()) {
+    const d = node.data.trim();
+    if (d.startsWith("data:")) return d;
+    const m = typeof (node.mime_type || node.mimeType) === "string" && (node.mime_type || node.mimeType).trim()
+      ? (node.mime_type || node.mimeType).trim()
+      : "image/jpeg";
+    return "data:" + m + ";base64," + d;
+  }
+  const fd = isObject(node.fileData) ? node.fileData : (isObject(node.file_data) ? node.file_data : null);
+  if (fd && typeof (fd.fileUri || fd.file_uri) === "string") return (fd.fileUri || fd.file_uri).trim();
+  const u = node.uri !== undefined ? node.uri : (node.url !== undefined ? node.url : (isObject(node.image_url) ? node.image_url.url : node.image_url));
+  if (typeof u === "string" && u.trim()) return u.trim();
+  throw new Error(label + " must contain inlineData, data, fileData, or uri/url");
 }
 
 function inferFileCategoryAndMime(file) {
@@ -905,6 +972,218 @@ export function buildContentRequest(ctx) {
     headers,
   };
 }
+
+export const native = {
+  predictLongRunning(ctx) {
+    const segment = String((ctx && ctx.params && ctx.params.model) || "");
+    const sep = segment.lastIndexOf(":");
+    if (sep <= 0 || segment.slice(sep + 1) !== "predictLongRunning") {
+      throw new Error("Path must name models/{model}:predictLongRunning");
+    }
+    const model = canonicalModel(segment.slice(0, sep));
+    if (!ctx.body || ctx.body.kind !== "json" || !isObject(ctx.body.value)) {
+      throw new Error("JSON object body is required for :predictLongRunning");
+    }
+    const body = ctx.body.value;
+    const instances = Array.isArray(body.instances) ? body.instances : [];
+    if (instances.length !== 1 || !isObject(instances[0])) {
+      throw new Error("instances must contain exactly one object");
+    }
+    const inst = instances[0];
+    const params = isObject(body.parameters) ? body.parameters : {};
+    const req = {model};
+    if (typeof inst.prompt === "string" && inst.prompt.trim()) req.prompt = inst.prompt.trim();
+    const rawSec = params.durationSeconds !== undefined ? params.durationSeconds : (params.seconds !== undefined ? params.seconds : params.duration);
+    if (rawSec !== undefined) req.seconds = rawSec;
+    if (params.resolution !== undefined) req.resolution = String(params.resolution).trim().toLowerCase();
+    const ar = params.aspectRatio !== undefined ? params.aspectRatio : params.aspect_ratio;
+    if (ar !== undefined) req.aspect_ratio = String(ar).trim();
+    const neg = params.negativePrompt !== undefined ? params.negativePrompt : params.negative_prompt;
+    if (typeof neg === "string" && neg.trim()) req.negative_prompt = neg.trim();
+    if (inst.image !== undefined && inst.image !== null) {
+      const img = extractInlineOrUriString(inst.image, "instances[0].image");
+      if (img) req.image = img;
+    }
+    if (inst.lastFrame !== undefined && inst.lastFrame !== null) {
+      const lf = extractInlineOrUriString(inst.lastFrame, "instances[0].lastFrame");
+      if (lf) req.last_frame = lf;
+    }
+    const rawRefs = Array.isArray(inst.referenceImages) ? inst.referenceImages : (Array.isArray(inst.reference_images) ? inst.reference_images : []);
+    if (rawRefs.length > 0) {
+      req.reference_images = rawRefs.map((r, i) => extractInlineOrUriString(r, "instances[0].referenceImages[" + i + "]")).filter(Boolean);
+    }
+    const normalized = sanitizeAndNormalizeRequest(req, model);
+    return {
+      kind: "submit",
+      model,
+      action: inferAction(normalized),
+      requestBody: normalized,
+    };
+  },
+
+  operation(ctx, task) {
+    const data = unwrapBody(isObject(task && task.data) ? task.data : {});
+    const model = (typeof data.model === "string" && data.model.trim()) || ((task && task.properties && task.properties.origin_model_name) || "gemini-omni-1.2-flash");
+    const opName = "models/" + model + "/operations/" + task.task_id;
+    if (task.status === "FAILURE") {
+      return {
+        name: opName,
+        done: true,
+        error: {code: 13, message: task.fail_reason || failureMessage(data)},
+      };
+    }
+    if (task.status !== "SUCCESS") {
+      return {name: opName, done: false};
+    }
+    return {
+      name: opName,
+      done: true,
+      response: {
+        "@type": "type.googleapis.com/google.ai.generativelanguage.v1beta.PredictLongRunningResponse",
+        generateVideoResponse: {
+          generatedSamples: [{video: {uri: resolvePartnerVideoURL(ctx, task), mimeType: "video/mp4"}}],
+        },
+      },
+    };
+  },
+
+  createInteraction(ctx) {
+    if (!ctx.body || ctx.body.kind !== "json" || !isObject(ctx.body.value)) {
+      throw new Error("JSON object body is required for Interactions API");
+    }
+    const body = ctx.body.value;
+    const rawModel = typeof (body.model !== undefined ? body.model : body.agent) === "string"
+      ? String(body.model !== undefined ? body.model : body.agent).trim()
+      : "";
+    if (!rawModel) throw new Error("model or agent is required");
+    const model = canonicalModel(rawModel);
+    if (body.store === false && body.background === true) {
+      throw new Error("store=false is incompatible with background=true");
+    }
+    if (body.stream === true) {
+      throw new Error("Streaming SSE is not supported for asynchronous video generation; set background=true and poll GET /v1beta/interactions/{id}");
+    }
+
+    const texts = [];
+    const images = [];
+    function readPart(p, lbl) {
+      if (p === undefined || p === null) return;
+      if (typeof p === "string") {
+        if (p.trim()) texts.push(p.trim());
+        return;
+      }
+      if (!isObject(p)) return;
+      const t = typeof p.type === "string" ? p.type.trim().toLowerCase() : "";
+      if (t === "text" || t === "input_text" || (!t && typeof p.text === "string")) {
+        if (typeof p.text === "string" && p.text.trim()) texts.push(p.text.trim());
+        return;
+      }
+      if (t === "image" || t === "input_image" || t === "image_url" || p.inlineData || p.inline_data || p.fileData || p.file_data || p.data || p.uri || p.image_url) {
+        const img = extractInlineOrUriString(p, lbl);
+        if (img) images.push(img);
+      }
+    }
+
+    if (typeof body.input === "string") {
+      if (body.input.trim()) texts.push(body.input.trim());
+    } else if (Array.isArray(body.input)) {
+      for (let i = 0; i < body.input.length; i++) {
+        const it = body.input[i];
+        if (isObject(it) && it.content !== undefined) {
+          const arr = Array.isArray(it.content) ? it.content : [it.content];
+          for (let j = 0; j < arr.length; j++) readPart(arr[j], "input[" + i + "].content[" + j + "]");
+        } else {
+          readPart(it, "input[" + i + "]");
+        }
+      }
+    } else if (isObject(body.input)) {
+      readPart(body.input, "input");
+    }
+
+    const req = {model};
+    const prompt = texts.join("\n") || (typeof body.prompt === "string" ? body.prompt.trim() : "");
+    if (prompt) req.prompt = prompt;
+    if (images.length === 1) req.image = images[0];
+    else if (images.length > 1) req.reference_images = images;
+
+    const formats = Array.isArray(body.response_format)
+      ? body.response_format
+      : (isObject(body.response_format) ? [body.response_format] : []);
+    for (const fmt of formats) {
+      if (!isObject(fmt)) continue;
+      if (fmt.duration !== undefined && fmt.duration !== null && fmt.duration !== "") req.seconds = fmt.duration;
+      if (typeof fmt.resolution === "string" && fmt.resolution.trim()) req.resolution = fmt.resolution.trim().toLowerCase();
+      const ar = fmt.aspect_ratio !== undefined ? fmt.aspect_ratio : fmt.aspectRatio;
+      if (typeof ar === "string" && ar.trim()) req.aspect_ratio = ar.trim();
+    }
+
+    const genCfg = isObject(body.generation_config) ? body.generation_config : (isObject(body.generationConfig) ? body.generationConfig : {});
+    const vidCfg = isObject(genCfg.video_config) ? genCfg.video_config : (isObject(genCfg.videoConfig) ? genCfg.videoConfig : {});
+    if (req.seconds === undefined) {
+      const ds = vidCfg.duration_seconds !== undefined ? vidCfg.duration_seconds : (vidCfg.durationSeconds !== undefined ? vidCfg.durationSeconds : (body.seconds !== undefined ? body.seconds : body.duration));
+      if (ds !== undefined) req.seconds = ds;
+    }
+    if (req.resolution === undefined && typeof (vidCfg.resolution || body.resolution) === "string") {
+      req.resolution = String(vidCfg.resolution || body.resolution).trim().toLowerCase();
+    }
+    if (req.aspect_ratio === undefined) {
+      const ar2 = vidCfg.aspect_ratio || vidCfg.aspectRatio || body.aspect_ratio || body.aspectRatio;
+      if (typeof ar2 === "string" && ar2.trim()) req.aspect_ratio = ar2.trim();
+    }
+    const neg = vidCfg.negative_prompt || vidCfg.negativePrompt || body.negative_prompt;
+    if (typeof neg === "string" && neg.trim()) req.negative_prompt = neg.trim();
+
+    const normalized = sanitizeAndNormalizeRequest(req, model);
+    return {
+      kind: "submit",
+      model,
+      action: inferAction(normalized),
+      requestBody: normalized,
+    };
+  },
+
+  interaction(ctx, task) {
+    const data = unwrapBody(isObject(task && task.data) ? task.data : {});
+    const model = (typeof data.model === "string" && data.model.trim()) || ((task && task.properties && task.properties.origin_model_name) || "gemini-omni-1.2-flash");
+    const createdSec = Number(data.created_at || (task && task.created_at)) || Math.floor(Date.now() / 1000);
+    const updatedSec = Number(data.completed_at || (task && (task.finish_time || task.updated_at)) || createdSec) || createdSec;
+    let status = "in_progress";
+    if (task.status === "SUCCESS") status = "completed";
+    else if (task.status === "FAILURE") status = "failed";
+
+    const out = {
+      id: task.task_id,
+      object: "interaction",
+      model,
+      created: toRFC3339(createdSec),
+      updated: toRFC3339(updatedSec),
+      status,
+    };
+    if (task.status === "SUCCESS") {
+      out.steps = [
+        {
+          type: "model_output",
+          content: [{type: "video", mime_type: "video/mp4", uri: resolvePartnerVideoURL(ctx, task)}],
+        },
+      ];
+    } else if (task.status === "FAILURE") {
+      const msg = task.fail_reason || failureMessage(data);
+      out.error = {code: "INTERNAL", message: msg};
+      out.errors = [{code: "INTERNAL", message: msg}];
+    }
+    return out;
+  },
+
+  error(ctx, err) {
+    return {
+      error: {
+        code: (err && err.httpStatus) || 400,
+        message: (err && err.message) || "Invalid request",
+        status: ((err && err.httpStatus) || 400) >= 500 ? "INTERNAL" : "INVALID_ARGUMENT",
+      },
+    };
+  },
+};
 
 export const protocols = {
   openai_video: {

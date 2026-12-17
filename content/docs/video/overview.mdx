@@ -7,11 +7,11 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 小恐龙 API 已将全站 **21 款视频大模型**（Google Gemini Omni 1.2 Flash、即梦 Seedance 全系 11 款、快手可灵 Kling 4.5、PixVerse V7 60s 2K、通义万相 Wan 3.0 & HappyWan 45s 全系 3 款、xAI Grok Imagine 1.5、MiniMax H3、MAGI-2、Muse Video）完全统一到同一套标准 **OpenAI 视频接口（`/v1/videos`）** 与同一个 **`视频分组`** 下：
 
-- **单令牌通调**：创建一个 `视频分组` 的 API Key，即可调用全站所有视频模型，切换模型只需修改请求中的 `"model"` 字段（`gemini-omni-1.2-flash` 同时额外兼容 Google Gemini 原生 `:predictLongRunning` 协议）。
+- **单令牌通调**：创建一个 `视频分组` 的 API Key，即可调用全站所有视频模型，切换模型只需修改请求中的 `"model"` 字段（`gemini-omni-1.2-flash` 同时额外兼容 Google 官方 `/v1beta/interactions` 与 `:predictLongRunning` 协议）。
 - **统一命名规范**：全站遵循**「无后缀 = 按秒计费，`-fixed` 后缀 = 按条一口价」**标准，语义清晰、永不混淆。
 - **免公网图床**：全系 21 款模型均支持 **`multipart/form-data` 本地文件直传**（图片、`.mp4`/`.mov` 视频、`.mp3`/`.wav` 音频）、**`Data URL` / 原始 `Base64`** 以及常规 `https://` 公网链接。
 - **失败 100% 自动退费**：参数校验不通过不扣费；生成失败或触发审核拦截系统自动全额退回预扣额度。
-- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载最新官方插件（`v1.9.0`，适配最新版 New API `v1.0.0-rc.52`），2 分钟接入全系 21 款模型。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载最新官方插件（`v1.10.0`，适配最新版 New API `v1.0.0-rc.52`），2 分钟接入全系 21 款模型。
 
 ## 统一接口地址与认证
 

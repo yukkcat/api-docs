@@ -7,11 +7,11 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 Klong API unifies all **21 video generation models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 11-model lineup, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, and Muse Video) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
-- **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"` (`gemini-omni-1.2-flash` also natively accepts Google Gemini `:predictLongRunning`).
+- **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"` (`gemini-omni-1.2-flash` also natively accepts Google's official `/v1beta/interactions` and `:predictLongRunning` protocols).
 - **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.9.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 21 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.10.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 21 models in 2 minutes.
 
 ## Unified endpoints and authentication
 

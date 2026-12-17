@@ -1,15 +1,15 @@
 ---
 title: Google Gemini Omni 视频接口
-description: 同时支持 OpenAI /v1/videos 与 Google Gemini 原生 :predictLongRunning 双协议调用 gemini-omni-1.2-flash（自带原生音画同步音轨、3–15 秒、360p/720p/1080p/4K）
+description: 同时支持 OpenAI /v1/videos、Google Gemini 官方 /v1beta/interactions 与 :predictLongRunning 三协议调用 gemini-omni-1.2-flash（自带原生音画同步音轨、3–15 秒、360p/720p/1080p/4K）
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`gemini-omni-1.2-flash` 是 Google 推出的新一代原生音画同步多模态视频生成模型。小恐龙 API 在 **`视频分组`** 下为其同时开放了 **OpenAI 标准 `/v1/videos`** 与 **Google Gemini 官方 `:predictLongRunning`** 双协议无缝接入。
+`gemini-omni-1.2-flash` 是 Google 推出的新一代原生音画同步多模态视频生成模型。小恐龙 API 在 **`视频分组`** 下为其同时开放了 **OpenAI 标准 `/v1/videos`**、**Google 官方 Interactions API（`/v1beta/interactions` / `/v1/interactions`）** 与 **Google Gemini `:predictLongRunning`** 三套官方协议无缝接入。
 
 ### 模型核心能力简介
 
-- **双协议原生兼容**：既可使用全站统一的 OpenAI 视频三步接口（`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`），也可直接使用 Google 官方 GenAI SDK 或 REST 调用 `POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`。
+- **三协议原生兼容**：既可使用全站统一的 OpenAI 视频三步接口（`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`），也可直接使用 Google 官方 GenAI SDK 或 REST 调用 **`POST /v1beta/interactions`**（`client.interactions.create`）与 **`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`**，三种认证方式（`x-goog-api-key`、`?key=...`、`Authorization: Bearer`）全部原生支持。
 - **自带原生音画同步音轨**：默认同步生成与画面动作、环境氛围相匹配的音效与背景音轨，无需额外加价。
 - **灵活时长与最高 4K 超清**：支持 `3-15` 秒任意整数时长（默认 `5` 秒），提供 `360p`、`720p`（默认）、`1080p`、`4k` 四档清晰度及 `16:9`（横屏）、`9:16`（竖屏）画幅。
 - **多图参考与本地直传**：支持传入单张起始帧（`image` / `input_reference` / `first_frame`）或**最多 `7` 张参考图**（`reference_images` / `instances[0].referenceImages`），兼容公网 HTTP(S) URL、Data URL / 原始 Base64 以及 `multipart/form-data` 本地文件直传。
@@ -22,7 +22,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | --- | --- |
 | 模型名称 | `gemini-omni-1.2-flash` |
 | 令牌分组 | `视频分组` |
-| 支持协议 | OpenAI 标准：`POST /v1/videos`、`GET /v1/videos/{id}`、`GET /v1/videos/{id}/content`<br />Google Gemini 原生：`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`、`GET /v1beta/models/gemini-omni-1.2-flash/operations/{id}`（亦兼容 `GET /v1beta/operations/{id}`） |
+| 支持协议 | OpenAI 标准：`POST /v1/videos`、`GET /v1/videos/{id}`、`GET /v1/videos/{id}/content`<br />Google Interactions 官方协议：`POST /v1beta/interactions`、`GET /v1beta/interactions/{id}`（亦兼容 `/v1/interactions*`）<br />Google Gemini `:predictLongRunning`：`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`、`GET /v1beta/models/gemini-omni-1.2-flash/operations/{id}`（亦兼容 `GET /v1beta/operations/{id}`） |
 | 支持时长 | `3-15` 秒（整数秒，未传默认 `5` 秒） |
 | 支持分辨率 | `360p`、`720p`（未传默认）、`1080p`、`4k` |
 | 支持画幅比例 | `16:9`（默认）、`9:16` |
@@ -101,7 +101,159 @@ curl --fail-with-body \
 
 ---
 
-## 方式二：使用 Google Gemini 原生 `:predictLongRunning` 协议
+## 方式二：使用 Google 官方 `/v1beta/interactions` 协议（GenAI SDK / AI Studio 原生格式）
+
+完全对齐 [Google Interactions API 官方规范](https://aistudio.google.com/docs/interactions-overview)（同步支持 `/v1beta/interactions` 与 `/v1/interactions`），同时兼容 `x-goog-api-key: <API_KEY>`、`?key=<API_KEY>` 与 `Authorization: Bearer <API_KEY>`。
+
+### 1. 创建后台视频交互（`POST /v1beta/interactions`）
+
+<Tabs items={['文生视频 (REST)', '图生视频 / 多图参考 (REST)', 'Google GenAI Python SDK']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/interactions" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "input": "清晨高山湖泊倒映着雪峰，微风吹起细腻涟漪，远处传来清脆鸟鸣，电影级自然光",
+    "response_format": [
+      {
+        "type": "video",
+        "aspect_ratio": "16:9",
+        "resolution": "1080p",
+        "duration": "5s"
+      }
+    ],
+    "background": true,
+    "store": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+`input` 数组支持传入 `1` 张起始帧或最多 `7` 张参考图（`data` 支持原始 Base64 / Data URL，`uri` 支持公网 HTTP(S) 图片链接）：
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/interactions" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "input": [
+      {
+        "type": "image",
+        "mime_type": "image/png",
+        "uri": "https://example.com/start_frame.png"
+      },
+      {
+        "type": "text",
+        "text": "镜头平稳向外拉远，角色微笑挥手，环境风声自然清晰"
+      }
+    ],
+    "response_format": [
+      {
+        "type": "video",
+        "aspect_ratio": "16:9",
+        "resolution": "1080p",
+        "duration": "5s"
+      }
+    ],
+    "generation_config": {
+      "video_config": {
+        "task": "image_to_video"
+      }
+    },
+    "background": true,
+    "store": true
+  }'
+```
+
+</Tab>
+<Tab>
+
+```python
+import time
+from google import genai
+
+client = genai.Client(
+    api_key="<API_KEY>",
+    http_options={"base_url": "https://api.klong.lat", "api_version": "v1beta"},
+)
+
+interaction = client.interactions.create(
+    model="gemini-omni-1.2-flash",
+    input="A crystal-clear alpine lake at sunrise with gentle ripples and soft birdsong",
+    response_format=[
+        {"type": "video", "aspect_ratio": "16:9", "resolution": "1080p", "duration": "5s"}
+    ],
+    background=True,
+    store=True,
+)
+
+while interaction.status == "in_progress":
+    time.sleep(5)
+    interaction = client.interactions.get(interaction.id)
+
+print("Status:", interaction.status)
+print("Steps:", interaction.steps)
+```
+
+</Tab>
+</Tabs>
+
+创建成功后立即返回 `status: "in_progress"` 的官方 `interaction` 对象：
+
+```json
+{
+  "id": "task_01KV58EXAMPLE",
+  "object": "interaction",
+  "model": "gemini-omni-1.2-flash",
+  "created": "2026-12-17T11:43:28Z",
+  "updated": "2026-12-17T11:43:28Z",
+  "status": "in_progress"
+}
+```
+
+### 2. 轮询交互结果（`GET /v1beta/interactions/{id}`）
+
+```bash
+curl --fail-with-body \
+  "https://api.klong.lat/v1beta/interactions/task_01KV58EXAMPLE" \
+  -H "x-goog-api-key: <API_KEY>"
+```
+
+生成完成后 `status` 变为 `"completed"`（支持附加 `?include_input=true` 一并返回 `user_input` 步骤），`steps[].content[0].uri` 即为带签名的 MP4 直链：
+
+```json
+{
+  "id": "task_01KV58EXAMPLE",
+  "object": "interaction",
+  "model": "gemini-omni-1.2-flash",
+  "created": "2026-12-17T11:43:28Z",
+  "updated": "2026-12-17T11:44:35Z",
+  "status": "completed",
+  "steps": [
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "video",
+          "mime_type": "video/mp4",
+          "uri": "https://api.klong.lat/v1/tasks/task_01KV58EXAMPLE/artifacts/video/content?access=..."
+        }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## 方式三：使用 Google Gemini 原生 `:predictLongRunning` 协议
 
 同时兼容 `Authorization: Bearer <API_KEY>` 与 `x-goog-api-key: <API_KEY>` 两种认证头，方便现有 Google GenAI SDK / Veo 工作流零改动切换。
 
