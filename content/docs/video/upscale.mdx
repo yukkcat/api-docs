@@ -1,0 +1,156 @@
+---
+title: 视频超分接口（2 倍画质增强）
+description: 使用 OpenAI 兼容的异步视频任务接口调用「视频超分」模型：支持 2 倍分辨率超分、最大 200 MB 本地视频直传、完整保留原视频音轨，按视频实测秒数 $0.05/秒结算
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`视频超分` 是小恐龙 API 提供的 **2 倍视频超分辨率画质增强模型**，接入统一 OpenAI 兼容异步视频接口（`POST /v1/videos` -> 轮询 -> `/content` 下载），核心亮点：
+
+- **精确 2 倍超分**：将输入视频的宽和高均放大至 **2×**（例如 `854×480` -> `1708×960`、`1280×720` -> `2560×1440`、`1920×1080` -> `3840×2160`），显著提升清晰度与边缘细节；
+- **完整保留原音轨**：超分输出自动保留原视频音频轨道与音画同步；
+- **大文件本地直传**：通过 `multipart/form-data` 直接上传最大 **200 MB** 的本地视频文件（MP4 / MOV 等），无需自建图床；
+- **按实测秒数精准结算**：提交时系统自动检测原视频时长并按 **`$0.05 / 秒`** 结算，失败 100% 自动退费。
+
+> **统一接口与认证**：本模型复用 `视频分组` 令牌与标准 `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+
+## 规格与计费标准
+
+| 项目 | 说明 |
+| --- | --- |
+| 模型 ID (`model`) | `视频超分` |
+| 所需令牌分组 | `视频分组` |
+| 超分倍率 | 固定 **2×**（宽高各放大 2 倍） |
+| 计费标准 | **`$0.05 / 秒`**（按原视频实测时长四舍五入至整秒，不足 1 秒按 1 秒计） |
+| 输入方式 | 仅支持 `multipart/form-data` 本地视频文件上传（字段名 `video`，兼容 `file` / `input_reference` / `input_video`） |
+| 单文件体积上限 | 最大 **`200 MB`** |
+| 音轨处理 | 保留原视频音轨 |
+| 幂等去重（可选） | 支持传入表单字段 `idempotency_key` 或 `metadata.client_request_id` 防止网络重试重复提交 |
+| 失败退费 | 参数校验不通过零扣费；超分失败系统自动 100% 全额退费 |
+
+> 实时价格以 [模型广场](https://api.klong.lat/pricing) 为准。
+
+---
+
+## 调用示例
+
+<Tabs items={['cURL 完整三步', 'Python (httpx) 完整闭环']}>
+<Tab>
+
+### 1. 提交视频超分任务
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=视频超分" \
+  -F "video=@./input.mp4"
+```
+
+提交成功后返回任务对象：
+
+```json
+{
+  "id": "task_xxxxxxxxxxxxxxxxxxxx",
+  "object": "video",
+  "model": "视频超分",
+  "status": "queued",
+  "progress": 0,
+  "created_at": 1797434230
+}
+```
+
+### 2. 轮询任务进度
+
+```bash
+curl -sS \
+  https://api.klong.lat/v1/videos/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+处理完成后返回：
+
+```json
+{
+  "id": "task_xxxxxxxxxxxxxxxxxxxx",
+  "object": "video",
+  "model": "视频超分",
+  "status": "completed",
+  "progress": 100,
+  "created_at": 1797434230,
+  "completed_at": 1797434307,
+  "duration_seconds": 4.042,
+  "url": "https://api.klong.lat/v1/videos/task_xxxxxxxxxxxxxxxxxxxx/content",
+  "video_url": "https://api.klong.lat/v1/videos/task_xxxxxxxxxxxxxxxxxxxx/content"
+}
+```
+
+### 3. 下载超分后的 MP4 视频
+
+支持 `GET`、`HEAD` 及 `Range` 断点续传下载：
+
+```bash
+curl -fL \
+  https://api.klong.lat/v1/videos/<TASK_ID>/content \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o upscaled.mp4
+```
+
+</Tab>
+<Tab>
+
+```python
+import time
+import httpx
+
+API_KEY = "<API_KEY>"
+BASE_URL = "https://api.klong.lat"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+with httpx.Client(timeout=180) as client:
+    # 1. 上传本地视频提交 2 倍超分（最大 200 MB）
+    with open("input.mp4", "rb") as f:
+        resp = client.post(
+            f"{BASE_URL}/v1/videos",
+            headers=HEADERS,
+            data={"model": "视频超分"},
+            files={"video": ("input.mp4", f, "video/mp4")},
+        )
+    resp.raise_for_status()
+    task_id = resp.json()["id"]
+    print("Submitted:", task_id)
+
+    # 2. 轮询直到完成
+    while True:
+        poll = client.get(f"{BASE_URL}/v1/videos/{task_id}", headers=HEADERS)
+        poll.raise_for_status()
+        info = poll.json()
+        print("Status:", info["status"], "Progress:", info.get("progress"))
+        if info["status"] == "completed":
+            break
+        if info["status"] == "failed":
+            raise RuntimeError(info.get("error"))
+        time.sleep(3)
+
+    # 3. 下载超分视频
+    with client.stream("GET", f"{BASE_URL}/v1/videos/{task_id}/content", headers=HEADERS) as dl:
+        dl.raise_for_status()
+        with open("upscaled.mp4", "wb") as out:
+            for chunk in dl.iter_bytes():
+                out.write(chunk)
+    print("Saved upscaled.mp4")
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 常见问题
+
+- **为什么提交时只预扣 1 秒，完成后会按整条视频扣费？**  
+  提交请求前网关尚无法获知本地视频的实际秒数，因此默认仅预扣 `1` 秒（`$0.05`）；超分完成后按服务端实测视频时长自动补齐差额（如 4 秒视频合计结算 `$0.20`），若任务失败则 100% 退回预扣额度。
+- **是否支持直接传 JSON 视频链接？**  
+  当前仅支持通过 `multipart/form-data` 上传本地视频文件（`video` 字段，最大 `200 MB`）。如需处理远程链接，请先在业务侧下载到本地后再以表单上传。
+- **支持哪些 OpenAI SDK / 表单别名字段？**  
+  除主字段 `video` 外，也自动兼容 `file`、`input_reference` 与 `input_video` 文件字段名，并忽略 SDK 自动附带的空 `prompt` 字段。

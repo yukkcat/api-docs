@@ -1,20 +1,20 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.10.1
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.11.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 21 款模型并保存
+//    - 模型：一键填入全部 18 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
 
 const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
-const MAX_TOTAL_UPLOAD_BYTES = 150 * 1024 * 1024;
+const MAX_TOTAL_UPLOAD_BYTES = 200 * 1024 * 1024;
 
 const MODEL_SPECS = {
   "grok-imagine-video-1.5": {
@@ -41,14 +41,6 @@ const MODEL_SPECS = {
     resolutions: ["480p", "720p"],
     defaultResolution: "480p",
   },
-  "seedance2.0-mini-fixed": {
-    billing: "per_request",
-    defaultSeconds: 5,
-    minSeconds: 4,
-    maxSeconds: 15,
-    resolutions: ["720p"],
-    defaultResolution: "720p",
-  },
   "seedance2.0-fast": {
     billing: "per_second",
     defaultSeconds: 4,
@@ -56,14 +48,6 @@ const MODEL_SPECS = {
     maxSeconds: 15,
     resolutions: ["480p", "720p"],
     defaultResolution: "480p",
-  },
-  "seedance2.0-fast-fixed": {
-    billing: "per_request",
-    defaultSeconds: 5,
-    minSeconds: 4,
-    maxSeconds: 15,
-    resolutions: ["720p"],
-    defaultResolution: "720p",
   },
   "wan-3.0": {
     billing: "per_second",
@@ -86,7 +70,7 @@ const MODEL_SPECS = {
     defaultSeconds: 5,
     minSeconds: 4,
     maxSeconds: 45,
-    resolutions: ["720p", "1080p"],
+    resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "720p",
   },
   "seedance2.0": {
@@ -96,14 +80,6 @@ const MODEL_SPECS = {
     maxSeconds: 15,
     resolutions: ["480p", "720p", "1080p", "4k"],
     defaultResolution: "480p",
-  },
-  "seedance2.0-fixed": {
-    billing: "per_request",
-    defaultSeconds: 5,
-    minSeconds: 2,
-    maxSeconds: 15,
-    resolutions: ["720p"],
-    defaultResolution: "720p",
   },
   "seedance2.5-flash": {
     billing: "per_second",
@@ -121,13 +97,13 @@ const MODEL_SPECS = {
     resolutions: ["480p", "720p", "1080p", "4k"],
     defaultResolution: "480p",
   },
-  "seedance2.5-promo": {
-    billing: "per_second_plus_ref",
+  "seedance2.6": {
+    billing: "per_second_video_ref",
     defaultSeconds: 5,
     minSeconds: 4,
     maxSeconds: 30,
-    resolutions: ["480p", "720p", "1080p"],
-    defaultResolution: "480p",
+    resolutions: ["720p", "1080p", "4k"],
+    defaultResolution: "720p",
   },
   "muse-video": {
     billing: "per_request",
@@ -135,14 +111,6 @@ const MODEL_SPECS = {
     minSeconds: 1,
     maxSeconds: 30,
     resolutions: ["720p", "1080p"],
-    defaultResolution: "720p",
-  },
-  "seedance2.5-flash-fixed": {
-    billing: "per_request",
-    defaultSeconds: 5,
-    minSeconds: 4,
-    maxSeconds: 30,
-    resolutions: ["720p"],
     defaultResolution: "720p",
   },
   "seedance2.5-fixed": {
@@ -185,6 +153,14 @@ const MODEL_SPECS = {
     resolutions: ["360p", "720p", "1080p", "4k"],
     defaultResolution: "720p",
   },
+  "视频超分": {
+    billing: "per_second_only",
+    defaultSeconds: 1,
+    minSeconds: 1,
+    maxSeconds: 7200,
+    resolutions: [],
+    defaultResolution: "",
+  },
 };
 
 const ALL_MODELS = Object.keys(MODEL_SPECS);
@@ -199,7 +175,7 @@ const ALLOWED_FIELDS = new Set([
   "first_frame", "firstFrame", "start_image_url", "first_image",
   "last_frame", "lastFrame", "end_image_url", "last_image",
   "images", "reference_images", "referenceImages", "reference_image_urls",
-  "video", "videos", "reference_videos", "referenceVideos",
+  "video", "videos", "reference_videos", "referenceVideos", "file", "input_video", "idempotency_key",
   "audio", "audios", "reference_audios", "referenceAudios",
   "references", "filePaths", "file_paths",
   "seed", "style", "extra", "metadata",
@@ -224,7 +200,7 @@ const SINGLE_FILE_FIELDS = new Set([
   "input_reference", "image", "reference_image",
   "first_frame", "firstFrame", "start_image_url",
   "last_frame", "lastFrame", "end_image_url",
-  "video", "video_url", "audio",
+  "video", "video_url", "file", "input_video", "audio",
 ]);
 
 const MULTI_FILE_FIELDS = new Set([
@@ -271,17 +247,30 @@ function makeResEnum(values) {
 const SCHEMA_SD_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p"])};
 const SCHEMA_KLING_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "1080p"])};
 const SCHEMA_SD_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p", "4k"])};
+const SCHEMA_SD26_6 = {
+  seconds: SECONDS_FIELD,
+  resolution: makeResEnum(["720p", "1080p", "4k"]),
+  video_ref: {
+    enum: ["none", "with_video"],
+    description: {en: "Whether reference video assets are included", zh: "是否携带参考视频素材"},
+    enumLabels: {
+      none: {en: "Standard (No Ref Video)", zh: "普通（无参考视频）"},
+      with_video: {en: "With Ref Video", zh: "含参考视频"},
+    },
+  },
+};
 const SCHEMA_GEMINI_OMNI_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["360p", "720p", "1080p", "4k"])};
 const SCHEMA_STD_3 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p"])};
 const SCHEMA_H3_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "768p", "1088p", "1440p"])};
 const SCHEMA_PER_REQ = {requests: REQUESTS_FIELD};
+const SCHEMA_PER_SEC_ONLY = {seconds: SECONDS_FIELD};
 const SCHEMA_SD_FIXED_REF = {
   resolution: makeResEnum(["480p", "720p"]),
   requests: REQUESTS_CLIP_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
 const SCHEMA_HW_FIXED_REF = {
-  resolution: makeResEnum(["720p", "1080p"]),
+  resolution: makeResEnum(["480p", "720p", "1080p"]),
   requests: REQUESTS_CLIP_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
@@ -308,10 +297,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 21 models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions) with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 21 款视频下游插件（兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频实测结算与制品预览。",
+    en: "Official Klong API downstream video plugin for all 18 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6, 2x video upscale) with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 18 款视频下游插件（含 Seedance 2.6、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费与制品预览。",
   },
-  version: "1.10.1",
+  version: "1.11.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -339,13 +328,15 @@ export const meta = {
     {models: ["seedance2.0-mini", "seedance2.0-fast", "seedance2.5-flash"], schema: SCHEMA_SD_2},
     {models: ["kling-4.5"], schema: SCHEMA_KLING_2},
     {models: ["seedance2.0", "seedance2.5"], schema: SCHEMA_SD_4},
+    {models: ["seedance2.6"], schema: SCHEMA_SD26_6},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
-    {models: ["muse-video", "seedance2.0-mini-fixed", "seedance2.0-fast-fixed", "seedance2.0-fixed", "seedance2.5-flash-fixed", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
+    {models: ["muse-video", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF},
-    {models: ["happywan", "seedance2.5-promo"], schema: SCHEMA_HW_SEC_REF},
+    {models: ["happywan"], schema: SCHEMA_HW_SEC_REF},
     {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF},
     {models: ["gemini-omni-1.2-flash"], schema: SCHEMA_GEMINI_OMNI_4},
+    {models: ["视频超分"], schema: SCHEMA_PER_SEC_ONLY},
   ],
 };
 
@@ -437,7 +428,7 @@ function inferFileCategoryAndMime(file) {
   const rawMime = typeof file.mimeType === "string" ? file.mimeType.split(";")[0].trim().toLowerCase() : "";
   const fname = typeof file.filename === "string" ? file.filename.toLowerCase() : "";
 
-  if (field === "video" || field === "video_url" || field === "videos" || field === "reference_videos" || field === "referenceVideos") {
+  if (field === "video" || field === "video_url" || field === "file" || field === "input_video" || field === "videos" || field === "reference_videos" || field === "referenceVideos") {
     const mime = rawMime.startsWith("video/") ? rawMime : (fname.endsWith(".mov") ? "video/quicktime" : (fname.endsWith(".webm") ? "video/webm" : "video/mp4"));
     return {category: "video", mime, limit: MAX_VIDEO_BYTES};
   }
@@ -543,7 +534,7 @@ function decodeBody(body) {
       }
       totalBytes += file.size;
       if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
-        throw new Error("Total uploaded media size exceeds 150 MiB");
+        throw new Error("Total uploaded media size exceeds 200 MiB");
       }
       const placeholder = {
         __fileRef: file.ref,
@@ -616,6 +607,11 @@ function countRefVideos(rawBody) {
       if (isObject(item) && item.type === "video") count += 1;
     }
   }
+  if (Array.isArray(rawBody.content)) {
+    for (const item of rawBody.content) {
+      if (isObject(item) && typeof item.type === "string" && item.type.toLowerCase() === "video_url") count += 1;
+    }
+  }
   return count;
 }
 
@@ -643,6 +639,10 @@ function computeUsageFacts(rawBody, modelValue) {
   }
   const rawSec = rawBody && (rawBody.seconds !== undefined ? rawBody.seconds : rawBody.duration);
   let seconds = rawSec !== undefined ? parsePositiveInt(rawSec, "seconds") : spec.defaultSeconds;
+
+  if (spec.billing === "per_second_only") {
+    return {billing: "per_second_only", seconds};
+  }
 
   const draftToken = extractDraftToken(rawBody);
   if (rawSec === undefined && draftToken) {
@@ -688,6 +688,14 @@ function computeUsageFacts(rawBody, modelValue) {
       resolution,
       video_ref_seconds: 0,
       refVideoCount: countRefVideos(rawBody),
+    };
+  }
+  if (spec.billing === "per_second_video_ref") {
+    return {
+      billing: "per_second_video_ref",
+      seconds,
+      resolution,
+      video_ref: countRefVideos(rawBody) > 0 ? "with_video" : "none",
     };
   }
   return {billing: "per_second", seconds, resolution};
@@ -836,7 +844,52 @@ function extractMeasuredRefVideoSeconds(savedUsage, body) {
 
 export function buildSubmitRequest(ctx) {
   const model = canonicalModel(ctx.upstreamModel || ctx.model);
+  const spec = MODEL_SPECS[model];
   const body = sanitizeAndNormalizeRequest(ctx.requestBody || {}, model);
+
+  if (spec.billing === "per_second_only") {
+    const headers = {...authHeaders(ctx)};
+    if (ctx && typeof ctx.publicTaskId === "string" && /^[A-Za-z0-9_-]{1,150}$/.test(ctx.publicTaskId)) {
+      headers["Idempotency-Key"] = "klong-partner-" + ctx.publicTaskId;
+    }
+    const files = Array.isArray(ctx && ctx.files) ? ctx.files : [];
+    const filesByRef = new Map();
+    for (const f of files) {
+      if (isObject(f) && typeof f.ref === "string") filesByRef.set(f.ref, f);
+    }
+    let videoRef = null;
+    for (const key of ["video", "file", "input_reference", "input_video"]) {
+      const v = body[key];
+      if (isObject(v) && typeof v.__fileRef === "string" && v.__fileRef.trim()) {
+        videoRef = v.__fileRef.trim();
+        break;
+      }
+    }
+    if (!videoRef) {
+      throw new Error("视频超分需要通过 multipart/form-data 上传本地视频文件（video 字段，最大 200 MB）");
+    }
+    const fileObj = filesByRef.get(videoRef);
+    if (!fileObj) throw new Error("Uploaded video file reference not found: " + videoRef);
+    const parts = [{name: "model", value: model}];
+    if (body.seconds !== undefined) parts.push({name: "seconds", value: String(body.seconds)});
+    if (body.idempotency_key !== undefined) parts.push({name: "idempotency_key", value: String(body.idempotency_key)});
+    if (body.metadata !== undefined) {
+      parts.push({name: "metadata", value: typeof body.metadata === "string" ? body.metadata : JSON.stringify(body.metadata)});
+    }
+    parts.push({
+      name: "video",
+      fileRef: fileObj.ref,
+      filename: (typeof fileObj.filename === "string" && fileObj.filename.trim()) ? fileObj.filename.trim() : "input.mp4",
+    });
+    return {
+      url: endpoint(ctx, "/v1/videos"),
+      method: "POST",
+      headers,
+      bodyType: "multipart",
+      parts,
+    };
+  }
+
   const headers = {
     ...authHeaders(ctx),
     "Content-Type": "application/json",
@@ -910,11 +963,15 @@ export function parseTaskResult(ctx, value, response) {
 export function extractUsage(ctx) {
   const u = computeUsageFacts(ctx.requestBody || {}, ctx.upstreamModel || ctx.model);
   if (u.billing === "per_request") return {requests: 1};
+  if (u.billing === "per_second_only") return {seconds: u.seconds};
   if (u.billing === "flat_plus_ref") {
     return {resolution: u.resolution, requests: 1, video_ref_seconds: 0};
   }
   if (u.billing === "per_second_plus_ref") {
     return {resolution: u.resolution, seconds: u.seconds, video_ref_seconds: 0};
+  }
+  if (u.billing === "per_second_video_ref") {
+    return {resolution: u.resolution, seconds: u.seconds, video_ref: u.video_ref};
   }
   return {seconds: u.seconds, resolution: u.resolution};
 }
@@ -930,6 +987,22 @@ export function extractUsageOnComplete(task, result, data) {
   }
 
   const body = unwrapBody(data || (task && task.data));
+
+  if (saved && saved.billing === "per_second_only") {
+    let sec = saved && Number.isFinite(Number(saved.seconds)) ? Number(saved.seconds) : 1;
+    if (isObject(body)) {
+      const repSec = body.duration_seconds !== undefined
+        ? Number(body.duration_seconds)
+        : (isObject(body.usage) && Number.isFinite(Number(body.usage.seconds))
+          ? Number(body.usage.seconds)
+          : Number(body.seconds));
+      if (Number.isFinite(repSec) && repSec > 0 && repSec <= 7200) {
+        sec = Math.max(1, Math.round(repSec));
+      }
+    }
+    return {seconds: sec};
+  }
+
   const baseRes = saved && saved.resolution ? saved.resolution : "480p";
   let finalSeconds = saved && Number.isFinite(Number(saved.seconds)) ? Number(saved.seconds) : 5;
   let finalRes = baseRes;
@@ -960,6 +1033,14 @@ export function extractUsageOnComplete(task, result, data) {
       resolution: finalRes,
       seconds: finalSeconds,
       video_ref_seconds: refSec !== null ? refSec : 0,
+    };
+  }
+
+  if (saved && saved.billing === "per_second_video_ref") {
+    return {
+      resolution: finalRes,
+      seconds: finalSeconds,
+      video_ref: saved.video_ref === "with_video" ? "with_video" : "none",
     };
   }
 

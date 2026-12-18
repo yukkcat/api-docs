@@ -1,0 +1,135 @@
+---
+title: Video Super-Resolution API (2x Upscale)
+description: Call the 2x video super-resolution model (视频超分) through the standard OpenAI-compatible async video endpoint with up to 200 MB direct uploads, original audio preserved, and $0.05/s billing
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`视频超分` is Klong API's **2x video super-resolution** model exposed via the unified OpenAI-compatible asynchronous Video API (`POST /v1/videos` -> poll -> `/content` download):
+
+- **Exact 2x resolution upscaling**: Scales both width and height by **2×** (e.g. `854×480` -> `1708×960`, `1280×720` -> `2560×1440`, `1920×1080` -> `3840×2160`) with crisp detail enhancement;
+- **Original audio preserved**: Retains the original audio track in full sync;
+- **Up to 200 MB direct local uploads**: Upload local MP4 / MOV files directly via `multipart/form-data` with no external storage required;
+- **Exact per-second billing**: Automatically measures the source video duration and settles at **`$0.05 / second`**, with 100% automatic refund on failure.
+
+> **Unified endpoint & auth**: Uses the same `视频分组` API key and standard `/v1/videos` 3-step async workflow — see the [Unified Video API Overview](/en/docs/video/overview) for general details.
+
+## Specifications & Pricing
+
+| Item | Details |
+| --- | --- |
+| Model ID (`model`) | `视频超分` |
+| Required token group | `视频分组` |
+| Upscale factor | Fixed **2×** (2× width and 2× height) |
+| Pricing | **`$0.05 / second`** (rounded to the nearest integer second of measured source duration; minimum 1s) |
+| Input format | `multipart/form-data` local video file upload (`video` field; aliases `file`, `input_reference`, `input_video` also accepted) |
+| Max file size | **`200 MB`** per video |
+| Audio | Original audio track preserved |
+| Idempotency (optional) | Optional `idempotency_key` form field or `metadata.client_request_id` |
+| Failure refund | Zero charge on validation errors; 100% automatic refund on failed tasks |
+
+> Check the live [Pricing Page](https://api.klong.lat/pricing) for current rates.
+
+---
+
+## Examples
+
+<Tabs items={['cURL 3-Step Flow', 'Python (httpx) Full Loop']}>
+<Tab>
+
+### 1. Submit an upscale task
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=视频超分" \
+  -F "video=@./input.mp4"
+```
+
+### 2. Poll task status
+
+```bash
+curl -sS \
+  https://api.klong.lat/v1/videos/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+When completed:
+
+```json
+{
+  "id": "task_xxxxxxxxxxxxxxxxxxxx",
+  "object": "video",
+  "model": "视频超分",
+  "status": "completed",
+  "progress": 100,
+  "created_at": 1797434230,
+  "completed_at": 1797434307,
+  "duration_seconds": 4.042,
+  "url": "https://api.klong.lat/v1/videos/task_xxxxxxxxxxxxxxxxxxxx/content",
+  "video_url": "https://api.klong.lat/v1/videos/task_xxxxxxxxxxxxxxxxxxxx/content"
+}
+```
+
+### 3. Download the upscaled MP4
+
+Supports `GET`, `HEAD`, and `Range` byte requests:
+
+```bash
+curl -fL \
+  https://api.klong.lat/v1/videos/<TASK_ID>/content \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o upscaled.mp4
+```
+
+</Tab>
+<Tab>
+
+```python
+import time
+import httpx
+
+API_KEY = "<API_KEY>"
+BASE_URL = "https://api.klong.lat"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+with httpx.Client(timeout=180) as client:
+    with open("input.mp4", "rb") as f:
+        resp = client.post(
+            f"{BASE_URL}/v1/videos",
+            headers=HEADERS,
+            data={"model": "视频超分"},
+            files={"video": ("input.mp4", f, "video/mp4")},
+        )
+    resp.raise_for_status()
+    task_id = resp.json()["id"]
+
+    while True:
+        poll = client.get(f"{BASE_URL}/v1/videos/{task_id}", headers=HEADERS)
+        poll.raise_for_status()
+        info = poll.json()
+        if info["status"] == "completed":
+            break
+        if info["status"] == "failed":
+            raise RuntimeError(info.get("error"))
+        time.sleep(3)
+
+    with client.stream("GET", f"{BASE_URL}/v1/videos/{task_id}/content", headers=HEADERS) as dl:
+        dl.raise_for_status()
+        with open("upscaled.mp4", "wb") as out:
+            for chunk in dl.iter_bytes():
+                out.write(chunk)
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## FAQ
+
+- **How does pre-authorization and final settlement work?**  
+  A minimum 1-second pre-hold (`$0.05`) is placed on submission; once processing finishes, billing settles automatically against the measured duration of the uploaded video (e.g., `$0.20` total for a 4-second clip). Failed tasks are refunded 100%.
+- **Are remote video URLs supported in JSON?**  
+  Currently `视频超分` accepts `multipart/form-data` local video uploads (`video` field, up to `200 MB`). Download remote videos locally first before posting as multipart form data.
