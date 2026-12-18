@@ -97,7 +97,7 @@ curl --fail-with-body \
 </Tab>
 </Tabs>
 
-Poll `GET https://api.klong.lat/v1/videos/{id}` until `status` reaches `"completed"`; `url` / `video_url` returns a direct **Cloudflare R2 CDN MP4 URL** (`https://media.klong.lat/...mp4`, while `GET https://api.klong.lat/v1/videos/{id}/content` with HTTP `Range` remains supported).
+Poll `GET https://api.klong.lat/v1/videos/{id}` until `status` reaches `"completed"`; `url` / `video_url` returns a direct **Cloudflare R2 CDN MP4 URL** (while `GET https://api.klong.lat/v1/videos/{id}/content` with HTTP `Range` remains supported).
 
 ---
 
@@ -230,7 +230,7 @@ When `status` reaches `"completed"` (supports `?include_input=true` to prepend `
         {
           "type": "video",
           "mime_type": "video/mp4",
-          "uri": "https://media.klong.lat/vid/2026/12/18/example_omni.mp4"
+          "uri": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/vid/2026-12-18/example_omni.mp4"
         }
       ]
     }
@@ -315,7 +315,7 @@ When `done` is `true`, `response.generateVideoResponse.generatedSamples[0].video
       "generatedSamples": [
         {
           "video": {
-            "uri": "https://media.klong.lat/vid/2026/12/18/example_omni.mp4",
+            "uri": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/vid/2026-12-18/example_omni.mp4",
             "mimeType": "video/mp4"
           }
         }

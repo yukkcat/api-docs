@@ -97,7 +97,7 @@ curl --fail-with-body \
 </Tab>
 </Tabs>
 
-提交成功后返回任务对象（如 `"id": "task_..."`），随后按统一流程轮询 `GET https://api.klong.lat/v1/videos/{id}`，当 `status` 变为 `"completed"` 时响应中的 `url` / `video_url` 即为 **Cloudflare R2 高速 CDN MP4 直链**（`https://media.klong.lat/...mp4`，同时仍兼容 `GET https://api.klong.lat/v1/videos/{id}/content` Range 分片下载）。
+提交成功后返回任务对象（如 `"id": "task_..."`），随后按统一流程轮询 `GET https://api.klong.lat/v1/videos/{id}`，当 `status` 变为 `"completed"` 时响应中的 `url` / `video_url` 即为 **Cloudflare R2 高速 CDN MP4 直链**（同时仍兼容 `GET https://api.klong.lat/v1/videos/{id}/content` Range 分片下载）。
 
 ---
 
@@ -243,7 +243,7 @@ curl --fail-with-body \
         {
           "type": "video",
           "mime_type": "video/mp4",
-          "uri": "https://media.klong.lat/vid/2026/12/18/example_omni.mp4"
+          "uri": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/vid/2026-12-18/example_omni.mp4"
         }
       ]
     }
@@ -336,7 +336,7 @@ curl --fail-with-body \
       "generatedSamples": [
         {
           "video": {
-            "uri": "https://media.klong.lat/vid/2026/12/18/example_omni.mp4",
+            "uri": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/vid/2026-12-18/example_omni.mp4",
             "mimeType": "video/mp4"
           }
         }
