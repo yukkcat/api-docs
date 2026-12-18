@@ -97,7 +97,7 @@ curl --fail-with-body \
 </Tab>
 </Tabs>
 
-Poll `GET https://api.klong.lat/v1/videos/{id}` until `status` reaches `"completed"`, then stream or download the MP4 from `GET https://api.klong.lat/v1/videos/{id}/content` (HTTP `Range` byte-range requests supported).
+Poll `GET https://api.klong.lat/v1/videos/{id}` until `status` reaches `"completed"`; `url` / `video_url` returns a direct **Cloudflare R2 CDN MP4 URL** (`https://media.klong.lat/...mp4`, while `GET https://api.klong.lat/v1/videos/{id}/content` with HTTP `Range` remains supported).
 
 ---
 
@@ -213,7 +213,7 @@ curl --fail-with-body \
   -H "x-goog-api-key: <API_KEY>"
 ```
 
-When `status` reaches `"completed"` (supports `?include_input=true` to prepend `user_input` steps), `steps[].content[0].uri` provides the signed MP4 streaming URL:
+When `status` reaches `"completed"` (supports `?include_input=true` to prepend `user_input` steps), `steps[].content[0].uri` provides a direct **Cloudflare R2 CDN MP4 URL** (no auth header required):
 
 ```json
 {
@@ -230,7 +230,7 @@ When `status` reaches `"completed"` (supports `?include_input=true` to prepend `
         {
           "type": "video",
           "mime_type": "video/mp4",
-          "uri": "https://api.klong.lat/v1/tasks/task_01KV58EXAMPLE/artifacts/video/content?access=..."
+          "uri": "https://media.klong.lat/vid/2026/12/18/example_omni.mp4"
         }
       ]
     }
@@ -303,7 +303,7 @@ curl --fail-with-body \
   -H "x-goog-api-key: <API_KEY>"
 ```
 
-When `done` is `true`, `response.generateVideoResponse.generatedSamples[0].video.uri` contains a signed MP4 streaming URL ready for direct download or `<video>` playback:
+When `done` is `true`, `response.generateVideoResponse.generatedSamples[0].video.uri` contains a direct **Cloudflare R2 CDN MP4 URL** ready for unauthenticated download or `<video>` playback:
 
 ```json
 {
@@ -315,7 +315,7 @@ When `done` is `true`, `response.generateVideoResponse.generatedSamples[0].video
       "generatedSamples": [
         {
           "video": {
-            "uri": "https://api.klong.lat/v1/tasks/task_01KV58EXAMPLE/artifacts/video/content?access=...",
+            "uri": "https://media.klong.lat/vid/2026/12/18/example_omni.mp4",
             "mimeType": "video/mp4"
           }
         }
