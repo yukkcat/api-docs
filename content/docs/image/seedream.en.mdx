@@ -9,7 +9,7 @@ This page covers **ByteDance Seedream 5.5 & 5.0 Pro** (`画图分组` / Drawing 
 
 ## Models and pricing
 
-All models below belong to `画图分组` and are billed per generated image (1K, 2K, and 4K share the same flat rate):
+All models below belong to `画图分组` and are billed per generated image (1K, 2K, and 3K share the same flat rate):
 
 | Model ID | Description | Billing | Price |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ curl https://api.klong.lat/v1/images/generations \
   -d '{
     "model": "seedream-5.5",
     "prompt": "A cute pink dinosaur wearing vintage aviator goggles sitting on a director chair in sunset clouds, 3D animated film lighting",
-    "size": "3840x2160",
+    "size": "3072x1728",
     "n": 1,
     "response_format": "url"
   }'
@@ -51,7 +51,7 @@ client = OpenAI(
 result = client.images.generate(
     model="seedream-5.5",
     prompt="A cute pink dinosaur wearing vintage aviator goggles sitting on a director chair in sunset clouds, 3D animated film lighting",
-    size="3840x2160",
+    size="3072x1728",
     n=1,
     response_format="url",
 )
@@ -92,7 +92,7 @@ curl https://api.klong.lat/v1/images/edits \
     "model": "seedream-5.5",
     "prompt": "Preserve the pink dinosaur subject and composition, change the background to a starry Milky Way night sky with neon signs",
     "image": "https://example.com/source.png",
-    "size": "4K",
+    "size": "3K",
     "aspect_ratio": "16:9",
     "response_format": "url"
   }'
@@ -109,29 +109,29 @@ JSON reference fields accept `image`, `images`, `image_url`, or `reference_image
 | --- | --- | --- |
 | `model` | string | Required: `seedream-5.5`, `seedream-5.5-b`, or `seedream-5.0-pro` |
 | `prompt` | string | Required: generation or editing prompt |
-| `size` | string | Optional: explicit `WxH` pixels (such as `"3840x2160"`), aspect ratio (`"16:9"`), or resolution tier (`"1K"`, `"2K"`, `"4K"`) |
+| `size` | string | Optional: `"3K"` (combinable with `aspect_ratio`), explicit `WxH` pixels (such as `"3072x1728"` or `"2880x2880"`), `"1K"` / `"2K"`, or aspect ratio (`"16:9"`) |
 | `aspect_ratio` | string | Optional: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, or `"21:9"` |
-| `image_size` | string | Optional: `"1K"`, `"2K"`, or `"4K"` (alias: `resolution`) |
+| `image_size` | string | Optional: `"1K"`, `"2K"`, or `"3K"` (alias: `resolution`) |
 | `n` | integer | Optional: number of images to generate, `1`–`10` (default `1`, billed per generated image) |
 | `quality` | string | Optional: `"high"` or `"auto"` |
 | `response_format` | string | Optional: `"url"` (default) or `"b64_json"` |
 
 ### Recommended aspect ratios and pixel sizes
 
-Pass an explicit `WxH` value in `size`, or combine `aspect_ratio` with `image_size` (for example `"aspect_ratio": "16:9", "image_size": "4K"`):
+Pass `"size": "3K"` together with `aspect_ratio` (for example `"size": "3K", "aspect_ratio": "16:9"`), or pass an explicit `WxH` value from the table below:
 
-| Aspect ratio | 1K pixels | 2K pixels | 4K pixels |
+| Aspect ratio | 1K pixels | 2K pixels | 3K pixels (max native tier) |
 | --- | ---: | ---: | ---: |
-| `1:1` | `1024x1024` | `1440x1440` | `2160x2160` |
-| `16:9` | `1280x720` | `2560x1440` | `3840x2160` |
-| `9:16` | `720x1280` | `1152x2048` | `2160x3840` |
-| `4:3` | `1024x768` | `1920x1440` | `2880x2160` |
-| `3:4` | `768x1024` | `1440x1920` | `2160x2880` |
-| `3:2` | `1152x768` | `2160x1440` | `3240x2160` |
-| `2:3` | `768x1152` | `1440x2160` | `2160x3240` |
+| `1:1` | `1024x1024` | `2048x2048` | `2880x2880` (also accepts `3072x3072`) |
+| `16:9` | `1280x720` | `2560x1440` | `3072x1728` |
+| `9:16` | `720x1280` | `1440x2560` | `1728x3072` |
+| `4:3` | `1024x768` | `2304x1728` | `3072x2304` (or `2880x2160`) |
+| `3:4` | `768x1024` | `1728x2304` | `2304x3072` (or `2160x2880`) |
+| `3:2` | `1152x768` | `2496x1664` | `3240x2160` |
+| `2:3` | `768x1152` | `1664x2496` | `2160x3240` |
 | `21:9` | `1344x576` | `2560x1097` | `3840x1646` |
 
-> Final pixel dimensions are synthesized adaptively by the model according to aspect ratio and quality tier (for example, `2688x1512` or `2816x1584` lossless PNG on widescreen ultra-HD outputs). Download and store images from `data[].url` promptly if you need long-term retention.
+> **Native 3K notice**: Seedream 5.5 / 5.0 models natively top out at the **`3K` tier** (~8.3 MP budget — e.g., lossless `2880x2880` PNG at `1:1` and `3072x1728` PNG at `16:9`, billed at the exact same flat price as 1K/2K). Always pass `"size": "3K"` or a 3K `WxH` value above for maximum sharpness; **do not pass `"size": "4K"`**, as unrecognized `"4K"` tier strings fall back to default `2K` (`2048x2048`). Download and archive images from `data[].url` promptly if you need long-term retention.
 
 ## Example response
 
