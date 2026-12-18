@@ -44,7 +44,7 @@ Klong API unifies all **21 video generation models** (Google Gemini Omni 1.2 Fla
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** (≤ 10 with ref video) | **Up to 5** | **Up to 10** (≤ 5 with ref video) | No separate tail frame (use `@图1/@视频1` refs) | **`edit` only** (`480p/720p`; no `extend`) |
 | `seedance2.5-flash-fixed` | `4-30s` | Fixed `720p` | **Up to 10** | **Up to 5** | **Up to 5** | **Supported** (`first_frame` and/or `last_frame`) | **Supported** (`video_url` or 1 ref video) |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (pure T2V & all 6 ratios incl. `21:9`) | Not supported |
-| `happywan` | `4-45s` (`-1` auto w/ ref video) | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (`2-45s`) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | **Supported** (`edit` / `extend` w/ ref video) |
+| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
 | `happywan-fixed` | `4-45s` | `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
@@ -64,7 +64,7 @@ Klong API unifies all **21 video generation models** (Google Gemini Omni 1.2 Fla
 | `minimax-h3` | `3-15s` | `$0.06/s` | `$0.08/s` (768P) | `$0.09/s` (1088P) | `$0.11/s` (1440P) | None | [MiniMax H3 Guide](/en/docs/video/h3) |
 | `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `pixverse-v7` | `4-60s` | `$0.14/s` | `$0.20/s` (720P) | `$0.33/s` (1080P) | `$0.57/s` (2K) | Same per-sec rate (`$0` without ref video) | [PixVerse V7 Guide](/en/docs/video/pixverse) |
-| `happywan` | `4-45s` | `$0.15/s` | `$0.30/s` (720P) | `$0.50/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Wan & HappyWan Guide](/en/docs/video/wan) |
+| `happywan` | `4-45s` | `$0.11/s` | `$0.20/s` (720P) | `$0.40/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Wan & HappyWan Guide](/en/docs/video/wan) |
 | `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.5-promo` | `4-30s` | `$0.15/s` | `$0.23/s` (720P) | `$0.45/s` (1080P) | - | Same per-sec rate (`$0` without ref video) | [Seedance Guide](/en/docs/video/seedance) |
 | `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Wan & HappyWan Guide](/en/docs/video/wan) |

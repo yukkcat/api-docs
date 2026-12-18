@@ -7,7 +7,7 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 
 | Model (`model`) | Billing | Duration | Resolutions | Multimodal Reference Limits | First / Last Frame |
 | --- | --- | --- | --- | --- | --- |
-| **`happywan`** | Per second | **`4-45` s** (`-1` auto w/ ref video) | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, `2-45s` video) | **Supported** (`first_frame` / `last_frame`, plus `edit` / `extend` w/ ref video) |
+| **`happywan`** | Per second | **`4-45` s** | `480p` / `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`, generate-only) |
 | **`happywan-fixed`** | **Flat per clip** | **`4-45` s flat** | `720p` / `1080p` | **50 images + 10 videos + 10 audios** (≤ 70 total, 1.8-45.2s media) | **Supported** (`first_frame` / `last_frame`, generate-only) |
 | **`wan-3.0`** | Per second | `2-30` s | `480p` / `720p` / `1080p` | 10 images + 5 videos + 5 audios (≤ 15s media total) | No separate tail frame |
 
@@ -16,11 +16,11 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 
 | Model | Resolution Tier | Generation / Flat Rate | Ref Video Surcharge (`$0` if omitted) |
 | --- | --- | --- | --- |
-| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.15 / s`**<br />**`$0.30 / s`**<br />**`$0.50 / s`** | `+$0.15 / s` (`output + round(total ref video seconds)`)<br />`+$0.30 / s`<br />`+$0.50 / s` |
+| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.11 / s`**<br />**`$0.20 / s`**<br />**`$0.40 / s`** | `+$0.11 / s` (measured ref video seconds; `$0` if omitted)<br />`+$0.20 / s`<br />`+$0.40 / s` |
 | **`happywan-fixed`** (`4-45s` flat) | `720P`<br />`1080P` | **`$5.00 / clip`**<br />**`$8.00 / clip`** | `+$0.12 / s` (measured ref video seconds; `$0` if omitted)<br />`+$0.23 / s` |
 | **`wan-3.0`** (`2-30s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.17 / s`**<br />**`$0.38 / s`**<br />**`$0.62 / s`** | None |
 
-On `happywan` (per-second), reference videos are merged into total billed seconds as `actual_output_seconds + round(sum(ref_video_seconds))`; on `happywan-fixed` (flat per clip), measured reference video seconds add `+$0.12/s` (720P) or `+$0.23/s` (1080P) on top of the flat clip rate (`$0` on both when no reference video is passed). Reference images, keyframes, and reference audio incur no surcharge (both require at least one image or video when passing reference audio). Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+On `happywan` (per-second), measured reference video seconds are billed at the same per-second rate (`actual_output_seconds + measured_ref_video_seconds`); on `happywan-fixed` (flat per clip), measured reference video seconds add `+$0.12/s` (720P) or `+$0.23/s` (1080P) on top of the flat clip rate (`$0` on both when no reference video is passed). Reference images, keyframes, and reference audio incur no surcharge (both require at least one image or video when passing reference audio). Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
 
 ## 1. Submit a video task
 
@@ -81,46 +81,21 @@ curl --fail-with-body \
   }'
 ```
 
-### Video edit & extend (`happywan`)
-
-`happywan` supports `task_mode: "edit"` and `"extend"` (requires at least one reference video; `seconds: -1` is also supported when passing reference videos to auto-match duration within `4–45s`):
-
-```bash
-curl --fail-with-body \
-  https://api.klong.lat/v1/videos \
-  -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "happywan",
-    "task_mode": "extend",
-    "prompt": "Continue the motion and camera rhythm of @视频1 smoothly as the camera pulls back",
-    "seconds": 6,
-    "resolution": "720p",
-    "aspect_ratio": "adaptive",
-    "reference_videos": [
-      "https://example.com/source_clip.mp4"
-    ]
-  }'
-```
-
 ### Request parameters
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `model` | string | Yes | `happywan`, `happywan-fixed`, or `wan-3.0`. |
-| `prompt` | string | Yes | Up to `20000` chars on `happywan`, `10000` (`5000` w/ keyframes) on `happywan-fixed`, or `5000` on `wan-3.0`. |
-| `seconds` / `duration` | integer | No | Integer seconds `4-45` on `happywan` / `happywan-fixed` (default `5`; `-1` auto-match supported on `happywan` w/ ref video) or `2-30` on `wan-3.0`. |
+| `prompt` | string | Yes | Up to `10000` chars (`5000` w/ keyframes) on `happywan` / `happywan-fixed`, or `5000` on `wan-3.0`. |
+| `seconds` / `duration` | integer | No | Integer seconds `4-45` on `happywan` / `happywan-fixed` (default `5`) or `2-30` on `wan-3.0`. |
 | `resolution` | string | No | `480p` (default), `720p`, or `1080p` on `happywan` / `wan-3.0`; **`720p` (default) or `1080p` only on `happywan-fixed`** (`4k` unsupported). |
 | `aspect_ratio` / `ratio` | string | No | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, plus `adaptive` / `auto` on `happywan` & `happywan-fixed`. |
 | `size` | string | No | Optional shorthand such as `1280x720`, `1920x1080`, or `adaptive-720p`. |
-| `task_mode` | string | No | `happywan` only: `generate` (default), `reference`, `edit`, or `extend` (`happywan-fixed` is `generate`-only). |
 | `first_frame` / `last_frame` | string / file | No | Supported on `happywan` & `happywan-fixed` (`last_frame` requires `first_frame`; cannot mix with `reference_*`). |
 | `references` | array | No | Multimodal array: `[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`. |
-| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 50 on `happywan`, ≤ 30 MB, `240–8000 px`; up to 10 on `wan-3.0`). |
-| `reference_videos` | array | No | Reference videos via URL or `multipart` upload (up to 10 on `happywan`, `2-45s`, ≤ 200 MB URL / 100 MB upload; up to 5 on `wan-3.0`). |
-| `reference_audios` | array | No | Reference audios via URL or `multipart` upload (up to 10 on `happywan`, cannot be sent alone; up to 5 on `wan-3.0`). |
-| `generate_audio` / `enable_audio` | boolean | No | `happywan` only: toggle native audio generation (default `true`; set `false` for silent video). |
-| `seed` / `watermark` | integer / boolean | No | `happywan` only: optional integer `seed` and boolean `watermark` (default `false`). |
+| `reference_images` / `images` | array | No | Reference images via URL, Base64, or `multipart` upload (up to 50 on `happywan` / `happywan-fixed`, ≤ 30 MB, `240–8000 px`; up to 10 on `wan-3.0`). |
+| `reference_videos` | array | No | Reference videos via URL or `multipart` upload (up to 10 on `happywan` / `happywan-fixed`, `1.8-45.2s`, ≤ 200 MB URL / 100 MB upload; up to 5 on `wan-3.0`). |
+| `reference_audios` | array | No | Reference audios via URL or `multipart` upload (up to 10 on `happywan` / `happywan-fixed`, `1.8-45.2s`, cannot be sent alone; up to 5 on `wan-3.0`). |
 
 ## 2. Poll and download
 

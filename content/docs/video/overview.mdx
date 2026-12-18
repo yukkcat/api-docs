@@ -46,7 +46,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **最多 30 张**（含参考视频 ≤ 10 张） | **最多 5 段** | **最多 10 段**（含参考视频 ≤ 5 段） | 不支持独立尾帧（支持 `@图1/@视频1` 编排） | **支持 `edit`**（暂不支持 `extend`，`480p/720p`） |
 | `seedance2.5-flash-fixed` | `4-30s` | 固定 `720p` | **最多 10 张** | **最多 5 段** | **最多 5 段** | **支持**（首帧、尾帧可单传或同传） | **支持** (`video_url` 或 1 段参考视频) |
 | `seedance2.5-fixed` | `4-30s` | 固定 `720p` | **最多 30 张** | **最多 10 段** | **最多 10 段** (总计 ≤ 50) | 不支持独立尾帧（支持纯文生与全 6 比例含 `21:9`） | 不支持 |
-| `happywan` | `4-45s`（含参考视频可传 `-1` 自动） | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (`2-45s`) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | **支持**（`edit` / `extend`，需传参考视频） |
+| `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
 | `happywan-fixed` | `4-45s` | `720p` / `1080p` | **最多 50 张** | **最多 10 段** (1.8-45.2s) | **最多 10 段** (总计 ≤ 70) | **支持**（首帧或首尾帧过渡） | 不支持 |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **最多 10 张** | **最多 5 段** (总长 ≤ 15s) | **最多 5 段** (总长 ≤ 15s) | 不支持独立尾帧（支持单/多图参考） | 不支持 |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **最多 9 张** | 不支持 (0 段) | **最多 3 段** | 不支持独立尾帧（支持 `<Picture 1>` 引用） | 不支持（支持文戏/武戏 `style`） |
@@ -66,7 +66,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `minimax-h3` | `3-15s` | `$0.06/秒` | `$0.08/秒` (768P) | `$0.09/秒` (1088P) | `$0.11/秒` (1440P) | 无附加 | [MiniMax H3 详解](/docs/video/h3) |
 | `seedance2.0-mini` | `4-15s` | `$0.08/秒` | `$0.15/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
 | `pixverse-v7` | `4-60s` | `$0.14/秒` | `$0.20/秒` (720P) | `$0.33/秒` (1080P) | `$0.57/秒` (2K) | 同生成单价（未传不收） | [PixVerse V7 详解](/docs/video/pixverse) |
-| `happywan` | `4-45s` | `$0.15/秒` | `$0.30/秒` (720P) | `$0.50/秒` (1080P) | - | 同生成单价（未传不收） | [Wan & HappyWan 详解](/docs/video/wan) |
+| `happywan` | `4-45s` | `$0.11/秒` | `$0.20/秒` (720P) | `$0.40/秒` (1080P) | - | 同生成单价（未传不收） | [Wan & HappyWan 详解](/docs/video/wan) |
 | `seedance2.0-fast` | `4-15s` | `$0.15/秒` | `$0.20/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
 | `seedance2.5-promo` | `4-30s` | `$0.15/秒` | `$0.23/秒` (720P) | `$0.45/秒` (1080P) | - | 同生成单价（未传不收） | [Seedance 详解](/docs/video/seedance) |
 | `wan-3.0` | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 无附加 | [Wan & HappyWan 详解](/docs/video/wan) |
@@ -331,4 +331,4 @@ curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/co
 | `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MAGI-2 支持） |
 | `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2 支持） |
 | `references` | array | 可选：统一多模态参考数组 `[{ "type": "image" \| "video" \| "audio", "source": "..." }]` |
-| `task_mode` | string | 可选：`generate`（默认）、`edit`（视频编辑）或 `extend`（视频延长；`happywan`、`seedance2.0*`、`seedance2.5` 及按条 `seedance2.5-flash-fixed` 支持 `edit`/`extend`，`seedance2.5-flash` 支持 `edit`） |
+| `task_mode` | string | 可选：`generate`（默认）、`edit`（视频编辑）或 `extend`（视频延长；`seedance2.0*`、`seedance2.5`、`muse-video` 及按条 `seedance2.5-flash-fixed` 支持 `edit`/`extend`，`seedance2.5-flash` 支持 `edit`） |
