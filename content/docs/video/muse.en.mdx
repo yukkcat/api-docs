@@ -1,18 +1,30 @@
 ---
-title: Muse Video API
-description: Submit Muse text-to-video jobs through New API, poll their status, and download the result
+title: Muse 2.0 Video API
+description: Generate, edit, extend, and stitch multi-scene videos with Muse 2.0 (muse-video) through the OpenAI Video API
 ---
 
-Muse video generation is asynchronous: submit once, retain the returned task ID, query its status, then download the completed video through New API.
+`muse-video` is powered by the **Muse 2.0** video engine while keeping the existing model ID `muse-video` and standard OpenAI `/v1/videos` asynchronous workflow (submit -> poll -> `/content` download). Existing integrations automatically get Muse 2.0 capabilities without changing the model name.
 
-> **Shared endpoints & auth**: `muse-video` (**`$0.20 / video`** flat rate, `720p` / `1080p`, up to `10` reference images) uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
+### Key Muse 2.0 Capabilities
 
-## Submit, query, and download
+- **Flat-rate pricing**: **`$0.20 / clip`** flat rate (automatic full refund on failure).
+- **4–30s single clips & multi-scene stitching**: `4–30s` single-shot duration (`1–30s` compatible), plus `scenes` multi-scene orchestration up to **10 scenes / 300s total**.
+- **6 aspect ratios**: `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, and `21:9` (`720p` 24fps output; `1080p` size hints accepted).
+- **Native audio & mute toggle**: Synchronized audio with optional `audio_prompt`, or `generate_audio: false` for muted video output.
+- **Multimodal references, editing & continuation**:
+  - **Images**: Up to `10–20` reference images (HTTP(S) URL, Data URL, Base64, multipart upload, or `file_id`);
+  - **Videos**: Up to `5` MP4/MOV reference videos (up to `50 MiB` inline/URL, or up to **`192 MiB`** via `POST /muse-video/v1/files`);
+  - **Audio**: Up to `5` MP3/WAV/OGG/FLAC/M4A reference tracks (up to **`128 MiB`**);
+  - **Modes**: `mode: "generate"` (default), `"edit"` (video editing), and `"extend"` (video continuation via `previous_video` or completed New API `task_id`).
 
-### 1. Submit one task
+> **Shared endpoints & auth**: `muse-video` uses the unified `视频分组` token and standard OpenAI `/v1/videos` endpoints documented in the [Unified Video API Overview](/en/docs/video/overview).
+
+## 1. Submit a Video Task
+
+### Standard Text-to-Video (4–30s, 6 Aspect Ratios)
 
 ```bash
-export NEW_API_KEY='replace-with-a-dedicated-New-API-user-token'
+export NEW_API_KEY='replace-with-your-New-API-token'
 
 curl --fail-with-body --connect-timeout 15 --max-time 60 \
   https://api.klong.lat/v1/videos \
@@ -20,112 +32,92 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "Sunset by the sea, slow camera push-in, cinematic look",
-    "seconds": "6",
-    "size": "1280x720"
+    "prompt": "A continuous cinematic shot of a sailboat crossing the bay at sunset",
+    "duration": 10,
+    "ratio": "16:9"
   }'
 ```
 
-Save the response's `id`. If submission times out, first check the task records in New API or ask the administrator to confirm whether it was accepted. A client timeout does not prove that generation failed; sending another POST can create another job.
+### Multimodal References, Multi-Scene Stitching & Muted Output
 
-### 2. Query the existing task
-
-```bash
-export TASK_ID='replace-with-the-id-from-the-submit-response'
-
-curl --fail-with-body --connect-timeout 15 --max-time 30 \
-  "https://api.klong.lat/v1/videos/$TASK_ID" \
-  -H "Authorization: Bearer $NEW_API_KEY"
-```
-
-Repeat this GET every **5-10 seconds**. Keep the task ID and never resubmit the generation request as part of polling.
-
-| Response | Action |
-| --- | --- |
-| `status: queued` | Continue polling the same task. |
-| `status: in_progress` | Generation or media delivery is still running. Continue polling. |
-| `status: completed` | Download the result. The response includes top-level `url` and, when available, `expires_at` (Unix seconds). |
-| `status: failed` | Stop polling and inspect `error`. |
-| `muse_status: unknown` or `needs_review` | Stop automatic polling and have the administrator confirm the upstream task in Muse. These can appear under `in_progress`; do not blindly resubmit or poll indefinitely. |
-
-Apply the `muse_status` check before the ordinary `in_progress` rule. Set a bounded wait period in your client; reaching that limit should trigger task inspection, not a new POST.
-
-### 3. Download after completion
+Use case-sensitive `@Image1`, `@Video1`, and `@Audio1` tags in `prompt` to reference ordered attachments:
 
 ```bash
-curl --fail-with-body --connect-timeout 15 --max-time 300 \
-  "https://api.klong.lat/v1/videos/$TASK_ID/content" \
-  -H "Authorization: Bearer $NEW_API_KEY" \
-  -o result.mp4
-```
-
-Check curl's exit status before using the file. The `/content` endpoint requires the New API token and proxies the signed media URL retained with the task. It **does not renew an expired signature**. Download promptly; do not treat a task ID as permanent video storage.
-
-Alternatively, fetch the completed response's top-level `url` directly without a Bearer header. Preserve its complete signature query string. The URL grants temporary access to the video, so keep it private.
-
-## Accepted generation parameters
-
-These fields match the Muse Video plugin **1.0.2**. It supports asynchronous video generation with optional reference images and rejects unknown fields.
-
-| Field | Type | Behavior |
-| --- | --- | --- |
-| `model` | string | `muse-video` |
-| `prompt` | string | Required, nonempty text describing the video. |
-| `seconds` | integer or numeric string | Positive integer; defaults to `6`. |
-| `duration` | integer or numeric string | Alias for `seconds`; if both are present, their values must agree. |
-| `size` | string | One of the four supported sizes below. |
-| `ratio` | string | `16:9` or `9:16`. |
-| `aspect_ratio` | string | Alias for `ratio`; if both are present, they must agree. |
-| `resolution` | string | `720p` or `1080p`. |
-
-| `size` | Ratio | Resolution |
-| --- | --- | --- |
-| `1280x720` | `16:9` | `720p` |
-| `720x1280` | `9:16` | `720p` |
-| `1920x1080` | `16:9` | `1080p` |
-| `1080x1920` | `9:16` | `1080p` |
-
-If `size` is combined with an explicit ratio or resolution, the values must match. Duration, ratio, and resolution are generation hints; the actual output duration and dimensions are not guaranteed to match them exactly.
-
-### Add reference images
-
-For a JSON request, provide an array in `images`, `reference_images`, `referenceImages`, `references`, `filePaths`, or `file_paths`, or use the single-image `input_reference`, `image`, `image_url`, or `reference_image` field. Each reference can be a publicly reachable HTTP(S) image URL, a complete Data URL, or a raw Base64 string. You can also use an object such as `{ "url": "..." }`, `{ "source": "..." }`, `{ "image_url": "..." }`, `{ "b64_json": "..." }`, or `{ "data": "..." }`. Choose one JSON reference form per request; do not combine an image array with a single-image field.
-
-```bash
-curl --fail-with-body \
+# Multimodal image + audio reference
+curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "Start the motion in the scene shown in the reference image",
-    "seconds": 6,
-    "filePaths": ["https://example.com/start.png"]
+    "prompt": "Follow the protagonist in @Image1 walking along the coast to the rhythm of @Audio1",
+    "duration": 15,
+    "ratio": "21:9",
+    "images": ["https://example.com/scene.png"],
+    "audios": ["https://example.com/ocean.wav"]
+  }'
+
+# Multi-scene stitching (scenes) + muted output (generate_audio: false)
+curl --fail-with-body --max-time 120 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "Cyberpunk rainy night short film",
+    "ratio": "16:9",
+    "generate_audio": false,
+    "scenes": [
+      { "prompt": "Wide shot of neon rain-soaked street at night", "duration": 6 },
+      { "prompt": "Close-up as the protagonist turns toward holographic lights", "duration": 6 }
+    ]
   }'
 ```
 
-You can attach up to 10 reference images per request. Each image must be at most 40 MiB, with a 100 MiB total limit. Supported formats are JPEG, PNG, GIF, WebP, HEIC, HEIF, and AVIF. Muse must be able to fetch remote URLs; local server file paths are disabled by default. JSON image references cannot be mixed with multipart file uploads.
+### Large Reference Upload (Up to 192 MiB Video / 128 MiB Audio)
 
-The OpenAI video API multipart form accepts uploaded image files in `input_reference`. Repeat this field to attach multiple images; their field order is preserved:
+Upload large reference assets through `/muse-video/v1/files` and pass the returned `file-...` ID in `images`, `videos`, `audios`, or `previous_video`:
 
 ```bash
-curl --fail-with-body \
-  https://api.klong.lat/v1/videos \
+curl --fail-with-body --max-time 300 \
+  https://api.klong.lat/muse-video/v1/files \
   -H "Authorization: Bearer $NEW_API_KEY" \
-  -F 'model=muse-video' \
-  -F 'prompt=Move the subject from the first scene into the second scene' \
-  -F 'seconds=6' \
-  -F 'size=1280x720' \
-  -F 'input_reference=@start.png;type=image/png' \
-  -F 'input_reference=@style.jpg;type=image/jpeg'
+  -F 'purpose=user_data' \
+  -F 'file=@reference.mp4;type=video/mp4'
 ```
 
-Multipart `input_reference` accepts image files only. The same limits apply: at most 10 files, 40 MiB per file, and 100 MiB total. `input_reference` is the OpenAI video form's file field; do not mix JSON references with multipart uploads in one request. Video references, remix, webhooks, cancellation, batch submission, and streaming are not supported by this plugin.
+### Accepted Parameters
 
-## Troubleshooting and verification
+| Field | Type | Behavior |
+| --- | --- | --- |
+| `model` | string | `muse-video` (Muse 2.0 engine) |
+| `prompt` | string | Required prompt (up to 32,000 chars); supports `@Image1` / `@Video1` / `@Audio1` |
+| `mode` | string | `generate` (default), `edit` (requires `videos`), or `extend` (requires `previous_video` or 1 `videos` item) |
+| `duration` / `seconds` | integer | `4–30` seconds recommended (`1–30` compatible); must match if both are supplied |
+| `ratio` / `aspect_ratio` | string | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, or `21:9` |
+| `size` | string | `1280x720`, `720x1280`, `960x720`, `720x960`, `720x720`, `1680x720` (`1920x1080` / `1080x1920` hints compatible) |
+| `resolution` | string | `720p` (`1080p` hint compatible) |
+| `generate_audio` | boolean | `true` for audio, `false` for muted output |
+| `audio_prompt` | string | Natural-language audio guidance (cannot combine with `generate_audio: false`) |
+| `scenes` | array | Multi-scene list of `{ "prompt": "...", "duration": 4..30 }`, up to 10 scenes / 300s total (`mode=generate`) |
+| `keyframes` | array | Timeline hints `{ "timestamp": 0, "prompt": "..." }` (cannot combine with `scenes` or `extend`) |
+| `images` / `input_reference` | array / string | Reference images (URL, Data URL, Base64, `{"file_id":"..."}`, or multipart upload) |
+| `videos` / `reference_videos` | array | Reference videos (URL, Data URL, `{"file_id":"..."}`, or `{"task_id":"task_..."}`) |
+| `audios` / `reference_audios` | array | Reference audio tracks (URL, Data URL, or `{"file_id":"..."}`) |
+| `previous_video` | object | Source video for `extend` (`{"task_id":"task_..."}`, `{"file_id":"file-..."}`, or `{"video_url":"https://..."}`) |
 
-- **Authentication or model access:** Include the Bearer prefix and confirm that the New API token can access `视频分组` and `muse-video`.
-- **Task completed but download fails:** Check signature expiry and public media reachability before generating again. Fixing a download path does not require another generation request.
-- **Task completed but media cannot be delivered:** Check the New API media delivery logs and the configured public media host, then retry delivery or contact the service administrator.
+## 2. Poll & Download
 
-On **November 30, 2026**, a real New API video task completed in **88 seconds**. A partial Range request through `/content` returned **HTTP 206**, `video/mp4`, and a valid MP4 header. This verified partial media delivery, not full-file decoding or browser playback, and is not a latency guarantee.
+```bash
+export TASK_ID='replace-with-task-id'
+
+# Poll every 5-10 seconds
+curl --fail-with-body "https://api.klong.lat/v1/videos/$TASK_ID" \
+  -H "Authorization: Bearer $NEW_API_KEY"
+
+# Download once status === "completed"
+curl --fail-with-body --location --max-time 300 \
+  "https://api.klong.lat/v1/videos/$TASK_ID/content" \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -o result.mp4
+```

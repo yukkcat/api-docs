@@ -49,9 +49,9 @@ Klong API unifies all **21 video generation models** (Google Gemini Omni 1.2 Fla
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
 | `magi2` | `4-30s` | Fixed `1080p` | **Up to 10** | **Up to 5** | **Up to 5** | No separate tail frame (use image+video refs) | Not supported |
-| `muse-video` | Default `6s` | `720p` / `1080p` | **Up to 10** | 0 (Not supported) | 0 (Not supported) | No separate tail frame (up to 10 ordered image refs) | Not supported |
+| `muse-video` | `4-30s` (scenes ≤ 300s) | `720p` (`1080p` compat) | **Up to 10-20** | **Up to 5** (up to `192 MiB`) | **Up to 5** (up to `128 MiB`) | All `6` ratios, `scenes` stitching & mute toggle | **Supported** (`edit` / `extend`) |
 
-> **Upload file size limits**: Up to `30 MB` per image (`40 MiB` on `muse-video`), `100 MB` per reference video, `15-20 MB` per reference audio, and `100 MB` total per `multipart` request (public HTTP(S) URLs support up to `200 MB` per image/video).
+> **Upload file size limits**: Up to `30-50 MB` per image, `100 MB` per reference video (`muse-video` supports up to `192 MiB` video and `128 MiB` audio via `/muse-video/v1/files`), and `100 MB` total per `multipart` request (public HTTP(S) URLs support up to `200 MB` per image/video).
 
 ## Pricing summary
 
@@ -77,7 +77,7 @@ Klong API unifies all **21 video generation models** (Google Gemini Omni 1.2 Fla
 
 | Model ID (`model`) | Duration | Resolution | Flat price | Ref Video Surcharge (`$0` if omitted) | Highlights |
 | --- | --- | --- | --- | --- | --- |
-| `muse-video` | Default `6s` | `720p` / `1080p` | **`$0.20 / clip`** | None | Up to 10 reference images ([Guide](/en/docs/video/muse)) |
+| `muse-video` | `4-30s` flat | `720p` (all `6` ratios) | **`$0.20 / clip`** | None | **Muse 2.0**: image/video/audio refs, edit/extend, multi-scene stitching & mute ([Guide](/en/docs/video/muse)) |
 | `seedance2.0-mini-fixed` | `4-15s` flat | Fixed `720p` | **`$0.60 / clip`** | None | `$0.04/s` at 15s 720P; 9 images + up to 3 combined video/audio refs ([Guide](/en/docs/video/seedance)) |
 | `seedance2.0-fast-fixed` | `4-15s` flat | Fixed `720p` | **`$0.90 / clip`** | None | Fast 720P flat rate (`$0.06/s` at 15s); 9 images + up to 3 combined video/audio refs ([Guide](/en/docs/video/seedance)) |
 | `seedance2.0-fixed` | `2-15s` flat | Fixed `720p` | **`$2.70 / clip`** | None | High-quality 15s 720P flat rate; native face support + 9 img / 3 vid / 3 aud ([Guide](/en/docs/video/seedance)) |

@@ -1,21 +1,27 @@
 ---
-title: Muse 视频
-description: 通过 New API 提交 Muse 文生视频任务、查询状态与下载结果
+title: Muse 2.0 视频
+description: 通过标准 OpenAI 视频接口调用 Muse 2.0（muse-video）生成、编辑、续写与多场景拼接视频
 ---
 
-Muse 视频采用标准 OpenAI 异步接口：提交后保存任务 `id`，轮询状态，完成后下载视频。网关已内置 Muse Video 任务引擎，使用 `视频分组` 令牌即可直接调用。
+`muse-video` 已全面升级至 **Muse 2.0** 视频生成引擎，沿用原有模型 ID `muse-video` 与标准 OpenAI `/v1/videos` 异步流程（提交任务 → 轮询状态 → `/content` 下载），无需修改现有业务模型名即可直接使用 Muse 2.0 能力。
 
-### 模型核心能力简介
+### Muse 2.0 核心能力简介
 
-- **轻量按次一口价**：固定 **`$0.20 / 次`**（生成失败自动全额退费），支持 `720p` 与 `1080p` 两档高清分辨率，支持 `16:9` 与 `9:16` 横竖屏比例（默认时长约 `6` 秒）。
-- **多参考素材额度**：
-  - **参考图片**：**最多 `10` 张**（单张 `≤ 40 MiB`，单次请求合计 `≤ 100 MiB`，可按传入顺序引导画面起止场景与风格）；
-  - **参考视频**：**不支持（`0` 段）**；
-  - **参考音频**：**不支持（`0` 段）**；
-  - **首尾帧说明**：不支持独立 `first_frame` / `last_frame` 字段，可通过按顺序传入多张参考图（如 2 张起止场景图）配合提示词引导场景过渡。
+- **轻量按条一口价**：固定 **`$0.20 / 条`**（生成失败自动全额退费）。
+- **时长与多场景拼接**：单段支持 **`4–30` 秒**（兼容 `1–30` 秒，默认 `6–10` 秒）；支持 `scenes` 多场景编排自动拼接（最多 **`10` 场**、总时长最高 **`300` 秒**）。
+- **全 `6` 种画幅与高清输出**：原生支持 **`16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`** 六种画幅比例，标准 `720p`（`24 fps`）高清输出（兼容 `1080p` 尺寸提示）。
+- **音画同步与静音控制**：支持原生音画同步与 `audio_prompt` 自然语言音效引导；传入 `generate_audio: false` 可输出无音轨静音成片。
+- **多模态参考、编辑与续写**：
+  - **参考图片**：单次最多 **`10–20` 张**（支持公网 URL、Data URL、Base64、Multipart 上传或 `file_id`）；
+  - **参考视频**：支持 `MP4` / `MOV` 参考视频（最多 **`5` 段**；内联/URL 单文件 `≤ 50 MiB`，通过 `/muse-video/v1/files` 上传单文件最高 **`192 MiB`**）；
+  - **参考音频**：支持 `MP3` / `WAV` / `OGG` / `FLAC` / `M4A`（最多 **`5` 段**，最高 **`128 MiB`**）；
+  - **编辑与续写**：支持 `mode: "generate"`（默认文/多模态生视频）、`"edit"`（参考视频编辑）、`"extend"`（视频续写，可配合 `previous_video` 或已完成任务 `task_id`）。
 
-> **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+> **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程，通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+
 ## 1. 提交视频任务
+
+### 基础文生视频（4–30 秒，支持 6 种画幅）
 
 ```bash
 export NEW_API_KEY='替换成 New API 用户令牌'
@@ -26,65 +32,83 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "海边日落，镜头缓慢向前移动，电影质感",
-    "seconds": "6",
-    "size": "1280x720"
+    "prompt": "海边日落，帆船缓慢驶过海湾，镜头平滑推进，电影级光影",
+    "duration": 10,
+    "ratio": "16:9"
   }'
 ```
 
-成功受理后，保存响应中的 `id`。它是 New API 对外的任务 ID，后续查询和下载都使用此 ID。受理成功不代表视频已经生成。
+成功受理后保存响应中的 `id`（New API 对外任务 ID），后续轮询与下载均使用该 `id`。
 
-若提交超时且未收到任务 ID，先查看 New API 任务记录或联系管理员确认是否已受理。客户端超时不代表上游未生成，再次 POST 可能创建另一个任务。
+### 多模态参考（图片 + 音频 + 视频）与静音 / 多场景拼接
 
-### 支持的参数
-
-| 参数 | 类型与范围 | 说明 |
-| --- | --- | --- |
-| `model` | string | 填 `muse-video` |
-| `prompt` | 非空 string | 视频提示词 |
-| `seconds` / `duration` | 正整数或数字字符串 | 默认 6；同时提供时必须相等 |
-| `size` | string | `1280x720`、`720x1280`、`1920x1080`、`1080x1920` |
-| `ratio` / `aspect_ratio` | string | `16:9` 或 `9:16`；同时提供时必须一致 |
-| `resolution` | string | `720p` 或 `1080p` |
-
-可以使用 `size`，也可以使用 `ratio` 与 `resolution`；同时传入时必须一致。例如 `1280x720` 对应 `16:9` 与 `720p`。这些值是生成提示，实际输出时长和尺寸取决于上游，不能保证与请求完全一致。
-
-当前插件（1.0.2）支持单个异步视频任务，可附带参考图片。未列出的字段会被拒绝；不支持参考视频、批量输出、remix、webhook、取消或流式视频生成。
-
-### 添加参考图片
-
-JSON 请求可使用 `images`、`reference_images`、`referenceImages`、`references`、`filePaths` 或 `file_paths` 数组，或使用 `input_reference`、`image`、`image_url`、`reference_image` 单图字段。每个引用可以是可公开访问的 HTTP(S) 图片 URL、完整 Data URL 或原始 Base64 字符串；也可以用 `{ "url": "..." }`、`{ "source": "..." }`、`{ "image_url": "..." }`、`{ "b64_json": "..." }` 或 `{ "data": "..." }` 对象表示。一次请求选择一种 JSON 引用形式，不要同时传多图数组和单图字段。
+提示词中可使用区分大小写的 `@Image1`、`@Video1`、`@Audio1` 精确指代对应顺序的参考素材：
 
 ```bash
-curl --fail-with-body \
+# 多模态参考 + 30 秒单段生成
+curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "让主体从参考图中的场景开始运动",
-    "seconds": 6,
-    "filePaths": ["https://example.com/start.png"]
+    "prompt": "参考 @Image1 的主角与海岸风格，配合 @Audio1 的环境海浪节奏缓慢推进镜头",
+    "duration": 15,
+    "ratio": "21:9",
+    "images": ["https://example.com/scene.png"],
+    "audios": ["https://example.com/ocean.wav"]
+  }'
+
+# 多场景自动拼接（scenes）+ 静音成片（generate_audio: false）
+curl --fail-with-body --max-time 120 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "赛博朋克雨夜追逐短片",
+    "ratio": "16:9",
+    "generate_audio": false,
+    "scenes": [
+      { "prompt": "霓虹街头远景，雨水拍打路面", "duration": 6 },
+      { "prompt": "主角转身特写，全息广告牌在瞳孔中闪烁", "duration": 6 }
+    ]
   }'
 ```
 
-参考图片总数最多 10 张，单张不超过 40 MiB，合计不超过 100 MiB。支持 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF。远程 URL 必须能被 Muse 服务访问；服务器本地文件路径默认禁用。JSON 图片引用不能与 multipart 文件上传混用。
+### 大体积参考素材上传（视频最高 192 MiB / 音频最高 128 MiB）
 
-OpenAI 视频接口的 multipart 表单通过 `input_reference` 上传图片；可重复该字段并按字段顺序作为参考图：
+对于体积较大的视频或音频参考文件，可先通过插件专属上传路由上传获取 `file-...` ID（需部署侧放开对应请求体上限）：
 
 ```bash
-curl --fail-with-body \
-  https://api.klong.lat/v1/videos \
+curl --fail-with-body --max-time 300 \
+  https://api.klong.lat/muse-video/v1/files \
   -H "Authorization: Bearer $NEW_API_KEY" \
-  -F 'model=muse-video' \
-  -F 'prompt=让主体从第一张图中的场景移动到第二张图中的场景' \
-  -F 'seconds=6' \
-  -F 'size=1280x720' \
-  -F 'input_reference=@start.png;type=image/png' \
-  -F 'input_reference=@style.jpg;type=image/jpeg'
+  -F 'purpose=user_data' \
+  -F 'file=@reference.mp4;type=video/mp4'
 ```
 
-multipart `input_reference` 只接受图片文件；每次最多 10 个文件，单个文件不超过 40 MiB，文件合计不超过 100 MiB。`input_reference` 是 OpenAI 视频表单的文件字段；不要把 JSON 引用与文件上传混在同一次请求中。
+返回的 `id`（如 `file-xxx`）可直接放入 `images`、`videos`、`audios` 或 `previous_video`（如 `"videos": [{"file_id": "file-xxx"}]`）。也支持标准 `/v1/videos` `multipart/form-data` 直接通过 `input_reference` / `images` / `videos` / `audios` 字段上传文件。
+
+### 支持的参数一览
+
+| 参数 | 类型与范围 | 说明 |
+| --- | --- | --- |
+| `model` | string | 填 `muse-video`（底层已升级为 Muse 2.0 引擎） |
+| `prompt` | 非空 string | 视频提示词（最高 32,000 字符），支持 `@Image1` / `@Video1` / `@Audio1` 引用 |
+| `mode` | string | `generate`（默认）、`edit`（视频编辑，需传 `videos`）、`extend`（视频续写，需传 `previous_video` 或 1 段 `videos`） |
+| `duration` / `seconds` | 正整数 | 单段推荐 `4–30` 秒（兼容 `1–30` 秒）；同时传入两个字段时值须一致 |
+| `ratio` / `aspect_ratio` | string | 支持 `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` 六种画幅 |
+| `size` | string | 支持 `1280x720`（16:9）、`720x1280`（9:16）、`960x720`（4:3）、`720x960`（3:4）、`720x720`（1:1）、`1680x720`（21:9），兼容 `1920x1080` / `1080x1920` |
+| `resolution` | string | `720p`（兼容 `1080p` 提示）；与 `size` 同时提供时不能冲突 |
+| `generate_audio` | boolean | `true` 生成同步音轨，`false` 移除音轨输出静音视频 |
+| `audio_prompt` | string | 音效或环境声自然语言提示（不可与 `generate_audio: false` 同传） |
+| `scenes` | array | 多场景拼接数组，每项 `{ "prompt": "...", "duration": 4..30 }`，最多 10 场、总计 ≤ 300 秒（仅 `mode=generate`） |
+| `keyframes` | array | 时间线提示数组，每项 `{ "timestamp": 0, "prompt": "..." }`（不可与 `scenes` 或 `extend` 同传） |
+| `images` / `input_reference` | array / string | 参考图片（URL、Data URL、Base64、`{"file_id":"..."}` 或 Multipart 文件）；单次请统一用一种字段传递 |
+| `videos` / `reference_videos` | array | 参考视频数组（URL、Data URL、`{"file_id":"..."}` 或已完成任务 `{"task_id":"task_..."}`） |
+| `audios` / `reference_audios` | array | 参考音频数组（URL、Data URL 或 `{"file_id":"..."}`） |
+| `previous_video` | object | 续写源视频（如 `{"task_id":"task_..."}`、`{"file_id":"file-..."}` 或 `{"video_url":"https://..."}`） |
 
 ## 2. 查询任务状态
 
@@ -96,35 +120,18 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
   -H "Authorization: Bearer $NEW_API_KEY"
 ```
 
-建议每隔 5–10 秒查询一次，并为调用方自己的等待过程设置上限。查询接口返回 HTTP 200 只表示查询成功，还需读取响应中的任务状态。
+建议每隔 5–10 秒轮询一次：
 
 | 返回状态 | 处理方式 |
 | --- | --- |
-| `status: queued` | 已排队，继续查询原任务 |
-| `status: in_progress` | 正在处理；同时检查 `muse_status` |
-| `status: completed` | 已完成，可以下载 |
-| `status: failed` | 读取 `error.code` 与 `error.message`，按原因处理 |
-| `muse_status: unknown` / `needs_review` | 上游受理或结果尚未确认；网关可能仍显示 `in_progress`，需联系服务方核实原任务 |
-
-先检查 `muse_status`，再处理普通的 `in_progress`。`unknown` 与 `needs_review` 不等于未生成，不要据此自动重提或无限轮询。客户端中断等待不会取消上游任务；已有任务 ID 时应核实原任务，避免重复生成和扣费。
-
-完成响应的关键字段示例（其余字段省略）：
-
-```json
-{
-  "id": "task_example",
-  "model": "muse-video",
-  "status": "completed",
-  "progress": 100,
-  "muse_status": "completed"
-}
-```
-
-完成后还会返回顶层 `url`，并可能附带 Unix 秒时间戳 `expires_at`。这是 New API 的返回结构，不能按 Muse 直连的 `result.data[0].url` 取值。
+| `status: queued` | 已排队，继续查询同一任务 ID |
+| `status: in_progress` | 生成或拼接处理中（若 `muse_status` 为 `unknown` / `needs_review` 请勿盲目重复提交，先核实原任务） |
+| `status: completed` | 已完成，响应含网关脱敏 `url` 与视频 `metadata`（时长、宽高、帧率、音轨信息），可直接下载 |
+| `status: failed` | 生成失败（自动退费），查看 `error.code` 与 `error.message` |
 
 ## 3. 下载视频
 
-任务完成后，用同一个 New API 令牌下载：
+任务完成后，通过网关统一 `/content` 接口流式下载（客户端全程不会暴露任何上游存储地址）：
 
 ```bash
 curl --fail-with-body --location --connect-timeout 15 --max-time 300 \
@@ -133,18 +140,4 @@ curl --fail-with-body --location --connect-timeout 15 --max-time 300 \
   -o result.mp4
 ```
 
-先检查 curl 退出状态，再使用下载文件。下载入口支持 HEAD 与单段 Range，可用于检查文件大小或分段读取。返回的签名 `url` 在有效期内也可直接访问，不需要 Bearer；需要长期保存的结果应及时下载到自己的存储。
-
-`/content` 读取的是任务保存的媒体地址，不会延长签名有效期。`completed` 但下载失败时，先检查链接过期、媒体地址和文件交付情况，不要直接重新生成。2026-11-30 已验证一次真实视频生成完成，以及带鉴权的 New API Range 下载返回 `206` 和 MP4 文件头；此记录不代表每次输出均经过完整解码或浏览器播放检查。
-
-## 常见问题
-
-| 现象 | 检查方式 |
-| --- | --- |
-| 401 | 检查地址、Bearer 前缀和 New API 用户令牌 |
-| 模型不可用或无渠道 | 检查 New API 令牌分组、模型权限，以及服务方渠道配置 |
-| 参数错误 | 只发送参数表中支持的字段，检查别名和尺寸是否冲突 |
-| 长时间处理中 | 查询原任务并检查 `muse_status`；待核实时联系服务方 |
-| 已完成但无法预览或下载 | 检查媒体有效期及下载入口；New API 服务器必须能够访问结果 URL |
-
-服务方应将媒体对外地址配置为可访问的 HTTPS 地址。修改媒体域名不会自动更新已完成任务保存的旧 URL，排查时需区分新任务和历史任务。
+下载入口支持 `HEAD` 与 `Range` 分段请求；需要长期保存的成片请及时转存至自有存储。
