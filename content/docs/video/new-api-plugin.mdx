@@ -1,11 +1,11 @@
 ---
 title: 下游 New API 站长一键对接插件
-description: 面向下游 New API 站点管理员的官方任务插件，2 分钟一键接入小恐龙全系 18 款视频模型
+description: 面向下游 New API 站点管理员的官方任务插件，2 分钟一键接入小恐龙全系 19 款视频模型
 ---
 
-如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.11.0`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 18 款视频模型**，完整继承：
+如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.12.0`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 19 款视频模型**，完整继承：
 
-- **全系 18 款模型开箱即用**：预置模型列表、默认请求地址与各模型专属计费规格（`usageProfiles`）。
+- **全系 19 款模型开箱即用**：预置模型列表、默认请求地址与各模型专属计费规格（`usageProfiles`）。
 - **免对象存储支持本地文件直传**：插件利用 New API 原生文件占位符自动完成转换，下游无需额外部署 R2 / S3 存储桶，下游客户即可直接使用 `multipart/form-data` 上传本地图片、视频与音频。
 - **按秒 / 按分辨率 / 按条一口价 / 参考视频实测补差精准结算与自动退费**：任务失败自动归零退费，任务完成后后台「任务日志 -> 制品」可正常在线预览和下载 MP4 视频。
 
@@ -17,7 +17,7 @@ description: 面向下游 New API 站点管理员的官方任务插件，2 分�
 
 点击下方链接直接下载插件文件（或通过命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.11.0）</a>
+- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.12.0）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,11 +25,11 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择刚刚下载的 `klong-video-partner.js` 上传。
-3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.11.0`），确认状态为 **已启用**。`v1.11.0` 新增 **`seedance2.6`**（720P/1080P/4K 与参考视频独立分档按秒计费，4–30s，支持 `content[]` 与标准 `/v1/videos`）、**`视频超分`**（2 倍视频超分、按实测秒数结算、支持最大 200 MB 直传），并完整包含 **`gemini-omni-1.2-flash`**（`/v1beta/interactions` 与 `:predictLongRunning` 双协议）、`pixverse-v7`、`kling-4.5`、`happywan-fixed` 等全部 18 款在售视频模型。
+3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.12.0`），确认状态为 **已启用**。`v1.12.0` 新增 **`seedance2.6-flash`**（720P/1080P 与参考视频独立分档按秒计费，4–30s，支持编辑/延长）与 **`seedance2.6`**（720P/1080P/4K + 编辑/延长）、**`视频超分`**（2 倍超分、最大 200 MB 直传），完整覆盖 **`gemini-omni-1.2-flash`**、`pixverse-v7`、`kling-4.5`、`happywan-fixed` 等全部 19 款在售视频模型。
 
 ---
 
-## 第二步：新建 1 个视频渠道接入全部 18 款模型
+## 第二步：新建 1 个视频渠道接入全部 19 款模型
 
 1. 先前往 [小恐龙 API 控制台](https://api.klong.lat/keys) 创建一个令牌，**分组选择 `视频分组`**，复制生成的 `sk-...` 密钥。
 2. 回到你自己的 New API 后台 **「渠道」** 页面，点击 **「添加渠道」**：
@@ -38,9 +38,9 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
    - **分组**：勾选你站内对外开放的视频分组（如 `default` 或 `vip`）
    - **接口地址（Base URL）**：填 `https://api.klong.lat`（注意末尾**不要**加 `/v1`）
    - **密钥（Key）**：粘贴第 1 步在小恐龙创建的 `视频分组` 令牌
-   - **模型**：点击「填入插件支持的模型」（共 18 款），或按需复制：
+   - **模型**：点击「填入插件支持的模型」（共 19 款），或按需复制：
      ```text
-     gemini-omni-1.2-flash,grok-imagine-video-1.5,kling-4.5,pixverse-v7,minimax-h3,seedance2.0-mini,seedance2.0-fast,wan-3.0,happywan,happywan-fixed,seedance2.0,seedance2.5-flash,seedance2.5,seedance2.6,muse-video,seedance2.5-fixed,magi2,视频超分
+     gemini-omni-1.2-flash,grok-imagine-video-1.5,kling-4.5,pixverse-v7,minimax-h3,seedance2.0-mini,seedance2.0-fast,wan-3.0,happywan,happywan-fixed,seedance2.0,seedance2.5-flash,seedance2.5,seedance2.6,seedance2.6-flash,muse-video,seedance2.5-fixed,magi2,视频超分
      ```
 3. 点击保存并确保渠道处于 **已启用** 状态。
 
@@ -50,7 +50,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 进入你自己的 New API 后台 **「系统设置 -> 计费设置 -> 模型定价」**（`/system-settings/billing/model-pricing`）。插件已为每款模型内置好可视化档位，你既可以在界面表单中直接填数字，也可以切换到表达式模式参考下方小恐龙基准成本价自行乘以你的利润系数（以下示例为 **原价 1:1 基准表达式**，请将数字替换为你自己的对外售价）：
 
-### 按秒阶梯计费模型（14 款）
+### 按秒阶梯计费模型（15 款）
 
 ```js
 // 0. gemini-omni-1.2-flash（3-15s 拿货价：360p $0.05 | 720p $0.09 | 1080p $0.14 | 4k $0.29 /秒）
@@ -85,6 +85,9 @@ u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "
 
 // 11. seedance2.6（4-30s 拿货价：普通 720p $0.44 | 1080p $1.61 | 4k $2.54 /秒；含参考视频 720p $0.65 | 1080p $3.22 | 4k $5.07 /秒）
 u("resolution") == "4k" ? (u("video_ref") == "with_video" ? tier("4K-参考视频", u("seconds") * 5.07) : tier("4K", u("seconds") * 2.54)) : u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-参考视频", u("seconds") * 3.22) : tier("1080P", u("seconds") * 1.61)) : (u("video_ref") == "with_video" ? tier("720P-参考视频", u("seconds") * 0.65) : tier("720P", u("seconds") * 0.44))
+
+// 12. seedance2.6-flash（4-30s 拿货价：普通 720p $0.12 | 1080p $0.53 /秒；含参考视频 720p $0.24 | 1080p $1.04 /秒）
+u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-参考视频", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-参考视频", u("seconds") * 0.24) : tier("720P", u("seconds") * 0.12))
 
 // 11. kling-4.5（4-45s 拿货价：480p 样片 $0.30 | 1080p 正片 $0.75 /秒）
 u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)

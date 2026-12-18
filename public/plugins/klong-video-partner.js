@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.11.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.12.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 18 款模型并保存
+//    - 模型：一键填入全部 19 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -103,6 +103,14 @@ const MODEL_SPECS = {
     minSeconds: 4,
     maxSeconds: 30,
     resolutions: ["720p", "1080p", "4k"],
+    defaultResolution: "720p",
+  },
+  "seedance2.6-flash": {
+    billing: "per_second_video_ref",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 30,
+    resolutions: ["720p", "1080p"],
     defaultResolution: "720p",
   },
   "muse-video": {
@@ -259,6 +267,18 @@ const SCHEMA_SD26_6 = {
     },
   },
 };
+const SCHEMA_SD26_FLASH_4 = {
+  seconds: SECONDS_FIELD,
+  resolution: makeResEnum(["720p", "1080p"]),
+  video_ref: {
+    enum: ["none", "with_video"],
+    description: {en: "Whether reference video assets are included", zh: "是否携带参考视频素材"},
+    enumLabels: {
+      none: {en: "Standard (No Ref Video)", zh: "普通（无参考视频）"},
+      with_video: {en: "With Ref Video", zh: "含参考视频"},
+    },
+  },
+};
 const SCHEMA_GEMINI_OMNI_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["360p", "720p", "1080p", "4k"])};
 const SCHEMA_STD_3 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p"])};
 const SCHEMA_H3_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "768p", "1088p", "1440p"])};
@@ -297,10 +317,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 18 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6, 2x video upscale) with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 18 款视频下游插件（含 Seedance 2.6、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费与制品预览。",
+    en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads and ref-video billing.",
+    zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费与制品预览。",
   },
-  version: "1.11.0",
+  version: "1.12.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -329,6 +349,7 @@ export const meta = {
     {models: ["kling-4.5"], schema: SCHEMA_KLING_2},
     {models: ["seedance2.0", "seedance2.5"], schema: SCHEMA_SD_4},
     {models: ["seedance2.6"], schema: SCHEMA_SD26_6},
+    {models: ["seedance2.6-flash"], schema: SCHEMA_SD26_FLASH_4},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
     {models: ["muse-video", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},

@@ -1,11 +1,11 @@
 ---
 title: Downstream New API Gateway Plugin
-description: Official turnkey task plugin for downstream New API administrators to onboard all 18 Klong video models in 2 minutes
+description: Official turnkey task plugin for downstream New API administrators to onboard all 19 Klong video models in 2 minutes
 ---
 
-If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **18 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.11.0`)**:
+If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **19 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.12.0`)**:
 
-- **All 18 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
+- **All 19 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
 - **Zero object-storage setup for local file uploads**: Uses New API's native file placeholder mechanism so your downstream users can upload local images, videos, and audio via `multipart/form-data` without you deploying R2 or S3.
 - **Accurate per-second / flat-rate / measured reference-video settlement & automatic failure refunds**, plus full support for MP4 artifact previews in your admin console.
 
@@ -17,7 +17,7 @@ If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with T
 
 Download the plugin file directly:
 
-- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.11.0)</a>
+- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.12.0)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,20 +25,20 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and upload `klong-video-partner.js`.
-3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.11.0`) is **Enabled**. Version `1.11.0` adds **`seedance2.6`** (720P/1080P/4K with dedicated reference-video per-output-second tiers, 4–30s) and **`视频超分`** (2× video super-resolution at `$0.05/s` with direct multipart upload up to 200 MB), and covers **`gemini-omni-1.2-flash`** (`/v1beta/interactions` & `:predictLongRunning`), `pixverse-v7`, `kling-4.5`, and `happywan-fixed` across all 18 live models.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.12.0`) is **Enabled**. Version `1.12.0` adds **`seedance2.6-flash`** (720P/1080P with dedicated reference-video tiers + edit/extend, 4–30s) alongside **`seedance2.6`** (720P/1080P/4K + edit/extend), **`视频超分`** (2× video super-resolution up to 200 MB), **`gemini-omni-1.2-flash`** (`/v1beta/interactions` & `:predictLongRunning`), `pixverse-v7`, `kling-4.5`, and `happywan-fixed` across all 19 live models.
 
 ---
 
-## Step 2: Create one channel for all 18 models
+## Step 2: Create one channel for all 19 models
 
 1. Create an API key assigned to **`视频分组`** in the [Klong API Console](https://api.klong.lat/keys).
 2. In your New API console, go to **Channels -> Add Channel**:
    - **Type**: Select **Task Plugin**, then choose **Klong Video Official**
    - **Base URL**: `https://api.klong.lat` (do **not** append `/v1`)
    - **API Key**: Paste your Klong `视频分组` API key
-   - **Models**: Insert all 18 supported models:
+   - **Models**: Insert all 19 supported models:
      ```text
-     gemini-omni-1.2-flash,grok-imagine-video-1.5,kling-4.5,pixverse-v7,minimax-h3,seedance2.0-mini,seedance2.0-fast,wan-3.0,happywan,happywan-fixed,seedance2.0,seedance2.5-flash,seedance2.5,seedance2.6,muse-video,seedance2.5-fixed,magi2,视频超分
+     gemini-omni-1.2-flash,grok-imagine-video-1.5,kling-4.5,pixverse-v7,minimax-h3,seedance2.0-mini,seedance2.0-fast,wan-3.0,happywan,happywan-fixed,seedance2.0,seedance2.5-flash,seedance2.5,seedance2.6,seedance2.6-flash,muse-video,seedance2.5-fixed,magi2,视频超分
      ```
 3. Save and ensure the channel is **Enabled**.
 
@@ -82,6 +82,9 @@ u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "
 
 // seedance2.6 (4-30s: std 720P $0.44 | 1080P $1.61 | 4K $2.54 /s; w/ ref video 720P $0.65 | 1080P $3.22 | 4K $5.07 /s)
 u("resolution") == "4k" ? (u("video_ref") == "with_video" ? tier("4K-RefVideo", u("seconds") * 5.07) : tier("4K", u("seconds") * 2.54)) : u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 3.22) : tier("1080P", u("seconds") * 1.61)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.65) : tier("720P", u("seconds") * 0.44))
+
+// seedance2.6-flash (4-30s: std 720P $0.12 | 1080P $0.53 /s; w/ ref video 720P $0.24 | 1080P $1.04 /s)
+u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.24) : tier("720P", u("seconds") * 0.12))
 
 // kling-4.5 (4-45s: 480P draft $0.30/s | 1080P regular $0.75/s)
 u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)
