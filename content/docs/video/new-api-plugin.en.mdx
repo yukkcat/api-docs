@@ -3,7 +3,7 @@ title: Downstream New API Gateway Plugin
 description: Official turnkey task plugin for downstream New API administrators to onboard all 19 Klong video models in 2 minutes
 ---
 
-If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **19 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.12.0`)**:
+If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **19 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.12.1`)**:
 
 - **All 19 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
 - **Zero object-storage setup for local file uploads**: Uses New API's native file placeholder mechanism so your downstream users can upload local images, videos, and audio via `multipart/form-data` without you deploying R2 or S3.
@@ -17,7 +17,7 @@ If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with T
 
 Download the plugin file directly:
 
-- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.12.0)</a>
+- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.12.1)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and upload `klong-video-partner.js`.
-3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.12.0`) is **Enabled**. Version `1.12.0` adds **`seedance2.6-flash`** (720P/1080P with dedicated reference-video tiers + edit/extend, 4–30s) alongside **`seedance2.6`** (720P/1080P/4K + edit/extend), **`视频超分`** (2× video super-resolution up to 200 MB), **`gemini-omni-1.2-flash`** (`/v1beta/interactions` & `:predictLongRunning`), `pixverse-v7`, `kling-4.5`, and `happywan-fixed` across all 19 live models.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.12.1`) is **Enabled**. Version `1.12.1` clarifies the additive reference-video billing headers and adds built-in pricing examples (`examples`) for `happywan`, `happywan-fixed`, and `pixverse-v7`, covering all 19 live models including **`seedance2.6-flash`**, **`seedance2.6`**, **`视频超分`**, **`gemini-omni-1.2-flash`**, `pixverse-v7`, `kling-4.5`, and `happywan-fixed`.
 
 ---
 

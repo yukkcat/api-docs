@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.12.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.12.1
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -236,11 +236,41 @@ const REQUESTS_CLIP_FIELD = {
   description: {en: "Flat price", zh: "一口价"},
 };
 
+const SECONDS_GEN_FIELD = {
+  type: "number",
+  unit: "second",
+  description: {en: "Generation price", zh: "生成单价"},
+};
+
 const VIDEO_REF_SECONDS_FIELD = {
   type: "number",
   unit: "second",
-  description: {en: "Reference video", zh: "参考视频"},
+  description: {
+    en: "+ Ref video extra charge (added per ref sec, $0 if omitted)",
+    zh: "+ 参考视频额外收费（按时长叠加，未传不收）",
+  },
 };
+
+const EXAMPLES_HW_FIXED = [
+  {label: "480P 一口价 1 条（无参考视频）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 0}},
+  {label: "480P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 10}},
+  {label: "720P 一口价 1 条（无参考视频）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 0}},
+  {label: "720P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 10}},
+];
+
+const EXAMPLES_HW_SEC = [
+  {label: "480P 生成 5s（无参考视频）", facts: {resolution: "480p", seconds: 5, video_ref_seconds: 0}},
+  {label: "480P 生成 5s + 参考视频 5s（叠加收费）", facts: {resolution: "480p", seconds: 5, video_ref_seconds: 5}},
+  {label: "720P 生成 10s（无参考视频）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 0}},
+  {label: "720P 生成 10s + 参考视频 5s（叠加收费）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 5}},
+];
+
+const EXAMPLES_PIXVERSE_SEC = [
+  {label: "480P 生成 5s（无参考视频）", facts: {resolution: "480p", seconds: 5, video_ref_seconds: 0}},
+  {label: "480P 生成 5s + 参考视频 5s（叠加收费）", facts: {resolution: "480p", seconds: 5, video_ref_seconds: 5}},
+  {label: "720P 生成 10s（无参考视频）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 0}},
+  {label: "720P 生成 10s + 参考视频 5s（叠加收费）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 5}},
+];
 
 function makeResEnum(values) {
   const enumLabels = {};
@@ -296,12 +326,12 @@ const SCHEMA_HW_FIXED_REF = {
 };
 const SCHEMA_HW_SEC_REF = {
   resolution: makeResEnum(["480p", "720p", "1080p"]),
-  seconds: SECONDS_FIELD,
+  seconds: SECONDS_GEN_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
 const SCHEMA_PIXVERSE_SEC_REF = {
   resolution: makeResEnum(["480p", "720p", "1080p", "2k"]),
-  seconds: SECONDS_FIELD,
+  seconds: SECONDS_GEN_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
 const SCHEMA_ALL = {
@@ -320,7 +350,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads and ref-video billing.",
     zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费与制品预览。",
   },
-  version: "1.12.0",
+  version: "1.12.1",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -353,9 +383,9 @@ export const meta = {
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
     {models: ["muse-video", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
-    {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF},
-    {models: ["happywan"], schema: SCHEMA_HW_SEC_REF},
-    {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF},
+    {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF, examples: EXAMPLES_HW_FIXED},
+    {models: ["happywan"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_HW_SEC},
+    {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF, examples: EXAMPLES_PIXVERSE_SEC},
     {models: ["gemini-omni-1.2-flash"], schema: SCHEMA_GEMINI_OMNI_4},
     {models: ["视频超分"], schema: SCHEMA_PER_SEC_ONLY},
   ],

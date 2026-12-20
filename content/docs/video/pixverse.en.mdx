@@ -23,7 +23,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | **`1080p`** | **`$0.33 / s`** | `+$0.33 / s` | `1920x1080` | Full HD production output |
 | **`2k`** | **`$0.57 / s`** | `+$0.57 / s` | `2560x1440` | Crisp 2K cinematic output |
 
-- **Billing formula**: `(output_seconds + measured_reference_video_seconds) × tier_rate`. Reference images, first frame, and reference audio incur **no extra charge**.
+- **Billing formula (reference video billed as an additive extra charge)**: `total = (output_seconds + measured_reference_video_seconds) × tier_rate` (e.g., 480P 5s costs `$0.70` without a ref video, or `$1.40` with a 5s ref video; `$0` if omitted). Reference images, first frame, and reference audio incur **no extra charge**.
 - **Duration**: `4–60` integer seconds (default `5`, supports `seconds` or `duration`).
 - **Aspect ratios**: **6 fixed ratios only** (`16:9` default, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`). **`adaptive` / `auto` is not supported**.
 - **Prompt limit**: Up to `10,000` characters for text-to-video / reference mode; up to `5,000` characters for first-frame-only mode.
@@ -94,7 +94,7 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
-Combine up to 30 images, 5 videos, and 5 audio clips (≤ 40 total, 3–30s each; reference video seconds are billed at the same per-second tier rate):
+Combine up to 30 images, 5 videos, and 5 audio clips (≤ 40 total, 3–30s each; reference video seconds are billed as an additive extra charge on top of output seconds):
 
 ```bash
 curl --fail-with-body \

@@ -16,11 +16,11 @@ This guide covers the Wan multimodal video family (`happywan`, `happywan-fixed`,
 
 | Model | Resolution Tier | Generation / Flat Rate | Ref Video Surcharge (`$0` if omitted) |
 | --- | --- | --- | --- |
-| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.11 / s`**<br />**`$0.20 / s`**<br />**`$0.40 / s`** | `+$0.11 / s` (measured ref video seconds; `$0` if omitted)<br />`+$0.20 / s`<br />`+$0.40 / s` |
+| **`happywan`** (`4-45s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.11 / s`**<br />**`$0.20 / s`**<br />**`$0.40 / s`** | **`+$0.11 / s`** (extra charge per measured ref-video sec; `$0` if omitted)<br />**`+$0.20 / s`**<br />**`+$0.40 / s`** |
 | **`happywan-fixed`** (`4-45s` flat) | `480P`<br />`720P`<br />`1080P` | **`$2.70 / clip`**<br />**`$5.00 / clip`**<br />**`$8.00 / clip`** | `+$0.06 / s` (measured ref video seconds; `$0` if omitted)<br />`+$0.12 / s`<br />`+$0.23 / s` |
 | **`wan-3.0`** (`2-30s` per second) | `480P`<br />`720P`<br />`1080P` | **`$0.17 / s`**<br />**`$0.38 / s`**<br />**`$0.62 / s`** | None |
 
-On `happywan` (per-second), measured reference video seconds are billed at the same per-second rate (`actual_output_seconds + measured_ref_video_seconds`); on `happywan-fixed` (flat per clip), measured reference video seconds add `+$0.06/s` (480P), `+$0.12/s` (720P), or `+$0.23/s` (1080P) on top of the flat clip rate (`$0` on both when no reference video is passed). Reference images, keyframes, and reference audio incur no surcharge (both require at least one image or video when passing reference audio). Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+On `happywan` (per-second), passing reference videos incurs an **additive extra charge** billed per measured reference video second: `total = (actual_output_seconds + measured_ref_video_seconds) × tier_rate` (e.g., 480P 5s generation costs `$0.55` without a ref video, or `$1.10` with a 5s ref video); on `happywan-fixed` (flat per clip), measured reference video seconds add `+$0.06/s` (480P), `+$0.12/s` (720P), or `+$0.23/s` (1080P) on top of the flat clip rate (`$0` on both when no reference video is passed). Reference images, keyframes, and reference audio incur no surcharge (both require at least one image or video when passing reference audio). Reserved quota is refunded automatically if generation fails. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
 
 ## 1. Submit a video task
 
