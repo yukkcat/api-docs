@@ -1,27 +1,27 @@
 ---
 title: Muse 2.0 视频
-description: 通过标准 OpenAI 视频接口调用 Muse 2.0（muse-video）生成、编辑、续写与多场景拼接视频
+description: 通过标准 OpenAI 视频接口调用 Muse 2.0（muse-video）按秒生成 4–30 秒全模态高清视频与续写视频
 ---
 
-`muse-video` 已全面升级至 **Muse 2.0** 视频生成引擎，沿用原有模型 ID `muse-video` 与标准 OpenAI `/v1/videos` 异步流程（提交任务 → 轮询状态 → `/content` 下载），无需修改现有业务模型名即可直接使用 Muse 2.0 能力。
+`muse-video` 采用全新 **Muse 2.0** 全模态长视频引擎，沿用标准模型 ID `muse-video` 与统一 OpenAI `/v1/videos` 异步流程（提交任务 → 轮询状态 → `/content` 下载），支持 4–30 秒单段连续直出、首尾帧控制与 20 图 / 5 视频 / 5 音频全模态参考。
 
 ### Muse 2.0 核心能力简介
 
-- **轻量按条一口价**：固定 **`$0.20 / 条`**（生成失败自动全额退费）。
-- **时长与多场景拼接**：单段支持 **`4–30` 秒**（兼容 `1–30` 秒，默认 `6–10` 秒）；支持 `scenes` 多场景编排自动拼接（最多 **`10` 场**、总时长最高 **`300` 秒**）。
-- **全 `6` 种画幅与高清输出**：原生支持 **`16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`** 六种画幅比例，标准 `720p`（`24 fps`）高清输出（兼容 `1080p` 尺寸提示）。
-- **音画同步与静音控制**：支持原生音画同步与 `audio_prompt` 自然语言音效引导；传入 `generate_audio: false` 可输出无音轨静音成片。
-- **多模态参考、编辑与续写**：
-  - **参考图片**：单次最多 **`10–20` 张**（支持公网 URL、Data URL、Base64、Multipart 上传或 `file_id`）；
-  - **参考视频**：支持 `MP4` / `MOV` 参考视频（最多 **`5` 段**；内联/URL 单文件 `≤ 50 MiB`，通过 `/muse-video/v1/files` 上传单文件最高 **`192 MiB`**）；
-  - **参考音频**：支持 `MP3` / `WAV` / `OGG` / `FLAC` / `M4A`（最多 **`5` 段**，最高 **`128 MiB`**）；
-  - **编辑与续写**：支持 `mode: "generate"`（默认文/多模态生视频）、`"edit"`（参考视频编辑）、`"extend"`（视频续写，可配合 `previous_video` 或已完成任务 `task_id`）。
+- **超低按秒计费**：原生 `720p` 高清统一 **`$0.05 / 秒`**（按实际时长计费，默认 `4` 秒即 `$0.20`，`10` 秒 `$0.50`，`30` 秒 `$1.50`；无参考视频附加费，失败自动全额退费）。
+- **4–30 秒单段连续直出**：支持 `4–30` 秒任意整数时长单段原生连续生成（不传 `seconds` / `duration` 默认 `4` 秒）。
+- **全 `6` 种画幅与原生 `720p` 高清输出**：原生支持 **`16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`**（电影宽幅 `1680×720`）六种画幅比例，标准 `720p` HD（`24 fps`）有声无水印直出（兼容 `1080p` 尺寸提示）。
+- **原生音画同步与人物静音（`mute_voice`）**：默认自动生成同步对白、环境音效与配乐；传入 `mute_voice: true`（亦兼容 `generate_audio: false`）可让人物仅做口型表演不发声，同时完整保留环境音效（SFX）、动作拟音与背景音乐，方便后期配音。
+- **首尾帧、全模态参考与视频续写**：
+  - **首尾帧 + 参考图片**：支持 `first_frame` / `last_frame` 首尾帧过渡，合计最多 **`20` 张**参考图（含首尾帧；支持公网 URL、Data URL、Base64 或 `multipart/form-data` 本地文件直传）；
+  - **参考视频**：支持最多 **`5` 段**参考视频（`reference_videos` / `videos`），单文件 `≤ 100 MB`；
+  - **参考音频**：支持最多 **`5` 段**参考音频（`reference_audios` / `audios`），单文件 `≤ 20 MB`；
+  - **视频续写（`previous_video`）**：传入 `1` 段 `previous_video` 即可在既有镜头基础上无缝延伸续写（亦兼容 `mode: "extend"`）。
 
-> **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程，通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+> **统一接口与认证**：本模型复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程，通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 
 ## 1. 提交视频任务
 
-### 基础文生视频（4–30 秒，支持 6 种画幅）
+### 基础文生视频（4–30 秒，全 6 种画幅）
 
 ```bash
 export NEW_API_KEY='替换成 New API 用户令牌'
@@ -33,82 +33,83 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -d '{
     "model": "muse-video",
     "prompt": "海边日落，帆船缓慢驶过海湾，镜头平滑推进，电影级光影",
-    "duration": 10,
-    "ratio": "16:9"
+    "seconds": 10,
+    "aspect_ratio": "16:9"
   }'
 ```
 
-成功受理后保存响应中的 `id`（New API 对外任务 ID），后续轮询与下载均使用该 `id`。
+成功受理后保存响应中的 `id`（任务 ID），后续轮询与下载均使用该 `id`。
 
-### 多模态参考（图片 + 音频 + 视频）与静音 / 多场景拼接
+### 多模态参考（图 + 视 + 音）、首尾帧、人物静音与视频续写
 
-提示词中可使用区分大小写的 `@Image1`、`@Video1`、`@Audio1` 精确指代对应顺序的参考素材：
+提示词中可使用 `@Image1`~`@Image20`、`@Video1`~`@Video5`、`@Audio1`~`@Audio5` 精确指代对应顺序的参考素材：
 
 ```bash
-# 多模态参考 + 30 秒单段生成
+# 1. 多模态参考（图 + 视频 + 音频）+ 21:9 电影宽幅 + 15 秒连续生成
 curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "参考 @Image1 的主角与海岸风格，配合 @Audio1 的环境海浪节奏缓慢推进镜头",
-    "duration": 15,
-    "ratio": "21:9",
-    "images": ["https://example.com/scene.png"],
-    "audios": ["https://example.com/ocean.wav"]
+    "prompt": "参考 @Image1 的主角造型与 @Video1 的推进运镜节奏，搭配 @Audio1 背景氛围在霓虹雨夜长街穿行",
+    "seconds": 15,
+    "aspect_ratio": "21:9",
+    "reference_images": ["https://example.com/hero_ref.png"],
+    "reference_videos": ["https://example.com/camera_ref.mp4"],
+    "reference_audios": ["https://example.com/bgm_ref.mp3"],
+    "mute_voice": false
   }'
 
-# 多场景自动拼接（scenes）+ 静音成片（generate_audio: false）
+# 2. 首尾帧过渡 + 人物静音（保留环境音效/BGM）+ 运镜控制
 curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "赛博朋克雨夜追逐短片",
-    "ratio": "16:9",
-    "generate_audio": false,
-    "scenes": [
-      { "prompt": "霓虹街头远景，雨水拍打路面", "duration": 6 },
-      { "prompt": "主角转身特写，全息广告牌在瞳孔中闪烁", "duration": 6 }
-    ]
+    "prompt": "主角缓缓转身望向窗外细雨，表情克制而深沉，镜头缓慢拉近",
+    "seconds": 8,
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start.png",
+    "last_frame": "https://example.com/end.png",
+    "camera_motion": "zoom_in",
+    "mute_voice": true
   }'
-```
 
-### 大体积参考素材上传（视频最高 192 MiB / 音频最高 128 MiB）
-
-对于体积较大的视频或音频参考文件，可先通过插件专属上传路由上传获取 `file-...` ID（需部署侧放开对应请求体上限）：
-
-```bash
-curl --fail-with-body --max-time 300 \
-  https://api.klong.lat/muse-video/v1/files \
+# 3. 视频续写（previous_video）与本地文件直传（multipart/form-data）
+curl --fail-with-body --max-time 180 \
+  https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
-  -F 'purpose=user_data' \
-  -F 'file=@reference.mp4;type=video/mp4'
+  -F "model=muse-video" \
+  -F "prompt=承接前序镜头继续向前穿行，街道尽头缓缓升起金色晨光" \
+  -F "seconds=10" \
+  -F "aspect_ratio=16:9" \
+  -F "previous_video=@./clip_part1.mp4"
 ```
-
-返回的 `id`（如 `file-xxx`）可直接放入 `images`、`videos`、`audios` 或 `previous_video`（如 `"videos": [{"file_id": "file-xxx"}]`）。也支持标准 `/v1/videos` `multipart/form-data` 直接通过 `input_reference` / `images` / `videos` / `audios` 字段上传文件。
 
 ### 支持的参数一览
 
 | 参数 | 类型与范围 | 说明 |
 | --- | --- | --- |
-| `model` | string | 填 `muse-video`（底层已升级为 Muse 2.0 引擎） |
-| `prompt` | 非空 string | 视频提示词（最高 32,000 字符），支持 `@Image1` / `@Video1` / `@Audio1` 引用 |
-| `mode` | string | `generate`（默认）、`edit`（视频编辑，需传 `videos`）、`extend`（视频续写，需传 `previous_video` 或 1 段 `videos`） |
-| `duration` / `seconds` | 正整数 | 单段推荐 `4–30` 秒（兼容 `1–30` 秒）；同时传入两个字段时值须一致 |
-| `ratio` / `aspect_ratio` | string | 支持 `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` 六种画幅 |
-| `size` | string | 支持 `1280x720`（16:9）、`720x1280`（9:16）、`960x720`（4:3）、`720x960`（3:4）、`720x720`（1:1）、`1680x720`（21:9），兼容 `1920x1080` / `1080x1920` |
-| `resolution` | string | `720p`（兼容 `1080p` 提示）；与 `size` 同时提供时不能冲突 |
-| `generate_audio` | boolean | `true` 生成同步音轨，`false` 移除音轨输出静音视频 |
-| `audio_prompt` | string | 音效或环境声自然语言提示（不可与 `generate_audio: false` 同传） |
-| `scenes` | array | 多场景拼接数组，每项 `{ "prompt": "...", "duration": 4..30 }`，最多 10 场、总计 ≤ 300 秒（仅 `mode=generate`） |
-| `keyframes` | array | 时间线提示数组，每项 `{ "timestamp": 0, "prompt": "..." }`（不可与 `scenes` 或 `extend` 同传） |
-| `images` / `input_reference` | array / string | 参考图片（URL、Data URL、Base64、`{"file_id":"..."}` 或 Multipart 文件）；单次请统一用一种字段传递 |
-| `videos` / `reference_videos` | array | 参考视频数组（URL、Data URL、`{"file_id":"..."}` 或已完成任务 `{"task_id":"task_..."}`） |
-| `audios` / `reference_audios` | array | 参考音频数组（URL、Data URL 或 `{"file_id":"..."}`） |
-| `previous_video` | object | 续写源视频（如 `{"task_id":"task_..."}`、`{"file_id":"file-..."}` 或 `{"video_url":"https://..."}`） |
+| `model` | string | 必填，填 `muse-video`（Muse 2.0 按秒引擎） |
+| `prompt` | 非空 string | 必填，视频提示词（最高 32,000 字符），支持 `@Image1`~`@Image20`、`@Video1`~`@Video5`、`@Audio1`~`@Audio5` 引用 |
+| `seconds` / `duration` | 正整数 | 单段 **`4–30` 秒**整数时长（未传默认 **`4` 秒**）；同时传入两个字段时值须一致 |
+| `aspect_ratio` / `ratio` | string | 支持 `16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` 六种画幅 |
+| `size` | string | 支持 `1280x720`（16:9）、`720x1280`（9:16）、`960x720`（4:3）、`720x960`（3:4）、`720x720`（1:1）、`1680x720`（21:9）；亦兼容 `1920x1080` / `1080x1920` 等标准比例像素值 |
+| `resolution` | string | 原生输出 `720p` HD（`24 fps`），兼容传入 `1080p` 提示（价格统一 `$0.05/秒`） |
+| `first_frame` / `last_frame` | string / file | 首帧 / 尾帧参考图（支持 URL、Data URL、Base64 或 Multipart 文件；计入总计 20 张图片上限） |
+| `input_reference` / `image` | string / file | 单张首帧或参考图便捷字段 |
+| `reference_images` / `images` | array / files | 多参考图列表，含首尾帧合计最多 **`20` 张**（单张 `≤ 30 MB`） |
+| `reference_videos` / `videos` | array / files | 参考视频列表，最多 **`5` 段**（单段 `≤ 100 MB`），用于运镜/动作/角色参考 |
+| `reference_audios` / `audios` | array / files | 参考音频列表，最多 **`5` 段**（单段 `≤ 20 MB`），用于对白口型或背景节奏氛围参考 |
+| `previous_video` | string / file | 续写源视频（最多 **`1` 段**），用于在已有视频末尾无缝延伸续写 |
+| `mute_voice` | boolean | 人物静音控制（默认 `false` 正常配音；传 `true` 保留口型与环境音效/BGM、剥离人声；兼容 `generate_audio: false`） |
+| `camera_motion` | string | 可选运镜指令，如 `pan_left`、`zoom_in`、`orbit`、`tracking_shot`、`static` |
+| `style_preset` / `custom_style` | string | 可选画风预设（如 `none`、`cinematic_realistic`、`2d_anime`、`3d_xianxia`、`cyberpunk_neon`）或自定义画风补充文本 |
+| `skill_preset` / `custom_skill` | string / array | 可选电影学运镜/转场技能预设（如 `occlusion_wipe`、`cut_on_action`、`over_shoulder_axis`）或自定义运镜规则 |
+| `negative_prompt` | string | 可选负向提示词 |
+| `seed` | integer | 可选随机种子 |
 
 ## 2. 查询任务状态
 
@@ -125,9 +126,9 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
 | 返回状态 | 处理方式 |
 | --- | --- |
 | `status: queued` | 已排队，继续查询同一任务 ID |
-| `status: in_progress` | 生成或拼接处理中（若 `muse_status` 为 `unknown` / `needs_review` 请勿盲目重复提交，先核实原任务） |
-| `status: completed` | 已完成，响应含网关脱敏 `url` 与视频 `metadata`（时长、宽高、帧率、音轨信息），可直接下载 |
-| `status: failed` | 生成失败（自动退费），查看 `error.code` 与 `error.message` |
+| `status: in_progress` | 视频生成处理中，继续轮询同一任务 ID，切勿重复提交 |
+| `status: completed` | 已完成，响应含网关脱敏 `url`、`video_url` 与最终计费 `usage`（`seconds`），可直接下载 |
+| `status: failed` | 生成失败（自动全额退费），查看 `error.code` 与 `error.message`（内容审核拒绝返回 `content_policy_violation`） |
 
 ## 3. 下载视频
 

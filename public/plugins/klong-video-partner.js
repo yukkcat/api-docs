@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.12.1
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.12.2
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -114,9 +114,9 @@ const MODEL_SPECS = {
     defaultResolution: "720p",
   },
   "muse-video": {
-    billing: "per_request",
-    defaultSeconds: 6,
-    minSeconds: 1,
+    billing: "per_second_only",
+    defaultSeconds: 4,
+    minSeconds: 4,
     maxSeconds: 30,
     resolutions: ["720p", "1080p"],
     defaultResolution: "720p",
@@ -163,6 +163,7 @@ const MODEL_SPECS = {
   },
   "视频超分": {
     billing: "per_second_only",
+    multipartVideoOnly: true,
     defaultSeconds: 1,
     minSeconds: 1,
     maxSeconds: 7200,
@@ -175,40 +176,43 @@ const ALL_MODELS = Object.keys(MODEL_SPECS);
 const MODEL_CASES = new Map(ALL_MODELS.map((m) => [m.toLowerCase(), m]));
 
 const ALLOWED_FIELDS = new Set([
-  "model", "prompt", "content", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "n",
+  "model", "prompt", "content", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "width", "height", "n",
   "enable_audio", "generate_audio", "generateAudio", "camera_fixed", "fps", "extra_parameters", "watermark",
+  "mute_voice", "mute_speech", "mute_character", "silent_speech", "no_speech", "mute",
+  "camera_motion", "motion", "style_preset", "custom_style", "skill_preset", "skills", "transition_skill", "custom_skill", "prompt_policy",
   "draft", "draft_task_id", "return_last_frame", "omni_reference_task_type",
-  "task_mode", "mode", "video_url",
+  "task_mode", "mode", "video_url", "previous_video", "previousVideo",
   "input_reference", "image", "image_url", "reference_image",
-  "first_frame", "firstFrame", "start_image_url", "first_image",
-  "last_frame", "lastFrame", "end_image_url", "last_image",
-  "images", "reference_images", "referenceImages", "reference_image_urls",
-  "video", "videos", "reference_videos", "referenceVideos", "file", "input_video", "idempotency_key",
-  "audio", "audios", "reference_audios", "referenceAudios",
+  "first_frame", "firstFrame", "start_image_url", "first_image", "first_frame_url", "first_image_url", "start_frame",
+  "last_frame", "lastFrame", "end_image_url", "last_image", "last_frame_url", "last_image_url", "end_frame", "end_image",
+  "images", "reference_images", "referenceImages", "reference_image_urls", "image_urls",
+  "video", "videos", "reference_videos", "referenceVideos", "video_urls", "file", "input_video", "idempotency_key",
+  "audio", "audios", "reference_audios", "referenceAudios", "audio_urls", "audio_url",
   "references", "filePaths", "file_paths",
   "seed", "style", "extra", "metadata",
 ]);
 
 const ARRAY_FORM_FIELDS = new Set([
-  "images", "reference_images", "referenceImages", "reference_image_urls",
-  "videos", "reference_videos", "referenceVideos",
-  "audios", "reference_audios", "referenceAudios",
+  "images", "reference_images", "referenceImages", "reference_image_urls", "image_urls",
+  "videos", "reference_videos", "referenceVideos", "video_urls",
+  "audios", "reference_audios", "referenceAudios", "audio_urls",
   "filePaths", "file_paths",
 ]);
 
 const JSON_FORM_FIELDS = new Set([
   "content", "references", "extra", "extra_parameters", "metadata",
-  "images", "reference_images", "referenceImages", "reference_image_urls",
-  "videos", "reference_videos", "referenceVideos",
-  "audios", "reference_audios", "referenceAudios",
+  "previous_video", "previousVideo", "skill_preset", "skills", "transition_skill",
+  "images", "reference_images", "referenceImages", "reference_image_urls", "image_urls",
+  "videos", "reference_videos", "referenceVideos", "video_urls",
+  "audios", "reference_audios", "referenceAudios", "audio_urls",
   "filePaths", "file_paths",
 ]);
 
 const SINGLE_FILE_FIELDS = new Set([
   "input_reference", "image", "reference_image",
-  "first_frame", "firstFrame", "start_image_url",
-  "last_frame", "lastFrame", "end_image_url",
-  "video", "video_url", "file", "input_video", "audio",
+  "first_frame", "firstFrame", "start_image_url", "first_frame_url", "first_image", "first_image_url", "start_frame",
+  "last_frame", "lastFrame", "end_image_url", "last_frame_url", "last_image", "last_image_url", "end_frame", "end_image",
+  "video", "video_url", "previous_video", "previousVideo", "file", "input_video", "audio",
 ]);
 
 const MULTI_FILE_FIELDS = new Set([
@@ -350,7 +354,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads and ref-video billing.",
     zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费与制品预览。",
   },
-  version: "1.12.1",
+  version: "1.12.2",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -382,12 +386,12 @@ export const meta = {
     {models: ["seedance2.6-flash"], schema: SCHEMA_SD26_FLASH_4},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
-    {models: ["muse-video", "seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
+    {models: ["seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF, examples: EXAMPLES_HW_FIXED},
     {models: ["happywan"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_HW_SEC},
     {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF, examples: EXAMPLES_PIXVERSE_SEC},
     {models: ["gemini-omni-1.2-flash"], schema: SCHEMA_GEMINI_OMNI_4},
-    {models: ["视频超分"], schema: SCHEMA_PER_SEC_ONLY},
+    {models: ["muse-video", "视频超分"], schema: SCHEMA_PER_SEC_ONLY},
   ],
 };
 
@@ -479,7 +483,7 @@ function inferFileCategoryAndMime(file) {
   const rawMime = typeof file.mimeType === "string" ? file.mimeType.split(";")[0].trim().toLowerCase() : "";
   const fname = typeof file.filename === "string" ? file.filename.toLowerCase() : "";
 
-  if (field === "video" || field === "video_url" || field === "file" || field === "input_video" || field === "videos" || field === "reference_videos" || field === "referenceVideos") {
+  if (field === "video" || field === "video_url" || field === "previous_video" || field === "previousVideo" || field === "file" || field === "input_video" || field === "videos" || field === "reference_videos" || field === "referenceVideos") {
     const mime = rawMime.startsWith("video/") ? rawMime : (fname.endsWith(".mov") ? "video/quicktime" : (fname.endsWith(".webm") ? "video/webm" : "video/mp4"));
     return {category: "video", mime, limit: MAX_VIDEO_BYTES};
   }
@@ -557,12 +561,14 @@ function decodeBody(body) {
       }
       if (ARRAY_FORM_FIELDS.has(key)) {
         out[key] = values;
+      } else if (values.length === 1 && (key === "previous_video" || key === "previousVideo" || key === "skill_preset" || key === "skills" || key === "transition_skill")) {
+        out[key] = values[0];
       } else {
         throw new Error(key + " must be JSON encoded in form requests");
       }
     } else {
       if (values.length !== 1) throw new Error("Each scalar form field must occur once: " + key);
-      if (key === "enable_audio" || key === "generate_audio" || key === "generateAudio" || key === "camera_fixed" || key === "watermark" || key === "draft" || key === "return_last_frame") {
+      if (key === "enable_audio" || key === "generate_audio" || key === "generateAudio" || key === "camera_fixed" || key === "watermark" || key === "draft" || key === "return_last_frame" || key === "mute_voice" || key === "mute_speech" || key === "mute_character" || key === "silent_speech" || key === "no_speech" || key === "mute") {
         const low = values[0].trim().toLowerCase();
         out[key] = low === "false" || low === "0" ? false : true;
       } else {
@@ -777,8 +783,12 @@ function checkHTTP(status) {
 }
 
 function unwrapBody(raw) {
-  if (isObject(raw) && isObject(raw.data) && (raw.data.id || raw.data.task_id)) {
-    return raw.data;
+  if (!isObject(raw)) return raw;
+  if (typeof raw.status === "string" && raw.status.trim()) {
+    return raw;
+  }
+  if (isObject(raw.data) && (raw.data.id || raw.data.task_id)) {
+    return Object.assign({}, raw, raw.data);
   }
   return raw;
 }
@@ -868,7 +878,7 @@ function failureMessage(body) {
 
 function inferAction(payload) {
   if (payload.task_mode === "edit" || payload.mode === "edit") return "video_edit";
-  if (payload.task_mode === "extend" || payload.mode === "extend") return "video_extend";
+  if (payload.task_mode === "extend" || payload.mode === "extend" || payload.previous_video || payload.previousVideo) return "video_extend";
   if (payload.reference_videos || payload.referenceVideos || payload.videos || payload.reference_audios || payload.referenceAudios || payload.audios || payload.reference_images || payload.referenceImages || payload.images || payload.references) {
     return "reference_to_video";
   }
@@ -898,7 +908,7 @@ export function buildSubmitRequest(ctx) {
   const spec = MODEL_SPECS[model];
   const body = sanitizeAndNormalizeRequest(ctx.requestBody || {}, model);
 
-  if (spec.billing === "per_second_only") {
+  if (spec.multipartVideoOnly) {
     const headers = {...authHeaders(ctx)};
     if (ctx && typeof ctx.publicTaskId === "string" && /^[A-Za-z0-9_-]{1,150}$/.test(ctx.publicTaskId)) {
       headers["Idempotency-Key"] = "klong-partner-" + ctx.publicTaskId;
