@@ -83,8 +83,8 @@ u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "
 // seedance2.6 (4-30s: std 720P $0.44 | 1080P $1.61 | 4K $2.54 /s; w/ ref video 720P $0.65 | 1080P $3.22 | 4K $5.07 /s)
 u("resolution") == "4k" ? (u("video_ref") == "with_video" ? tier("4K-RefVideo", u("seconds") * 5.07) : tier("4K", u("seconds") * 2.54)) : u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 3.22) : tier("1080P", u("seconds") * 1.61)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.65) : tier("720P", u("seconds") * 0.44))
 
-// seedance2.6-flash (4-30s: std 720P $0.12 | 1080P $0.53 /s; w/ ref video 720P $0.24 | 1080P $1.04 /s)
-u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.24) : tier("720P", u("seconds") * 0.12))
+// seedance2.6-flash (4-30s: std 720P $0.18 | 1080P $0.53 /s; w/ ref video 720P $0.36 | 1080P $1.04 /s)
+u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.36) : tier("720P", u("seconds") * 0.18))
 
 // kling-4.5 (4-45s: 480P draft $0.30/s | 1080P regular $0.75/s)
 u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)

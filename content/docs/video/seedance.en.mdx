@@ -17,7 +17,7 @@ Because underlying capabilities differ across routes, the platform splits Seedan
 > **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Part 1: Per-Second Series (7 models, no suffix)
 
-Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/`4k` and fast `seedance2.6-flash` at `720p`/`1080p` from `$0.12/s`, both supporting keyframes, reference videos, `edit`, and `extend` across all tiers with output-seconds-only billing) plus **5 full-featured 2.0/2.5 per-second models**.
+Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/`4k` and fast `seedance2.6-flash` at `720p`/`1080p` from `$0.18/s`, both supporting keyframes, reference videos, `edit`, and `extend` across all tiers with output-seconds-only billing) plus **5 full-featured 2.0/2.5 per-second models**.
 
 ### 1.1 Capabilities & limits (7 per-second models)
 
@@ -41,7 +41,7 @@ Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/
 | `seedance2.5-flash` | `$0.20 / s` | `$0.30 / s` | - | - | None | 30s shots + multimodal references + video `edit` |
 | `seedance2.5` | `$0.30 / s` | `$0.47 / s` | `$1.20 / s` | `$2.87 / s` | None | Official flagship 30s 4K + native face support + keyframes + 50 refs + edit/extend |
 | `seedance2.6` | - | `$0.44 / s` (std)<br />`$0.65 / s` (w/ ref video) | `$1.61 / s` (std)<br />`$3.22 / s` (w/ ref video) | `$2.54 / s` (std)<br />`$5.07 / s` (w/ ref video) | **Dedicated ref-video tier** (billed on output seconds only; ref-video duration not added) | **Next-gen 2.6 HD flagship**: 720P–4K ref video + keyframes + edit/extend, lower 4K rate than 2.5 |
-| `seedance2.6-flash` | - | **`$0.12 / s`** (std)<br />`$0.24 / s` (w/ ref video) | **`$0.53 / s`** (std)<br />`$1.04 / s` (w/ ref video) | - | **Dedicated ref-video tier** (billed on output seconds only; ref-video duration not added) | **Next-gen 2.6 fast value king**: 720P from `$0.12/s` + 1080P ref video + keyframes + edit/extend |
+| `seedance2.6-flash` | - | **`$0.18 / s`** (std)<br />`$0.36 / s` (w/ ref video) | **`$0.53 / s`** (std)<br />`$1.04 / s` (w/ ref video) | - | **Dedicated ref-video tier** (billed on output seconds only; ref-video duration not added) | **Next-gen 2.6 fast value king**: 720P from `$0.18/s` + 1080P ref video + keyframes + edit/extend |
 
 > **Per-second rules**:
 > - **`seedance2.6` & `seedance2.6-flash` billing & specs**:

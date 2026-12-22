@@ -86,8 +86,8 @@ u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "
 // 11. seedance2.6（4-30s 拿货价：普通 720p $0.44 | 1080p $1.61 | 4k $2.54 /秒；含参考视频 720p $0.65 | 1080p $3.22 | 4k $5.07 /秒）
 u("resolution") == "4k" ? (u("video_ref") == "with_video" ? tier("4K-参考视频", u("seconds") * 5.07) : tier("4K", u("seconds") * 2.54)) : u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-参考视频", u("seconds") * 3.22) : tier("1080P", u("seconds") * 1.61)) : (u("video_ref") == "with_video" ? tier("720P-参考视频", u("seconds") * 0.65) : tier("720P", u("seconds") * 0.44))
 
-// 12. seedance2.6-flash（4-30s 拿货价：普通 720p $0.12 | 1080p $0.53 /秒；含参考视频 720p $0.24 | 1080p $1.04 /秒）
-u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-参考视频", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-参考视频", u("seconds") * 0.24) : tier("720P", u("seconds") * 0.12))
+// 12. seedance2.6-flash（4-30s 拿货价：普通 720p $0.18 | 1080p $0.53 /秒；含参考视频 720p $0.36 | 1080p $1.04 /秒）
+u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-参考视频", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-参考视频", u("seconds") * 0.36) : tier("720P", u("seconds") * 0.18))
 
 // 11. kling-4.5（4-45s 拿货价：480p 样片 $0.30 | 1080p 正片 $0.75 /秒）
 u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)
