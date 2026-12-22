@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.12.2
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.13.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -351,10 +351,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads and ref-video billing.",
-    zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费与制品预览。",
+    en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, and direct official Seedance video URL (jm_video_url) passthrough & artifact preview.",
+    zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、Seedance 官方视频直链（jm_video_url）透传与直连制品预览。",
   },
-  version: "1.12.2",
+  version: "1.13.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -989,6 +989,64 @@ export function buildQueryRequest(ctx) {
   };
 }
 
+function isPrivateIPv4Host(hostname) {
+  const parts = hostname.split(".");
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) return false;
+  const octets = parts.map(Number);
+  if (octets.some((part) => part > 255)) return false;
+  const [a, b, c] = octets;
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 168 || (b === 0 && c === 0))) ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+    (a === 203 && b === 0 && c === 113);
+}
+
+function extractDirectJimengURL(rawBody) {
+  const body = unwrapBody(rawBody);
+  if (!isObject(body)) return "";
+  const dataObj = isObject(rawBody && rawBody.data) ? rawBody.data : {};
+  const contentObj = isObject(body.content) ? body.content : {};
+  const resultObj = isObject(body.result) ? body.result : {};
+  const candidates = [
+    body.jm_video_url,
+    dataObj.jm_video_url,
+    contentObj.jm_video_url,
+    resultObj.jm_video_url,
+  ];
+  for (const raw of candidates) {
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const m = /^(https?:)\/\/([^/?#\s]+)(\/[^?#\s]*)?(\?[^#\s]*)?(#.*)?$/i.exec(trimmed);
+    if (!m) continue;
+    const authority = m[2];
+    const pathname = m[3] || "";
+    const hash = m[5] || "";
+    if (authority.indexOf("@") !== -1 || hash) continue;
+    let hostname = authority;
+    if (hostname.charAt(0) === "[") {
+      continue;
+    } else {
+      const colonIdx = hostname.indexOf(":");
+      if (colonIdx !== -1) {
+        const port = hostname.slice(colonIdx + 1);
+        if (!/^\d+$/.test(port) || port.indexOf(":") !== -1) continue;
+        hostname = hostname.slice(0, colonIdx);
+      }
+    }
+    hostname = hostname.toLowerCase().replace(/\.$/, "");
+    if (!hostname) continue;
+    const isLocal = hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal");
+    if (isLocal || hostname.indexOf(":") !== -1 || isPrivateIPv4Host(hostname)) continue;
+    if (hostname === "api.klong.lat" || hostname === "api.klong-ai.com") continue;
+    if (/\/v1\/videos\/[^/]+\/content(?:$|[/?#])/i.test(pathname)) continue;
+    return trimmed;
+  }
+  return "";
+}
+
 export function parseTaskResult(ctx, value, response) {
   if (isObject(response)) {
     checkHTTP(response.status !== undefined ? response.status : response.statusCode);
@@ -1014,6 +1072,10 @@ export function parseTaskResult(ctx, value, response) {
     taskData: body,
     state: ctx.state,
   };
+  if (status === "SUCCESS") {
+    const jmUrl = extractDirectJimengURL(body);
+    if (jmUrl) result.url = jmUrl;
+  }
   const pct = progressPercent(body, status);
   if (pct !== undefined) result.progress = pct;
   if (status === "FAILURE") result.reason = failureMessage(body);
@@ -1117,25 +1179,16 @@ export function buildContentRequest(ctx) {
   if (ctx.artifactKey !== "video") throw new Error("artifact_not_found");
   const method = String((ctx.clientRequest && ctx.clientRequest.method) || "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD") throw new Error("Content method must be GET or HEAD");
-  const upstreamId = requiredString(ctx.upstreamTaskId, "upstreamTaskId");
-  const headers = {...authHeaders(ctx)};
-  const incoming = (ctx.clientRequest && ctx.clientRequest.headers) || {};
-  const passthrough = {
-    range: "Range",
-    "if-range": "If-Range",
-    "if-none-match": "If-None-Match",
-    "if-modified-since": "If-Modified-Since",
-  };
-  for (const key of Object.keys(incoming)) {
-    const target = passthrough[key.toLowerCase()];
-    if (target && typeof incoming[key] === "string") {
-      headers[target] = incoming[key];
-    }
+  const jmUrl = extractDirectJimengURL(ctx.data);
+  if (jmUrl) {
+    // Host automatically forwards Range/If-Range headers and rejects headers on credentialless descriptors.
+    return {url: jmUrl, method, credentialless: true};
   }
+  const upstreamId = requiredString(ctx.upstreamTaskId, "upstreamTaskId");
   return {
     url: endpoint(ctx, "/v1/videos/" + encodeURIComponent(upstreamId) + "/content"),
     method,
-    headers,
+    headers: authHeaders(ctx),
   };
 }
 
@@ -1388,12 +1441,19 @@ export const protocols = {
       }
       if (data.seconds !== undefined) result.seconds = String(data.seconds);
       if (task.status === "SUCCESS") {
-        const origin = ctx && typeof ctx.serverAddress === "string" && /^https?:\/\//i.test(ctx.serverAddress.trim())
-          ? ctx.serverAddress.trim().replace(/\/+$/, "")
-          : "";
-        const contentUrl = origin + "/v1/videos/" + encodeURIComponent(task.task_id) + "/content";
-        result.url = contentUrl;
-        result.video_url = contentUrl;
+        const jmUrl = extractDirectJimengURL(data);
+        if (jmUrl) {
+          result.url = jmUrl;
+          result.video_url = jmUrl;
+          result.jm_video_url = jmUrl;
+        } else {
+          const origin = ctx && typeof ctx.serverAddress === "string" && /^https?:\/\//i.test(ctx.serverAddress.trim())
+            ? ctx.serverAddress.trim().replace(/\/+$/, "")
+            : "";
+          const contentUrl = origin + "/v1/videos/" + encodeURIComponent(task.task_id) + "/content";
+          result.url = contentUrl;
+          result.video_url = contentUrl;
+        }
       }
       if (task.status === "FAILURE") {
         result.error = {

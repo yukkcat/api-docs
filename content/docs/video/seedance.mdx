@@ -11,7 +11,7 @@ Seedance 全系 8 款模型统一使用 OpenAI 兼容的异步视频接口（`PO
 
 | 产品线 | 命名规则 | 计费方式 | 视频编辑/续写 (`edit` / `extend`) | 最高分辨率 | 适用场景 |
 | --- | --- | --- | --- | --- | --- |
-| **一、按秒系列（7 款）** | **无后缀**<br />（如 `seedance2.6`、`seedance2.6-flash`、`seedance2.5`、`seedance2.0`） | 按生成秒数 × 分辨率<br />（2.6 系列含参考视频走独立单价档） | 全系支持（2.6 系列全档位支持 `edit`/`extend` 且可搭图/音；2.0/2.5 限 `480p`/`720p`） | 最高 **`4K`** | 全新 **`seedance2.6-flash` 高性价比 720P/1080P**、**`seedance2.6` 4K 旗舰**、视频编辑/续写 |
+| **一、按秒系列（7 款）** | **无后缀**<br />（如 `seedance2.6`、`seedance2.6-flash`、`seedance2.5`、`seedance2.0`） | 按生成秒数 × 分辨率<br />（2.6 系列含参考视频走独立单价档） | 2.5 / 2.6 系列支持（2.6 全档位支持 `edit`/`extend` 且可搭图/音；2.5 限 `480p`/`720p`，2.5-flash 仅 `edit`；2.0 系列不支持） | 最高 **`4K`** | 全新 **`seedance2.6-flash` 高性价比 720P/1080P**、**`seedance2.6` 4K 旗舰**、视频编辑/续写 |
 | **二、按条一口价系列（1 款）** | **`-fixed` 后缀**<br />（`seedance2.5-fixed`） | 固定 `720p` 按条一口价<br />（`4-30s` 不限秒数同价 `$5.50/条`，无参考视频附加费） | **不支持**（仅 `generate`） | 固定 **`720p`** | 15–30 秒长镜头旗舰多参考一口价（30s 折合 `$0.18/秒`） |
 
 > **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
@@ -23,11 +23,11 @@ Seedance 全系 8 款模型统一使用 OpenAI 兼容的异步视频接口（`PO
 
 | 模型名称 (`model`) | 时长范围 | 支持分辨率 | 支持画幅比例 (`aspect_ratio`) | 参考图上限 | 参考视频上限 | 参考音频上限 | 合计上限 | 首尾帧 (`first_frame` / `last_frame`) | 编辑与续写 (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `seedance2.0-mini` | `4-15` 秒 | `480p`、`720p` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` | **最多 9 张** | **最多 3 段** | **最多 3 段** | **≤ 12 个** | 不支持 | **支持** (`480p`/`720p`) |
-| `seedance2.0-fast` | `4-15` 秒 | `480p`、`720p` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` | **最多 9 张** | **最多 3 段** | **最多 3 段** | **≤ 12 个** | 不支持 | **支持** (`480p`/`720p`) |
-| `seedance2.0` | `4-15` 秒 | `480p`、`720p`、`1080p`、`4k` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` | **最多 9 张** | **最多 3 段** | **最多 3 段** | **≤ 12 个** | **支持**（需设 `"aspect_ratio": "Auto"`） | **支持** (`480p`/`720p`) |
-| `seedance2.5-flash` | `4-30` 秒 | `480p`、`720p` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto`/`adaptive` | **最多 30 张**（带参考视频 ≤ 10 张） | **最多 5 段** | **最多 10 段**（带参考视频 ≤ 5 段） | **≤ 40 / 20 个** | 不支持 | **支持 `edit`**（暂不支持 `extend`，`480p`/`720p`） |
-| `seedance2.5` | `4-30` 秒 | `480p`、`720p`、`1080p`、`4k` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto`/`adaptive` | **最多 30 张** | **最多 10 段** (`480p`/`720p`) | **最多 10 段** | **≤ 50 个** | **支持**（原生过人脸，最高 `4k`；不可与参考素材混用） | **支持** (`480p`/`720p`) |
+| `seedance2.0-mini` | `4-15` 秒 | `480p`、`720p` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` | **最多 9 张** | **最多 3 段** | **最多 3 段** | **≤ 12 个** | 不支持 | 不支持（仅普通参考视频） |
+| `seedance2.0-fast` | `4-15` 秒 | `480p`、`720p` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` | **最多 9 张** | **最多 3 段** | **最多 3 段** | **≤ 12 个** | 不支持 | 不支持（仅普通参考视频） |
+| `seedance2.0` | `4-15` 秒 | `480p`、`720p`、`1080p`、`4k` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto`/`adaptive` | **最多 9 张** | **最多 3 段** (`480p`/`720p`) | **最多 3 段** | **≤ 12 个** | **支持**（需设 `Auto` 或 `adaptive`） | 不支持（仅普通参考视频） |
+| `seedance2.5-flash` | `4-30` 秒 | `480p`、`720p` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto`/`adaptive` | **最多 30 张**（带参考视频 ≤ 10 张） | **最多 5 段** | **最多 10 段**（带参考视频 ≤ 5 段） | **≤ 40 / 20 个** | 当前接口暂未开放 | **支持 `edit`**（暂不支持 `extend`，`480p`/`720p`，1 段源视频） |
+| `seedance2.5` | `4-30` 秒 | `480p`、`720p`、`1080p`、`4k` | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto`/`adaptive` | **最多 30 张** | **最多 10 段**（当前接口限 `480p`/`720p`） | **最多 10 段** | **≤ 50 个** | **支持**（原生过人脸，最高 `4k`；不可与参考素材混用） | **支持**（当前接口限 `480p`/`720p`，1 段源视频） |
 | `seedance2.6` | `4-30` 秒（默认 `5s`） | `720p`、`1080p`、`4k`（默认 `720p`） | `21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16`（不支持 `adaptive`） | **最多 30 张** | **最多 10 段**（全档位含 `1080p`/`4k`） | **最多 10 段** | **≤ 50 个** | **支持**（首帧或首尾帧过渡；不可与参考素材混用） | **支持**（全档位 `edit`/`extend`，可搭图/音） |
 | `seedance2.6-flash` | `4-30` 秒（默认 `5s`） | `720p`、`1080p`（默认 `720p`） | `21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16`（不支持 `adaptive`） | **最多 10 张** | **最多 5 段**（全档位含 `1080p`） | **最多 5 段** | **≤ 20 个** | **支持**（首帧或首尾帧过渡；不可与参考素材混用） | **支持**（全档位 `edit`/`extend`，可搭图/音） |
 
@@ -36,7 +36,7 @@ Seedance 全系 8 款模型统一使用 OpenAI 兼容的异步视频接口（`PO
 | 模型 | 480P 单价 | 720P 单价 | 1080P 单价 | 4K 单价 | 参考视频附加 | 适用建议 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `seedance2.0-mini` | `$0.08 / 秒` | `$0.15 / 秒` | - | - | 无附加 | 4–6 秒轻量短片高频测试 |
-| `seedance2.0-fast` | `$0.15 / 秒` | `$0.20 / 秒` | - | - | 无附加 | 高速短片生成与编辑 |
+| `seedance2.0-fast` | `$0.15 / 秒` | `$0.20 / 秒` | - | - | 无附加 | 高速短片生成与多模态参考 |
 | `seedance2.0` | `$0.20 / 秒` | `$0.30 / 秒` | `$0.95 / 秒` | `$2.21 / 秒` | 无附加 | 需要最高 **4K 首尾帧** 或 4K 出片 |
 | `seedance2.5-flash` | `$0.20 / 秒` | `$0.30 / 秒` | - | - | 无附加 | 30 秒长镜头 + 多模态参考 + 视频编辑（`edit`） |
 | `seedance2.5` | `$0.30 / 秒` | `$0.47 / 秒` | `$1.20 / 秒` | `$2.87 / 秒` | 无附加 | 官方旗舰 30 秒 4K 画质 + 原生过人脸 + 首尾帧 + 50 个参考素材 + 编辑续写 |
@@ -48,14 +48,38 @@ Seedance 全系 8 款模型统一使用 OpenAI 兼容的异步视频接口（`PO
 >   - `seedance2.6` 支持 `720p`（默认）/ `1080p` / `4k`（最多 30 图 + 10 视 + 10 音，合计 ≤ 50）；`seedance2.6-flash` 支持 `720p`（默认）/ `1080p`（最多 10 图 + 5 视 + 5 音，合计 ≤ 20）。两者均使用 6 种固定画幅（`21:9` / `16:9` / `4:3` / `1:1` / `3:4` / `9:16`，不支持 `480p` / `2k` / `Auto` / `adaptive` / `draft` 样片）。
 >   - 均**全面支持 `task_mode: "edit"`（视频编辑）与 `"extend"`（视频延长）**（亦兼容 `omni_reference_task_type: "reference" | "edit" | "extend"`），全档位分辨率可用，且允许传入 ≥ 1 段参考视频并搭配参考图/音频；续写模式 `seconds`/`duration` 填新增续拍秒数（仅返回新续写片段并按新片段秒数计费）。
 >   - 无参考视频按普通档单价计费（参考图片、参考音频不加价）；携带参考视频时（含 `edit`/`extend`），**仅按实际输出秒数 × 参考视频档单价结算（不叠加参考视频自身时长）**。建议参考视频为 `MP4`/`MOV`、单条 `2–30s`、全部参考视频总时长 `≤ 30s`、`24–60 fps`，提示词中可用 `@video1`、`@video2` 按序指代。同时兼容标准 `/v1/videos` 平铺字段与 `content[]` 多模态数组。
-> - 官方按秒 `seedance2.0`、`seedance2.5` 的 `1080p` / `4k` 仅限文生、首尾帧、参考图与参考音频模式；**官方 `1080p` / `4k` 不支持参考视频（`reference_videos`）及 `edit` / `extend`**。
-> - `seedance2.5-flash` 不带参考视频时支持最多 30 张图 + 10 段音频，**携带参考视频时最多支持 10 张图 + 5 段视频 + 5 段音频**；支持 `task_mode: "edit"` 视频编辑，**暂不支持 `extend` 延长**（如需延长请使用 `seedance2.5`）。
-> - `prompt` 最长 `10000` 字符（首尾帧模式 `5000` 字符）；默认时长 `4-5` 秒，默认分辨率 `480p`，默认比例 `16:9`；多参考模式下可通过 `@图1`、`@视频1`、`@音频1` 引用素材。
-> - 上传体积上限：单张图片 `≤ 30 MB`、单段视频 `≤ 100 MB`、单段音频 `≤ 20 MB`，单次 `multipart` 总计 `≤ 100 MB`。
+> - 本站当前接口下，`seedance2.0` 的 `1080p` / `4k` 仅开放文生、首尾帧、参考图与参考音频（**不支持参考视频**）；**`seedance2.0` 全系均不支持 `edit` / `extend`**（如需参考视频控制动作或运镜，请直接传普通参考视频并省略 `task_mode`）。`seedance2.5` 的 `1080p` / `4k` 当前接口暂未开放参考视频及 `edit` / `extend`（如需 `1080p` / `4k` 参考视频或编辑延长，请使用 `seedance2.6` / `seedance2.6-flash`）。
+> - `seedance2.5-flash` 不带参考视频时支持最多 30 张图 + 10 段音频（合计 ≤ 40），**携带参考视频时最多支持 10 张图 + 5 段视频 + 5 段音频（合计 ≤ 20）**；支持 `task_mode: "edit"` 视频编辑，**暂不支持 `extend` 延长**（如需延长请使用 `seedance2.5` / `seedance2.6` / `seedance2.6-flash`）。
+> - **默认参数与约束**：`2.0` / `2.5` 系列默认 `4` 秒、`480p`、`16:9`；`2.6` / `2.6-flash` 默认 `5` 秒、`720p`、`16:9`。`seconds` / `duration` 仅支持正整数（暂不支持 `-1` 自动时长）；`omni_reference_task_type` 仅支持 `"reference"`、`"edit"`、`"extend"`（暂不支持 `"auto"`）。`prompt` 最长 `10000` 字符；多参考模式下，`2.0` / `2.5` 推荐使用 `@图1`、`@视频1`、`@音频1`，`2.6` / `2.6-flash` 推荐使用 `@video1`、`@video2` 按序指代。
+> - **媒体上传与直链体积上限**：`multipart/form-data` 本地直传单张图片 `≤ 30 MB`、单段视频 `≤ 100 MB`、单段音频 `≤ 20 MB`，单次请求总计 `≤ 100 MB`。公网 HTTPS 直链方式下，`2.6` / `2.6-flash` 单条参考视频支持至 `≤ 200 MB`（建议 `MP4`/`MOV`、单条 `2–30s`、总时长 `≤ 30s`、`24–60 fps`）；`2.0` 系列单素材建议 `≤ 100 MB`。
 
-### 1.3 按秒系列专属调用示例
+### 1.3 接口请求参数详解（`POST /v1/videos`）
 
-<Tabs items={['基础文生 / 多模态参考', 'seedance2.0 首尾帧（需 Auto 比例）', '视频编辑与续写（edit / extend）']}>
+提交接口同时支持 `application/json` 与 `multipart/form-data`（本地文件上传时请勿手写 `Content-Type` 的 boundary）。
+
+| 参数名 | 类型 | 必填 | 说明与约束 |
+| --- | --- | --- | --- |
+| `model` | string | **是** | 必填：本页收录的 8 款模型 ID 之一 |
+| `prompt` | string | 条件必填 | 画面、运镜与音效描述，最长 `10000` 字符；使用 `content[]` 的 `text` 项时可省略，两者同传内容须一致 |
+| `seconds` / `duration` | integer | 条件必填 | 正整数秒数（暂不支持 `-1`）；两者同传须一致。**`edit` / `extend` 必填**（`extend` 填新增续拍秒数，仅返回新片段） |
+| `resolution` | string | 否 | 分辨率：`480p` / `720p` / `1080p` / `4k`（须在目标模型支持范围内）；`2.0*`/`2.5*` 默认 `480p`，`2.6*` 默认 `720p` |
+| `aspect_ratio` / `ratio` | string | 否 | 画幅比例，默认 `16:9`；两者同传须一致。`2.0*`/`2.5*` 支持 `16:9`/`9:16`/`4:3`/`3:4`/`1:1`/`21:9`/`Auto`/`adaptive`；`2.6*` 仅支持前 6 种固定比例 |
+| `size` | string | 否 | 快捷尺寸别名，支持 `480p`、`720p`、`1080p`、`4k`、`854x480`、`480x854`、`1280x720`、`720x1280`、`1920x1080`、`1080x1920`、`3840x2160`、`2160x3840`；不可与冲突的 `resolution`/`ratio` 并用 |
+| `task_mode` / `omni_reference_task_type` | string | 否 | 任务模式：`task_mode` 支持 `generate` / `reference` / `edit` / `extend`；`omni_reference_task_type` 支持 `reference` / `edit` / `extend`（暂不支持 `auto`）。**`2.0` 系列不支持 `edit`/`extend`**（请省略 `task_mode` 直接传普通参考视频）；`seedance2.5-flash` 仅支持 `edit` |
+| `first_frame` / `last_frame` | string / file | 否 | 首尾帧图片（仅支持 `seedance2.0` / `seedance2.5` / `seedance2.6` / `seedance2.6-flash`）；`last_frame` 必配 `first_frame` 且不可与参考素材混用；`seedance2.0` 必设 `Auto` 或 `adaptive` |
+| `input_reference` / `image` / `image_url` / `reference_image` | string / file | 否 | 单张参考图片（支持公网 URL、Data URL、纯 Base64 或 `multipart` 文件） |
+| `reference_images` / `referenceImages` / `images` | array / files | 否 | 多张参考图片数组；`multipart` 可重复传同名字段或传 JSON 数组字符串 |
+| `reference_videos` / `referenceVideos` / `videos` / `video` | array / files | 否 | 参考视频数组（或单视频字段 `video`）；`2.0`/`2.5` 当前接口限 `480p`/`720p`，`2.6*` 全档位支持 |
+| `reference_audios` / `referenceAudios` / `audios` / `audio` | array / files | 否 | 参考音频数组（或单音频字段 `audio`） |
+| `references` | array | 否 | 统一多模态参考数组：`[{"type": "image" \| "video" \| "audio", "role": "reference", "source": "..."}]` |
+| `content` | array | 否 | 多模态消息数组（`type`: `text` / `image_url` / `video_url` / `audio_url`；`image_url` 支持 `role`: `first_frame` / `last_frame` / `reference_image` / `reference`）；**切勿在 `content[]` 与顶层字段中重复提交同一份素材** |
+| `n` | integer | 否 | 生成条数，仅支持 `1` |
+
+> **输入格式说明**：仅接受公网 HTTP(S) URL（禁止 `localhost`、内网 IP、带凭证或 `#` 的链接）、Data URL / 原始 Base64 字符串（≥ 32 字符），或 `multipart/form-data` 本地文件上传；不支持直接传本地路径字符串。
+
+### 1.4 按秒系列专属调用示例
+
+<Tabs items={['基础文生 / 多模态参考', 'content[] 多模态数组', 'multipart 本地直传', 'seedance2.0 首尾帧（Auto/adaptive）', '视频编辑与续写（edit / extend）']}>
 <Tab>
 
 ```bash
@@ -78,12 +102,56 @@ curl --fail-with-body \
   }'
 ```
 
-本地文件直传可直接用 `multipart/form-data`（重复 `-F reference_images=@...` / `reference_videos=@...` / `reference_audios=@...`）。
+*(也可改用顶层平铺字段 `reference_images` / `reference_videos` / `reference_audios`；不要与 `content[]` 重复传同一份素材。)*
 
 </Tab>
 <Tab>
 
-`seedance2.0`（需设 `"aspect_ratio": "Auto"`，最高 `4k`）、`seedance2.5`（支持 `480p`/`720p`/`1080p`/`4k`、全比例含 `Auto`/`adaptive`、原生过人脸）与 `seedance2.6` / `seedance2.6-flash`（支持 6 种固定比例）均支持按秒首尾帧控制；传 `last_frame` 时必须同时传 `first_frame`，不可与 `references` 混用。
+适用于 `seedance2.6` / `seedance2.6-flash` 等多模态消息数组写法，也兼容 `omni_reference_task_type: "reference" | "edit" | "extend"`：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.6",
+    "omni_reference_task_type": "reference",
+    "duration": 6,
+    "resolution": "720p",
+    "ratio": "16:9",
+    "content": [
+      { "type": "text", "text": "保持角色外观一致，参考 @video1 的运镜在雨夜街头奔跑，音乐配合节奏" },
+      { "type": "image_url", "role": "reference_image", "image_url": { "url": "https://example.com/character.png" } },
+      { "type": "video_url", "role": "reference_video", "video_url": { "url": "https://example.com/camera-motion.mp4" } },
+      { "type": "audio_url", "role": "reference_audio", "audio_url": { "url": "https://example.com/beat.mp3" } }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+本地文件直传无需公网图床（重复 `-F reference_images=@...` / `reference_videos=@...` / `reference_audios=@...`，单次总体积 ≤ 100 MB）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.6-flash" \
+  -F "prompt=保持 @图1 的人物外观，参考 @video1 的推进运镜走向窗边，配乐卡准 @音频1" \
+  -F "seconds=6" \
+  -F "resolution=1080p" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./character.png" \
+  -F "reference_videos=@./camera-motion.mp4" \
+  -F "reference_audios=@./beat.mp3"
+```
+
+</Tab>
+<Tab>
+
+`seedance2.0`（需设 `"aspect_ratio": "Auto"` 或 `"adaptive"`，最高 `4k`）、`seedance2.5`（支持 `480p`/`720p`/`1080p`/`4k`、全比例含 `Auto`/`adaptive`、原生过人脸）与 `seedance2.6` / `seedance2.6-flash`（支持 6 种固定比例）均支持按秒首尾帧控制；传 `last_frame` 时必须同时传 `first_frame`，不可与 `references` 混用。
 
 ```bash
 curl --fail-with-body \
@@ -104,9 +172,9 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
-`seedance2.0-mini`、`seedance2.0-fast`、`seedance2.0`、`seedance2.5`、`seedance2.6` 与 `seedance2.6-flash` 均支持 `task_mode: "edit"`（片段编辑）与 `"extend"`（续拍延长），`seedance2.5-flash` 支持 `task_mode: "edit"`（暂不支持 `"extend"`）：
-- 必须显式传入 `seconds`（`extend` 填新增续拍秒数，`edit` 填目标编辑秒数）；
-- **2.0 / 2.5 系列**编辑与延长限 `480p` 或 `720p`，且仅可传 **1 段源视频**（不可混传图片、音频或首尾帧）；
+`seedance2.5`、`seedance2.6` 与 `seedance2.6-flash` 均支持 `task_mode: "edit"`（片段编辑）与 `"extend"`（续拍延长），`seedance2.5-flash` 支持 `task_mode: "edit"`（暂不支持 `"extend"`）；**`seedance2.0` 全系不支持 `edit` / `extend`**（如需视频参考请直接传普通参考视频并省略 `task_mode`）：
+- 必须显式传入正整数 `seconds`（`extend` 填**新增续拍秒数**，仅返回新生成的续写片段，如需完整视频请自行拼接）；
+- **`seedance2.5` / `2.5-flash` 系列（本站当前接口）**编辑与延长限 `480p` 或 `720p`，且仅可传 **1 段源视频**（不可混传图片、音频或首尾帧）；
 - **2.6 / 2.6-flash 系列**支持全部自身分辨率（`720p` / `1080p` / `4k`）及搭配参考图/音频进行编辑续写（也兼容 `omni_reference_task_type: "edit" | "extend"`），按参考视频档输出秒数计费。
 
 ```bash
@@ -115,11 +183,11 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "seedance2.5",
+    "model": "seedance2.6",
     "task_mode": "extend",
-    "prompt": "沿用 @视频1 的画面风格和镜头运动，从原片结尾自然续拍 6 秒",
+    "prompt": "沿用 @video1 的画面风格和镜头运动，从原片结尾自然续拍 6 秒",
     "seconds": 6,
-    "resolution": "720p",
+    "resolution": "1080p",
     "aspect_ratio": "16:9",
     "references": [
       { "type": "video", "source": "https://example.com/source.mp4" }
@@ -191,7 +259,7 @@ curl --fail-with-body \
 
 按秒与按条全系 8 款模型的任务查询和成品下载接口完全一致。
 
-### 3.1 查询任务状态
+### 3.1 查询任务状态与响应字段
 
 提交成功后记录响应中的 `id`，建议每 `5-10` 秒轮询一次：
 
@@ -208,7 +276,72 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
 | `completed` | 生成完成，可通过 `/content` 接口下载 MP4 视频。 |
 | `failed` | 生成失败，停止轮询并检查 `error` 信息，预扣费用会自动 100% 退回。 |
 
+| 响应字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | 任务唯一 ID |
+| `object` | string | 固定为 `"video"` |
+| `model` | string | 请求使用的模型 ID |
+| `status` | string | `queued` / `in_progress` / `completed` / `failed` |
+| `progress` | number / string | 可选，当前生成进度 |
+| `seconds` | string | 可选，视频秒数（字符串形式） |
+| `created_at` / `completed_at` | integer | 可选，Unix 时间戳（秒） |
+| `url` / `video_url` | string | 仅 `completed` 返回，本站 `/v1/videos/{id}/content` 下载地址 |
+| `jm_video_url` | string | 可选，仅 `completed` 且拿到官方直链时返回（可直接打开下载，请勿携带本站 `Authorization` 请求头，并及时转存） |
+| `error` | object | 仅 `failed` 返回，含 `code` 与 `message` |
+
+<Tabs items={['排队 / 生成中', '已完成 completed', '失败 failed']}>
+<Tab>
+
+```json
+{
+  "id": "task_01JExampleTaskId",
+  "object": "video",
+  "model": "seedance2.6",
+  "status": "in_progress",
+  "progress": 42,
+  "created_at": 1796715000
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "id": "task_01JExampleTaskId",
+  "object": "video",
+  "model": "seedance2.6",
+  "status": "completed",
+  "progress": 100,
+  "seconds": "8",
+  "url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content",
+  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content",
+  "jm_video_url": "https://example.jimeng.com/video/task_01JExampleTaskId.mp4"
+}
+```
+
+</Tab>
+<Tab>
+
+```json
+{
+  "id": "task_01JExampleTaskId",
+  "object": "video",
+  "model": "seedance2.6",
+  "status": "failed",
+  "error": {
+    "code": "video_generation_failed",
+    "message": "Video generation failed"
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
 ### 3.2 下载成品 MP4
+
+`/content` 支持 `GET`、`HEAD` 与 HTTP `Range` / `If-Range` 分段拉流（`206`）；如发生重定向，请勿使用 `curl --location-trusted` 向外部存储域转发 API Key。
 
 ```bash
 curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
@@ -221,9 +354,11 @@ curl --fail-with-body -L --connect-timeout 15 --max-time 300 \
 
 ### 3.3 常见错误排查
 
-- `400 ... only supports generate mode`：在不支持编辑/续写的 `seedance2.5-fixed` 上传入了 `task_mode: "edit" | "extend"`；请改用支持编辑/续写的按秒系列（2.0 / 2.5 / 2.6 / 2.6-flash）。
-- `400 当前模型不支持独立尾帧（last_frame）`：如需首尾帧控制，请改用 `seedance2.0`（需设 `"aspect_ratio": "Auto"`）、`seedance2.5`、`seedance2.6` 或 `seedance2.6-flash`（6 种固定画幅）。
+- `400 ... only supports generate mode`：在不支持编辑/续写的 `seedance2.5-fixed` 上传入了 `task_mode: "edit" | "extend"`；请改用支持编辑/续写的 `2.5` / `2.6` / `2.6-flash` 按秒模型（`2.0` 系列不支持 `edit`/`extend`）。
+- `400 当前模型不支持独立尾帧（last_frame）`：如需首尾帧控制，请改用 `seedance2.0`（需设 `Auto` 或 `adaptive`）、`seedance2.5`、`seedance2.6` 或 `seedance2.6-flash`（6 种固定画幅）。
 - `400 Unsupported resolution / aspect_ratio for seedance2.6*`：`seedance2.6` 仅支持 `720p` / `1080p` / `4k`，`seedance2.6-flash` 仅支持 `720p` / `1080p`，两者均仅支持 6 种固定画幅比例（不支持 `480p`、`2k` 与 `Auto` / `adaptive`）。
-- `400 first_frame/last_frame require aspect_ratio Auto`：调用 `seedance2.0` 首尾帧时未传 `"aspect_ratio": "Auto"`。
+- `400 first_frame/last_frame require aspect_ratio Auto`：调用 `seedance2.0` 首尾帧时未传 `"aspect_ratio": "Auto"` 或 `"adaptive"`。
+- `400 seconds must be a positive integer` / `omni_reference_task_type must be reference, edit, or extend`：当前接口暂不支持 `seconds: -1` 与 `omni_reference_task_type: "auto"`，请改传正整数秒数或 `reference` / `edit` / `extend`。
 - `400 Uploaded ... exceeds size limit`：检查上传文件大小（单图 ≤ 30 MB；视频 ≤ 100 MB；音频 ≤ 20 MB；单次总计 ≤ 100 MB）。
 - `401` / `403`：检查 `Authorization: Bearer <API_KEY>` 以及令牌是否拥有 `视频分组` 权限。
+- `429` / `5xx`：触发限流或瞬时繁忙，请采用指数退避重试；若创建已拿到 `id`，请直接轮询原任务避免重复提交。
