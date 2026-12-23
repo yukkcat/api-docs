@@ -5,28 +5,37 @@ description: Dimension precedence, image delivery, file encoding, and exact-size
 
 The [GPT Image series](/en/docs/image/gpt-image-2), [Nano Banana 3](/en/docs/image/nano-banana-3), and the [Drawing group (Nano Banana)](/en/docs/image/nano-banana) share the basic OpenAI Images request and response structure: `model`, `prompt`, edit references, and `data[].url` / `data[].b64_json`. Check the pricing page and Console for current model and channel capabilities.
 
-Test counts and examples on this page come from historical platform tests run on September 24, 2026; they are not guarantees for every current model or channel. `aspect_ratio` and `image_size` are platform extensions, not fields every upstream accepts natively. For current models and capabilities, check the [pricing page](https://api.klong.lat/pricing) and Console. See [Banana group (Gemini protocol)](/en/docs/image/gemini) for Gemini selectors.
+This page documents both **official OpenAI `/v1/images/*` parameters** and **gateway convenience aliases** (`aspect_ratio`, `image_size`, etc.). For current model availability and pricing, check the [pricing page](https://api.klong.lat/pricing) and each model's guide. See [Banana group (Gemini protocol)](/en/docs/image/gemini) for native Gemini fields.
 
 ## Field reference
 
-| Parameter | Purpose | Platform behavior and scope |
+### Official OpenAI Parameters
+
+| Parameter | Purpose | Rules and scope |
 | --- | --- | --- |
 | `model` | Select model and channel | Use an existing service model name |
-| `prompt` | Images prompt | Required for generation and standard edits (must be omitted when `task: "upscale"` is set on `nano-banana-3`) |
-| `image` / `reference_images` | Edit references | JSON URL / Data URL arrays; multipart files named `image` or `image[]` |
-| `mask` | Localized inpainting mask | PNG mask on `/v1/images/edits` (`alpha = 0` marks editable pixels) via multipart `mask` or JSON URL / Data URL |
-| `file` / `file_url`, `video` / `video_url`, `youtube_url` | PDF & video multimodal inputs | Supported on multimodal Banana models such as `nano-banana-3` via multipart `file` / `video` or JSON URLs (see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
-| `size` | Explicit pixels or legacy dimension syntax | `2048x2048` has highest priority; full-featured `nano-banana-3` nodes pass `64`-multiples in `256`–`4096` natively; `16:9`, `2K`, and `8K` also accepted |
-| `aspect_ratio` | Aspect ratio | Positive integer ratios such as `1:1`, `16:9`, `9:16` (`nano-banana-3` also supports `1:4`, `4:1`, `1:8`, `8:1`; omitting during edits or layer decomposition preserves input aspect ratio) |
-| `image_size` | Resolution tier | `512` / `1K` / `2K` / `4K` (`nano-banana-3` also supports **`8K`**), case insensitive |
-| `background` | Alpha transparency | `nano-banana-3` supports `"transparent"` / `"opaque"` / `"auto"` (RGBA PNG or transparent GIF) |
-| `task` | Specialized image task | `nano-banana-3` supports `"upscale"` (lossless direct upsampling) and `"svg_layering"` (layered SVG; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
-| `thinking_level` | Thinking effort tier | Thinking-capable Banana models accept `"minimal"` / `"low"` / `"medium"` / `"high"` (aliases: `reasoning_effort`, `complexity`) |
-| `response_format` | How the image is delivered | Images accepts `url` or `b64_json`, subject to forced group policy; do not copy this string field into Chat |
-| `output_format` | Actual image encoding | `png` / `jpeg` / `webp` (`jpg` means `jpeg`); `nano-banana-3` also supports **`svg`** (layered SVG vector) and **`gif`** (looping GIF with `frame_count` & `frame_duration_ms`) |
-| `quality` | Requested quality preference | Supported tiers and behavior depend on model and channel |
-| `n` | Requested image count | Prefer `1`; accepting a count does not guarantee every channel delivers it. Responses currently returns one image |
-| `stream` | SSE response | Completed images, without intermediate frames |
+| `prompt` | Generation / edit prompt | Required for generation and standard edits (omit when `task: "upscale"` is set on `nano-banana-3`) |
+| `image` | Edit reference image | Multipart file `image` / `image[]`; JSON URL / Data URL also accepted |
+| `mask` | Localized inpainting mask | PNG mask on `/v1/images/edits` (`alpha = 0` marks editable pixels); supported on `gpt-image` series and `nano-banana-3` |
+| `size` | Target pixel dimensions | Standard `WxH` (e.g., `1024x1024`, `1536x1024`, `2048x2048`); on Gemini Banana models, snaps to the nearest of the 14 official aspect ratios and infers resolution tier |
+| `quality` | Quality / resolution tier | Passed through on GPT Image (`low` / `medium` / `high` / `auto`); on Gemini Banana models, maps to `imageSize`: `low`/`standard` -> `1K`, `medium`/`hd` -> `2K`, `high` -> `4K` (alias `xhigh`/`max` -> `8K` on Banana 3) |
+| `background` | Alpha transparency | `"transparent"` / `"opaque"` / `"auto"` (native RGBA PNG supported on `gpt-image` and `nano-banana-3`) |
+| `response_format` | Response delivery carrier | Official OpenAI parameter: `url` (re-hosted to R2 by default) or `b64_json` (raw Base64), subject to forced group policy |
+| `output_format` | Actual image encoding | `png` / `jpeg` / `webp` (`jpg` means `jpeg`); `gpt-image-2.6` also supports `gif` / `svg`; `nano-banana-3` also supports `svg` (layered vector), **not `gif`** |
+| `output_compression` | Compression quality (`0`–`100`) | Applies to `jpeg` / `webp` outputs on supporting models (GPT Image and Banana series) |
+| `n` | Requested image count | Supports `1`–`10` (subject to group concurrency policy; Responses returns one image) |
+| `stream` | SSE response | Delivers completed images without intermediate preview frames |
+
+### Gateway Convenience Aliases (Dual-Protocol / Drawing Rules)
+
+| Parameter | Purpose | Notes |
+| --- | --- | --- |
+| `aspect_ratio` | Aspect ratio shortcut | Any of the 14 official Google ratios (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` on Banana 2/2.1/3); omit during edits to preserve input aspect ratio |
+| `image_size` / `resolution` | Resolution tier shortcut | `512` / `1K` / `2K` / `4K` (plus **`8K`** on Banana 3), case-insensitive; takes priority over `quality` and pixel `size` inference when explicitly supplied |
+| `images` / `reference_images` | JSON reference image array | Pass multiple reference image URLs / Data URLs directly in JSON requests |
+| `task` | Specialized task (Banana 3) | `"upscale"` (lossless direct upsampling) and `"svg_layering"` (layered SVG; see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
+| `thinking_level` | Thinking effort tier (Banana) | Thinking-capable Banana models accept `"minimal"` / `"low"` / `"medium"` / `"high"` (aliases: `reasoning_effort`, `complexity`) |
+| `file` / `video` / `youtube_url` | Multimodal inputs (Banana) | Supported on PDF/video-capable Banana models (see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
 
 ## Dimensions: pixels, ratio, and tier
 
@@ -120,7 +129,7 @@ PNG / WebP can preserve existing transparent pixels; JPEG conversion fills them 
 | Chat (group policy) | Markdown image URL | `data:image/...;base64,...` in Markdown |
 | Platform Responses | Image tool `result` is a URL | Image tool `result` is raw Base64 |
 | Images SSE | Completion event contains `url` | Completion event contains `b64_json` |
-| Gemini JSON / SSE | `parts[].text` and `parts[].file_data.file_uri` reference the same image | `parts[].inline_data.data` |
+| Gemini JSON / SSE | Compat mode: `parts[].text` + `parts[].file_data.file_uri`; official `delivery: "URI"`: `parts[].fileData.fileUri` | `parts[].inlineData.data` |
 
 URL completion events in Images SSE are a platform extension: a parser that only reads `b64_json` will miss them. Gemini's two identical URL references represent one image. Responses may repeat an image item across completion events; deduplicate by `id`. See [Chat and Responses](/en/docs/image/openai-chat-responses).
 
@@ -147,9 +156,9 @@ result = client.images.generate(
 
 | Feature | Current boundary |
 | --- | --- |
-| `mask` | Support depends on the model and channel: GPT Image's editing endpoint supports mask-guided editing; see [GPT Image limits](/en/docs/image/gpt-image-2#limits-at-a-glance). Nano Banana currently does not; check each other model's guide instead of inferring support from the OpenAI Images protocol |
-| `output_compression` | This parameter is not listed as a supported control in the endpoints covered here; check the selected model and channel for actual capabilities |
-| `background` | `nano-banana-3` natively supports `"transparent"` / `"opaque"` / `"auto"` RGBA control; other models do not provide transparent-background control |
+| `mask` | Depends on model: GPT Image series and `nano-banana-3` support `/v1/images/edits` mask-guided editing; see [GPT Image limits](/en/docs/image/gpt-image-2#limits-at-a-glance) and [Nano Banana 3](/en/docs/image/nano-banana-3). Do not send `mask` on models that do not declare support |
+| `output_compression` | Integer `0`–`100` for `jpeg` / `webp` outputs on supporting models (GPT Image and Banana series); ignored for lossless PNG |
+| `background` | `gpt-image` series and `nano-banana-3` natively support `"transparent"` / `"opaque"` / `"auto"` RGBA control; other models do not provide transparent-background control |
 | `partial_images` | No real intermediate generation frames; SSE mainly delivers completed images |
 | Multiple images with `n` | The requested count is not guaranteed across all models and channels; inspect the actual image items in the response |
 | 4K and every model / encoding combination | Not exhaustively tested; one successful case is not a universal capability guarantee |

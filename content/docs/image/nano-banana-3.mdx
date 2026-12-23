@@ -1,13 +1,13 @@
 ---
 title: 香蕉 3 专篇（Nano Banana 3）
-description: 香蕉 3（gemini-nano-banana-3 / nano-banana-3）的 8K 超清生图、原生透明背景、无损构图超分、多图层拆解与分层 SVG 矢量直出、Mask 遮罩编辑、GIF 动图及 PDF / 视频多模态输入全指南
+description: 香蕉 3（gemini-nano-banana-3 / nano-banana-3）的 8K 超清生图、原生透明背景、无损构图超分、多图层拆解与分层 SVG 矢量直出、Mask 遮罩编辑及 PDF / 视频多模态输入全指南
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 <img src="/gemini-avatar.svg" alt="Nano Banana 3 插画" width="220" />
 
-**香蕉 3（Gemini Nano Banana 3）** 是新一代旗舰多模态图像生成与编辑模型，在保留全比例高保真文生图与参考图融合能力的基础上，原生支持 **`8K` 超高分辨率直出**、**真 Alpha 透明背景（RGBA PNG）**、**无损构图直超分（`UPSCALE`）**、**全画布像素对齐多图层拆解（3–6 层）与分层 `SVG` 矢量直出**、**局部遮罩重绘（`mask` Inpainting）**、**自定义像素宽高与多帧 `GIF` 动图**，以及 **PDF 文档与视频（MP4 / YouTube 链接）多模态理解生图**。
+**香蕉 3（Gemini Nano Banana 3）** 是新一代旗舰多模态图像生成与编辑模型，在保留全比例高保真文生图与参考图融合能力的基础上，原生支持 **`8K` 超高分辨率直出**、**真 Alpha 透明背景（RGBA PNG）**、**无损构图直超分（`UPSCALE`）**、**全画布像素对齐多图层拆解（3–6 层）与分层 `SVG` 矢量直出**、**局部遮罩重绘（`mask` Inpainting）**，以及 **PDF 文档与视频（MP4 / YouTube 链接）多模态理解生图**。
 
 平台在 **`香蕉分组`**（`gemini-nano-banana-3`）与 **`画图分组`**（`nano-banana-3`）上均已完整开放 **Gemini 原生协议 + OpenAI Images 协议 + 异步任务（`/v1/images/tasks`）三协议互通**，同一分组令牌可按业务技术栈任选协议接入；下游 New API 站点管理员也可通过 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin) 一键开通异步与同步双通道。具体可用模型与单价以控制台分组和[定价页](https://api.klong.lat/pricing)为准。
 
@@ -33,7 +33,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 原生透明背景（`background`） | **原生支持**（真 8-bit RGBA PNG，`alpha = 0`） | 不支持参数级透明控制 | 不支持参数级透明控制 |
 | 无损构图直超分（`task: "UPSCALE"`） | **原生支持**（原构图无损放大至 `2K` / `4K` / `8K`） | 不支持（仅支持提示词重绘放大） | 不支持 |
 | 全画布多图层拆解 & 分层 SVG | **原生支持**（3–6 张像素对齐透明 PNG 图层，以及 `output_format: "svg"` 真矢量 `.svg` 直出） | 不支持原生多图层或 SVG 矢量直出 | 不支持 |
-| 局部遮罩重绘（`mask`） & GIF 动图 | **原生支持**（透明区 `alpha = 0` 局部重绘；`output_format: "gif"` 多帧循环动图） | 不支持 | 不支持 |
+| 局部遮罩重绘（`mask`） | **原生支持**（透明区 `alpha = 0` 局部重绘；Gemini 原生支持 `BASE_IMAGE` + `MASK`） | 不支持 | 不支持 |
 | PDF / 视频多模态输入生图 | **原生支持**（`application/pdf`、`video/mp4`、YouTube 链接） | **`2.1` 原生支持**；`Pro` 不支持（仅文本与图片） | **`2` 与 `2-lite` 原生支持**；初代 `1` 不支持（仅文本与图片） |
 | 思考档位（`thinkingLevel`） | `MINIMAL`、`MEDIUM`（默认）、`HIGH` | 依具体底座支持 | 依具体底座支持 |
 
@@ -71,7 +71,7 @@ curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" 
 </Tab>
 <Tab>
 
-需要直接获取原始图片字节 Base64 时，将 `responseModalities` 设为 `["IMAGE"]`（返回在 `parts[].inline_data.data`）：
+需要直接获取原始图片字节 Base64 时，将 `responseModalities` 设为 `["IMAGE"]`（返回在 `parts[].inlineData.data`）：
 
 ```bash
 curl "https://api.klong.lat/v1beta/models/gemini-nano-banana-3:generateContent" \
@@ -421,9 +421,9 @@ curl https://api.klong.lat/v1/images/edits \
 {
   "created": 1796808000,
   "data": [
-    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer0_bg.png"},
-    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer1_subject.png"},
-    {"url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/bn/2026-12-09/layer2_title.png"}
+    {"url": "https://example.com/images/layer0_bg.png"},
+    {"url": "https://example.com/images/layer1_subject.png"},
+    {"url": "https://example.com/images/layer2_title.png"}
   ]
 }
 ```
@@ -490,12 +490,12 @@ for part in resp.json()["candidates"][0]["content"]["parts"]:
 
 ### 分层 SVG 矢量图直出（`output_format: "svg"` / `SVG_LAYERING`）
 
-香蕉 3 自建满血节点现已完整打通官方分层矢量生成（`svg_layering`），可直接输出包含独立 `<g>` 图层分组、`<defs>` 渐变与可编辑 `<text>` 文本节点的真矢量 **`image/svg+xml`（`.svg`）** 文件，适用于品牌 Logo 徽章、扁平 UI 图标、矢量插画与架构标识。
+香蕉 3 支持 Google 官方分层矢量生成（`SVG_LAYERING`），可直接输出包含独立 `<g>` 图层分组、`<defs>` 渐变与可编辑 `<text>` 文本节点的真矢量 **`image/svg+xml`（`.svg`）** 文件，适用于品牌 Logo 徽章、扁平 UI 图标、矢量插画与架构标识。
 
 <Tabs items={['OpenAI Images（推荐）', 'Gemini 原生协议']}>
 <Tab>
 
-在 `POST /v1/images/generations`（或 `/v1/images/edits`）中将 `output_format` 设为 `"svg"`，平台会自动启用 `svg_layering` 并将生成的 `.svg` 矢量文件上传至 R2 CDN 返回直链（或通过 `response_format: "b64_json"` 返回 SVG UTF-8 字节的 Base64）：
+在 `POST /v1/images/generations`（或 `/v1/images/edits`）中将 `output_format` 设为 `"svg"`，平台会自动启用 `SVG_LAYERING` 并将生成的 `.svg` 矢量文件上传至 R2 CDN 返回直链（或通过 `response_format: "b64_json"` 返回 SVG UTF-8 字节的 Base64）：
 
 ```bash
 curl https://api.klong.lat/v1/images/generations \
@@ -517,7 +517,7 @@ curl https://api.klong.lat/v1/images/generations \
   "created": 1797015600,
   "data": [
     {
-      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/img/2026-12-11/e2209741e4d245d088a8dd5d0f60a3ac.svg"
+      "url": "https://example.com/images/logo-badge.svg"
     }
   ]
 }
@@ -526,7 +526,7 @@ curl https://api.klong.lat/v1/images/generations \
 </Tab>
 <Tab>
 
-直连满血自建节点调用 Gemini `:generateContent` 时，可在 `generationConfig.imageConfig.task` 传入 `"SVG_LAYERING"`（同时返回 `image/svg+xml` 矢量源码 Part 与 `image/png` 光栅预览 Part）：
+使用 Gemini `:generateContent` 调用时，可在 `generationConfig.imageConfig.task` 传入 `"SVG_LAYERING"`（同时返回 `image/svg+xml` 矢量源码 Part 与 `image/png` 光栅预览 Part）：
 
 ```json
 {
@@ -554,7 +554,7 @@ curl https://api.klong.lat/v1/images/generations \
 
 ---
 
-## 5. 局部遮罩重绘（Mask Inpainting）、自定义宽高与 GIF 动图
+## 5. 局部遮罩重绘（Mask Inpainting）
 
 ### 局部遮罩重绘（`mask` Inpainting）
 
@@ -620,24 +620,6 @@ Gemini 原生接口支持通过图片 Part 的 `imageMetadata.referenceType` 显
 
 </Tab>
 </Tabs>
-
-### 自定义 64 倍数像素宽高与多帧 GIF 动图（满血自建节点扩展）
-
-直连香蕉 3 满血引擎节点时，还额外支持两项原生高阶输出能力：
-
-- **自定义任意像素宽高直出（`256`–`4096`，`64` 的倍数）**：当 `size`（如 `"768x512"`、`"1280x768"`）或 `imageConfig.imageSize` 的宽与高均位于 `256`–`4096` 之间且为 `64` 的整数倍（且未被更高档位的 `quality` 覆盖）时，引擎会将精确像素宽高直传底层模型原生生成；其余非 64 倍数尺寸则自动按最近比例生成后无损缩放。
-- **多帧循环 `GIF` 动图直出（`output_format: "gif"`）**：在 `/v1/images/generations` 或 `/v1/images/edits` 中指定 `"output_format": "gif"`，可通过 `"frame_count"`（`2`–`16` 帧，默认 `9` 帧）与 `"frame_duration_ms"`（每帧停留毫秒数，默认 `200` ms）让模型在单次响应中生成连贯序列帧并自动编码为循环 `GIF89a` 动图（若搭配 `"background": "transparent"` 还会自动保留 GIF 透明通道）：
-
-```json
-{
-  "model": "nano-banana-3",
-  "prompt": "像素风篝火火焰跳动循环小动画，机位与构图固定",
-  "output_format": "gif",
-  "frame_count": 6,
-  "frame_duration_ms": 160,
-  "background": "transparent"
-}
-```
 
 ---
 
@@ -778,23 +760,23 @@ curl https://api.klong.lat/v1/images/tasks \
 
 ---
 
-## 7. OpenAI 与异步协议满血参数对照表
+## 7. OpenAI 与异步协议参数对照表
 
-使用画图分组或香蕉分组调用 `POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions`、`POST /v1/responses` 或 `POST /v1/images/tasks` 时，支持以下完整扩展参数（**分辨率解析优先级**：`image_size` / `resolution` / `imageSize` > `size` 档位或像素长边 > `quality` > 默认 `1K`）：
+使用画图分组或香蕉分组调用 `POST /v1/images/generations`、`POST /v1/images/edits`、`POST /v1/chat/completions`、`POST /v1/responses` 或 `POST /v1/images/tasks` 时，支持以下官方标准参数与网关快捷兼容参数（**分辨率解析优先级**：显式 `image_size` / `resolution` 优先；未显式指定时，取 `size` 像素推导档位与 `quality` 映射档位中的较高者；均未传默认 `1K`）：
 
-| 分辨率目标档位 | `image_size` / `resolution` / `size` 档位写法 | 像素 `size` 长边自动映射 | `quality` 映射 |
+| 分辨率目标档位 | `image_size` / `resolution` 档位写法（快捷兼容） | 像素 `size` 面积自动推导（OpenAI 官方） | `quality` 映射 |
 | --- | --- | --- | --- |
-| **`1K`**（默认） | `"1K"`、`"1024"`、`"1024px"`、`"IMAGE_SIZE_ONE_K"` | 长边 `< 1800px` | 省略、`"low"`、`"standard"`、`"auto"` |
-| **`2K`** | `"2K"`、`"2048"`、`"2048px"`、`"IMAGE_SIZE_TWO_K"` | 长边 `1800`–`3499px` | `"medium"` / `"hd"` |
-| **`4K`** | `"4K"`、`"4096"`、`"4096px"`、`"IMAGE_SIZE_FOUR_K"` | 长边 `3500`–`6999px` | `"high"` |
-| **`8K`**（香蕉 3 独占） | `"8K"`、`"8192"`、`"8192px"`、`"IMAGE_SIZE_EIGHT_K"` | 长边 `>= 7000px` | `"max"` / `"xhigh"` |
+| **`1K`**（默认） | `"1K"`、`"1024"`、`"1024px"`、`"IMAGE_SIZE_ONE_K"` | 如 `1024x1024`、`1536x1024` | 省略、`"low"`、`"standard"`、`"auto"` |
+| **`2K`** | `"2K"`、`"2048"`、`"2048px"`、`"IMAGE_SIZE_TWO_K"` | 如 `2048x2048`、`1920x1080`、`2560x1440` | `"medium"` / `"hd"` |
+| **`4K`** | `"4K"`、`"4096"`、`"4096px"`、`"IMAGE_SIZE_FOUR_K"` | 如 `3840x2160`、`4096x4096` | `"high"` |
+| **`8K`**（香蕉 3 独占） | `"8K"`、`"8192"`、`"8192px"`、`"IMAGE_SIZE_EIGHT_K"` | 如 `7680x4320`、`8192x8192` | `"max"` / `"xhigh"`（快捷扩展） |
 
 | OpenAI / 异步参数 | 对应 Gemini 原生字段 | 取值与说明 |
 | --- | --- | --- |
-| `image_size` | `imageConfig.imageSize` | `"1K"`、`"2K"`、`"4K"`、**`"8K"`**（兼容别名 `resolution`、`imageSize`；或按上表通过 `quality` / 像素 `size` 触发） |
-| `size` | `imageConfig.imageSize` / `aspectRatio` | 明确像素宽高如 `"1024x1024"`、`"2560x1440"`（自动按长边映射档位并按最近对数比例吸附 `aspectRatio`），也兼容比例或档位字面量 |
-| `aspect_ratio` | `imageConfig.aspectRatio` | `1:1`、`2:3`、`3:2`、`3:4`、`4:3`、`4:5`、`5:4`、`9:16`、`16:9`、`21:9`、`9:21` 及超长宽比 `1:4`、`4:1`、`1:8`、`8:1`（改图或图层拆解省略该字段时自动保持原图比例） |
-| `background` | `imageConfig.background` | `"transparent"`（输出真 RGBA PNG 或透明 GIF）、`"opaque"`、`"auto"` |
+| `image_size` | `imageConfig.imageSize` | `"1K"`、`"2K"`、`"4K"`、**`"8K"`**（网关快捷别名 `resolution`、`imageSize`；或按上表通过 `quality` / 像素 `size` 触发） |
+| `size` | `imageConfig.imageSize` / `aspectRatio` | OpenAI 标准像素宽高如 `"1024x1024"`、`"1536x1024"`、`"2560x1440"`（自动推导档位并按最近对数比例吸附至官方 14 种 `aspectRatio`） |
+| `aspect_ratio` | `imageConfig.aspectRatio` | Google 官方 14 种比例：`1:1`、`2:3`、`3:2`、`3:4`、`4:3`、`4:5`、`5:4`、`9:16`、`16:9`、`21:9` 及超长宽比 `1:4`、`4:1`、`1:8`、`8:1`（改图或图层拆解省略该字段时自动保持原图比例） |
+| `background` | `imageConfig.background` | `"transparent"`（输出真 RGBA PNG）、`"opaque"`、`"auto"` |
 | `task` | `imageConfig.task` | `"upscale"`（官方无损构图直超分，须省略 `prompt` 与 `aspect_ratio`）、`"svg_layering"`（分层矢量图） |
 | `mask` | `parts[].imageMetadata.referenceType: "MASK"` | `/v1/images/edits` 局部重绘遮罩（透明像素 `alpha = 0` 为重绘区）；支持 multipart `mask` 文件或 JSON URL / Data URL |
 | `thinking_level` / `reasoning_effort` | `thinkingConfig.thinkingLevel` | `"minimal"`、`"low"`、`"medium"`（默认）、`"high"`（自动转大写，兼容 `thinkingLevel` / `thinkingConfig`） |
@@ -803,7 +785,7 @@ curl https://api.klong.lat/v1/images/tasks \
 | `file` / `files` / `file_url` | `parts[].inlineData` (`application/pdf`) | PDF 文档输入；multipart 传 `-F "file=@report.pdf"`，JSON 传 `"file_url": "https://..."` |
 | `video` / `video_url` | `parts[].inlineData` (`video/mp4`) | 视频文件输入；multipart 传 `-F "video=@clip.mp4"`，JSON 传 `"video_url": "https://..."` |
 | `youtube_url` | `parts[].fileData` (`video/*`) | 公开 YouTube 视频链接（支持 `youtube.com/watch?v=...`、`youtu.be/...`、`youtube.com/shorts/...`） |
-| `output_format` + `output_compression` | `responseFormat.image.mimeType` / `imageConfig.outputMimeType` | `"png"`、`"jpeg"`、`"webp"`、**`"svg"`**（分层 SVG 矢量直出）、**`"gif"`**（多帧循环动图，可配 `frame_count: 2..16` 与 `frame_duration_ms`）；`output_compression` 取 `0`–`100` |
+| `output_format` + `output_compression` | `imageConfig.imageOutputOptions` / `responseFormat.image.mimeType` | `"png"`、`"jpeg"`、`"webp"`、**`"svg"`**（分层 SVG 矢量直出；**不支持 `"gif"`**）；`output_compression` 取 `0`–`100` |
 
 ---
 
@@ -812,6 +794,7 @@ curl https://api.klong.lat/v1/images/tasks \
 | 现象或报错信息 | 原因分析 | 解决方法 |
 | --- | --- | --- |
 | `400 INVALID_ARGUMENT`（调用 `UPSCALE` 时） | 同时传了文字 `prompt` / `text`、传了 `aspectRatio`，或拿低于 `2K` 的小图直接直超 `8K` | `UPSCALE` 仅传图片、去掉文字提示词；`1K` 小图先直超 `"2K"` 再直超 `"8K"` |
-| `400 INVALID_ARGUMENT`（调用 `TRANSPARENT` 时） | 同时请求了 `"output_format": "jpeg"` 或 `IMAGE_JPEG` | 透明通道必须使用 `PNG`（默认）、`WebP` 或 `GIF`，删除 `jpeg` 格式限制 |
+| `400 INVALID_ARGUMENT`（调用 `TRANSPARENT` 时） | 同时请求了 `"output_format": "jpeg"` 或 `IMAGE_JPEG` | 透明通道必须使用 `PNG`（默认）或 `WebP`，删除 `jpeg` 格式限制 |
+| `400` 提示 `gif is not supported` | 在香蕉 / Gemini 模型上请求了 `output_format: "gif"` | Gemini 图像协议不支持 GIF 动图，请改用 `png` / `jpeg` / `webp` / `svg`（如需 GIF 请使用 GPT Image 2.6） |
 | `:generateContent` 传 `task: "SVG_LAYERING"` 报 `only UPSCALE is supported` | 请求经过了外层网关对 Gemini `task` 枚举的白名单校验或命中了纯光栅节点 | 改用 OpenAI `POST /v1/images/generations` 并传 `"output_format": "svg"` 调用分层 SVG 直出 |
 | `4K` / `8K`、SVG 矢量或多图层拆解客户端超时断连 | 超高分辨率、复杂矢量路径与多图层单次输出达 `3780`–`11340` tokens，耗时通常在 `30`–`75s` | 同步调用将 HTTP 客户端 `timeout` 调至 `300s` 以上，或改用 `POST /v1/images/tasks` 异步轮询 |

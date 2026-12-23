@@ -3,12 +3,12 @@ title: 下游 New API 站长一键对接插件
 description: 面向下游 New API 站点管理员的官方异步画图任务插件与同步透传渠道配置指南
 ---
 
-如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的二级或企业内部 API 站点，可以通过以下两种方式在 **2 分钟内**完整接入小恐龙全系画图模型（含满血 **`nano-banana-3` 8K / 真透明背景 / 无损直超分 / 多图层拆解 / PDF 与视频多模态生图**、**`midjourney-v8.2`**、**`seedream-5.5`**、**`grok-imagine-image-2.0`** 与 **`gpt-image-2.6`** 全系列）：
+如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的二级或企业内部 API 站点，可以通过以下两种方式在 **2 分钟内**完整接入小恐龙全系画图模型（含 **`nano-banana-3` 8K / 真透明背景 / 无损直超分 / 多图层拆解 / PDF 与视频多模态生图**、**`midjourney-v8.2`**、**`seedream-5.5`**、**`grok-imagine-image-2.0`** 与 **`gpt-image-2.6`** 全系列）：
 
 1. **异步画图任务插件 `klong-image-partner.js`（`v1.2.1`，强烈推荐）**：一键开通 `POST /v1/images/tasks` 与 `GET /v1/images/tasks/{task_id}` 异步队列接口，**完美规避 Midjourney 经济队列、4K / 8K、多图层拆解与 PDF / 视频生图的长连接超时问题**；免对象存储支持本地图片 / PDF / MP4 直传，支持按张与按次（`midjourney-v8.2`）精准结算，失败自动全额退费。
 2. **同步 OpenAI / Gemini 透传渠道（免插件可并行开启）**：新建标准 `OpenAI` 或 `Google Gemini` 渠道并开启「透传请求体」，即可同步对外提供 `/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`、`/v1/responses` 与香蕉系列 Gemini 原生 `:generateContent`。
 
-> **提示**：如果你是普通业务开发者、脚本调用或 AI 客户端用户（非搭建 New API 中转站），**无需下载此插件**，直接阅读 [异步任务生图接口](/docs/image/async-tasks) 或 [香蕉 3 满血指南](/docs/image/nano-banana-3) 调用接口即可。
+> **提示**：如果你是普通业务开发者、脚本调用或 AI 客户端用户（非搭建 New API 中转站），**无需下载此插件**，直接阅读 [异步任务生图接口](/docs/image/async-tasks) 或 [香蕉 3 专篇](/docs/image/nano-banana-3) 调用接口即可。
 
 ---
 

@@ -119,8 +119,7 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
     "generationConfig": {
       "responseModalities": ["TEXT"],
       "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"}
-    },
-    "output_format": "png"
+    }
   }'
 ```
 
@@ -147,9 +146,11 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
 }
 ```
 
-`text` 是纯 URL，不是 Markdown 图片语法。它和 `file_data.file_uri` 指向**同一张图片**；没有 `inline_data`，不会附带整张图片的 Base64。
+`text` 是纯 URL，不是 Markdown 图片语法。它和 `file_data.file_uri` 指向**同一张图片**；不会附带整张图片的 Base64。
 
-客户端优先读取 `file_data.file_uri`，不要再把相同的 `text` 当作第二张图展示。只有没有结构化图片字段时才考虑从文本中读取 URL，并按 URL 去重。需要长期保留的图片请及时保存；下载失败时先重试原 URL，不要直接重新生图。
+若需要严格对齐 Google 官方 REST 风格的外链交付，也可以在 `generationConfig.responseFormat.image` 中传入 `"delivery": "URI"`（保持 `responseModalities: ["IMAGE"]`），网关会自动将成品转存至 R2 图床，并按官方驼峰格式在 `parts[].fileData`（`mimeType` / `fileUri`）中返回公开直链，不再重复附带 `text` URL。
+
+客户端优先读取 `fileData.fileUri` 或 `file_data.file_uri`，不要再把相同的 `text` 当作第二张图展示。只有没有结构化图片字段时才考虑从文本中读取 URL，并按 URL 去重。需要长期保留的图片请及时保存；下载失败时先重试原 URL，不要直接重新生图。
 
 ## 文生图：返回 Base64
 
@@ -164,8 +165,7 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
   "generationConfig": {
     "responseModalities": ["IMAGE"],
     "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"}
-  },
-  "output_format": "png"
+  }
 }
 ```
 
@@ -178,8 +178,8 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
     "content": {
       "role": "model",
       "parts": [
-        {"inline_data": {
-          "mime_type": "image/png",
+        {"inlineData": {
+          "mimeType": "image/png",
           "data": "<PNG_BASE64>"
         }}
       ]
@@ -191,39 +191,38 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
 }
 ```
 
-`inline_data.data` 是图片字节的 Base64，不含 `data:image/png;base64,` 前缀。不同时返回图片 URL。图片数据字段使用 snake_case；`finishReason`、`modelVersion`、`responseId` 保持示例中的命名。
+`inlineData.data` 是图片字节的 Base64，不含 `data:image/png;base64,` 前缀。不同时返回图片 URL。网关统一按 Google 官方 REST 规范以 camelCase（`inlineData.mimeType` / `inlineData.data`）返回（客户端解析时建议同时兼容 `inlineData` 与 `inline_data`）。
 
 ### 选择规则
 
-| `generationConfig.responseModalities` | 默认策略分组的交付结果 |
+| 请求设置 | 默认策略分组的交付结果 |
 | --- | --- |
-| `["TEXT"]` | 纯文本 URL + `file_data`，两处引用同一张图 |
-| `["IMAGE"]` | 仅 `inline_data` Base64 |
-| `["TEXT", "IMAGE"]` | 仅 `inline_data` Base64，不是两种交付同时返回 |
+| `responseModalities: ["IMAGE"]` + `responseFormat.image.delivery: "URI"` | **官方 URI 交付**：网关转存 R2 后返回官方驼峰 `fileData`（`mimeType` / `fileUri`） |
+| `responseModalities: ["TEXT"]` | 兼容外链交付：纯文本 URL + `file_data`，两处引用同一张图 |
+| `responseModalities: ["IMAGE"]` | 仅 `inlineData` Base64 |
+| `responseModalities: ["TEXT", "IMAGE"]` | 仅 `inlineData` Base64，不是两种交付同时返回 |
 | 不传或空数组 | 使用分组默认交付方式 |
 
-优先级是：**分组强制策略 > 本次请求的 modalities > 分组默认策略**。例如“强制 URL”分组即使收到 `["IMAGE"]`，仍返回 URL。2026 年 9 月 24 日的线上抽样中，省略 modalities 返回 URL；这只是当时分组的默认值，不表示每个部署都相同。
+优先级是：**分组强制策略 > 本次请求的 `responseFormat.image.delivery` / `responseModalities` > 分组默认策略**。例如“强制 URL”分组即使收到 `["IMAGE"]`，仍返回 URL。
 
-Gemini 路由忽略顶层 `response_format` 和 `responseFormat`，不要用它们控制返回。当前没有 `both` 交付模式。返回方式以当前实例和分组配置为准。
+Gemini 路由忽略 OpenAI 顶层 `response_format` 和 `output_format`，请使用下方官方 `generationConfig.imageConfig` 或 `generationConfig.responseFormat.image` 字段控制格式与交付。当前没有 `both` 交付模式。返回方式以当前实例和分组配置为准。
 
 ## 比例、分辨率与编码
 
 | 字段 | 用途 |
 | --- | --- |
-| `generationConfig.imageConfig.aspectRatio` | 比例，如 `1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9`；**`gemini-3.1-flash-image-preview`（香蕉 2）、`gemini-nano-banana-2.1` 与 `gemini-nano-banana-3` 均额外原生支持 `1:4`、`4:1`、`1:8`、`8:1` 超长宽比**（调用 `UPSCALE` 时须省略） |
+| `generationConfig.imageConfig.aspectRatio` | Google 官方 14 种比例：`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9`；**`gemini-3.1-flash-image-preview`（香蕉 2）、`gemini-nano-banana-2.1` 与 `gemini-nano-banana-3` 均额外原生支持 `1:4`、`4:1`、`1:8`、`8:1` 超长宽比**（调用 `UPSCALE` 时须省略） |
 | `generationConfig.imageConfig.imageSize` | 分辨率档位：`512`（`gemini-3.1-flash-image-preview` 极速档）、`1K`、`2K`、`4K`，以及 **`8K`（仅 `gemini-nano-banana-3` 支持）** |
+| `generationConfig.imageConfig.imageOutputOptions` | 官方输出编码配置：`{"mimeType": "image/png" \| "image/jpeg", "compressionQuality": 0..100}`（不支持 `image/gif`） |
+| `generationConfig.responseFormat.image` | 官方响应格式配置：支持 `aspectRatio`、`imageSize`、`mimeType`（`IMAGE_PNG` / `IMAGE_JPEG`）、`background` 及 **`delivery: "URI"`**（返回 R2 托管的 `fileData.fileUri`） |
 | `generationConfig.thinkingConfig` | 思考推理控制：`{"thinkingLevel": "MINIMAL" \| "LOW" \| "MEDIUM" \| "HIGH", "includeThoughts": false}`（香蕉 2 / 2.1 / Pro / 3 支持） |
 | 顶层 `tools` | Google 实时搜索联网增强：`[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]`（网页 + 图片搜索联网，香蕉 2 / 2.1 / 3 支持；Pro 支持 `webSearch`） |
 | `generationConfig.imageConfig.background` | 背景透明控制（`gemini-nano-banana-3` 专属）：`AUTO`、`TRANSPARENT`（输出真 RGBA PNG）、`OPAQUE` |
 | `generationConfig.imageConfig.task` | 专用图像任务（`gemini-nano-banana-3` 专属）：`UPSCALE`（纯图片无提示词直超分）、`SVG_LAYERING`（详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
-| `generationConfig.responseFormat.image.mimeType` | 原生输出格式约束（如 `IMAGE_PNG`、`IMAGE_JPEG`，多图层拆解传 `IMAGE_PNG` 可将底图与前景统一输出为无损 PNG） |
-| 顶层 `output_format` | 平台转码扩展：`png`、`jpeg`、`webp`；`jpg` 等同于 `jpeg` |
 
-比例和档位可以只传其中一项；都省略时交由上游选择。不要用 `aspectRatio: "auto"` 表示自动比例，应省略该字段。档位不等同于精确像素：本轮 Flash 的 `16:9 + 2K` 实测为 `2752×1536`，不是固定 `2048×1152`。4K 未在本轮实测，不承诺所有渠道都支持。
+比例和档位可以只传其中一项；都省略时交由上游选择。不要用 `aspectRatio: "auto"` 表示自动比例，应省略该字段。档位不等同于精确像素（例如 `16:9 + 2K` 通常输出 `2752×1536` 级别，实际像素由模型决定）。
 
-本平台也接受顶层 `size`、`aspect_ratio`、`image_size`。同一项顶层参数优先于 `imageConfig`；明确像素 `size` 优先于比例与档位。面向 Gemini 原生上游时，像素目标会转换为适用的比例和档位，最终是否精确缩放取决于渠道配置。完整规则见[图片参数说明](/docs/image/openai-parameters)。
-
-`output_format` 是平台扩展，与 URL/Base64 独立。省略时保留处理后的编码；返回的 `mime_type` 应用于识别实际编码，不要仅凭扩展名判断。前置中转须保留该字段。不要把这里的平台扩展当作所有 Gemini 上游都直接支持的参数。
+请优先按 Google 官方结构写入 `generationConfig.imageConfig` 与 `generationConfig.responseFormat.image`。OpenAI 兼容接口的快捷别名（如 `aspect_ratio`、`image_size`、`output_format`）请参见[图片参数说明](/docs/image/openai-parameters)。
 
 ## Python：读取一张图片
 
@@ -239,8 +238,10 @@ response = requests.post(
     headers={"Authorization": "Bearer <API_KEY>"},
     json={
         "contents": [{"parts": [{"text": "木桌上的红苹果"}]}],
-        "generationConfig": {"responseModalities": ["IMAGE"]},
-        "output_format": "png",
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"},
+        },
     },
     timeout=300,
 )
@@ -271,7 +272,7 @@ if image_count == 0:
     raise RuntimeError("响应没有结构化图片字段，请检查文本、finishReason 和错误日志")
 ```
 
-解析器额外兼容 camelCase 图片字段，便于对接其他上游；本平台标准响应示例采用 snake_case。代码中的 300 秒是客户端示例超时，不是服务端保证完成时间。
+解析器同时兼容 camelCase（Google 官方标准 `inlineData` / `fileData`）与 snake_case（`inline_data` / `file_data`）。代码中的 300 秒是客户端示例超时，不是服务端保证完成时间。
 
 ## 参考图与图片编辑
 
@@ -289,8 +290,7 @@ if image_count == 0:
       {"inlineData": {"mimeType": "image/png", "data": "<PNG_BASE64>"}}
     ]
   }],
-  "generationConfig": {"responseModalities": ["TEXT"]},
-  "output_format": "png"
+  "generationConfig": {"responseModalities": ["TEXT"]}
 }
 ```
 
@@ -418,8 +418,7 @@ curl -N "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:stre
   -H "Content-Type: application/json" \
   -d '{
     "contents": [{"parts": [{"text": "湖边的小木屋，清晨薄雾"}]}],
-    "generationConfig": {"responseModalities": ["TEXT"]},
-    "output_format": "png"
+    "generationConfig": {"responseModalities": ["TEXT"]}
   }'
 ```
 
@@ -430,14 +429,12 @@ data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"http
 
 ```
 
-换成 `["IMAGE"]` 后，图片 part 为 `inline_data`。URL 和 Base64 流式返回均已实测。仍须遵循分组强制策略，并对同一 URL 的两个引用去重。
+换成 `["IMAGE"]` 后，图片 part 为 `inlineData`（若同时传了 `responseFormat.image.delivery: "URI"` 则返回 `fileData`）。仍须遵循分组强制策略，并对同一 URL 的两个引用去重。
 
 每个 `data:` 事件有 `candidates` 外壳，不要把根对象直接当作 `content`。当前发送的是完成图片，不承诺真实生成进度或中间预览帧；SSE 注释和保活不含图片。解析 JSON 后遍历 `candidates[].content.parts[]`，同时处理包含 `error` 的事件；不要只等待 `[DONE]` 才结束。
 
-## 错误、无图与验证边界
+## 错误与无图排查
 
 先检查 HTTP 状态和错误内容；SSE 开始后的失败要检查流内 `error`。排查时保留 `responseId`、请求时间和错误说明，不要记录完整密钥。
 
 上游纯文本或审核响应可能返回 HTTP 200。没有图片时检查实际返回的文本、`finishReason`、`promptFeedback` 等字段，不要仅凭 HTTP 200 判定生图成功，也不要把普通文本当图片。
-
-2026 年 9 月 24 日的平台接口抽样覆盖了 Flash 文生图/图生图、URL/Base64、普通/SSE、PNG/WebP，以及 Pro 文生图 URL 和图生图 Base64。这是已验证的组合，不代表所有参数组合、4K、候选数量或第三方客户端渲染都已通过。

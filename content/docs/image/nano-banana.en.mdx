@@ -44,13 +44,13 @@ When you call any Nano Banana model via OpenAI endpoints (`/v1/images/generation
 
 | OpenAI / Async field | Native Gemini field | Mapping rules & accepted values |
 | --- | --- | --- |
-| `aspect_ratio` / `aspectRatio` / `size` | `generationConfig.imageConfig.aspectRatio` | Uses explicit ratio first (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`, `9:21`, `1:4`, `4:1`, `1:8`, `8:1`); pixel `size` values (e.g. `1920x1080`) snap to the closest valid ratio by log-aspect distance; omitted on reference edits preserves input aspect ratio |
+| `aspect_ratio` / `aspectRatio` / `size` | `generationConfig.imageConfig.aspectRatio` | Uses explicit ratio first (14 official Google ratios: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`, `1:4`, `4:1`, `1:8`, `8:1`); pixel `size` values (e.g. `1920x1080`) snap to the closest valid ratio by log-aspect distance; omitted on reference edits preserves input aspect ratio |
 | `thinking_level` / `reasoning_effort` | `generationConfig.thinkingConfig.thinkingLevel` | `"minimal"` / `"low"` / `"medium"` / `"high"` uppercased automatically; full `thinkingConfig` object also passes through |
 | `google_search` / `web_search` | `tools` | Truthy (`true` / `1`) injects `[{"googleSearch": {}}]` for Web Search Grounding |
 | `image_search` | `tools` | Truthy (`true` / `1`) injects `[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]` for Web + Image Search |
 | `background` (Banana 3 only) | `imageConfig.background` | `"transparent"` -> `"TRANSPARENT"` (true RGBA alpha), `"opaque"` -> `"OPAQUE"` |
 | `task` (Banana 3 only) | `imageConfig.task` | `"upscale"` -> `"UPSCALE"` (omit `prompt` and ratio); `"svg_layering"` or `output_format: "svg"` -> `"SVG_LAYERING"` |
-| `output_format` + `output_compression` | `imageConfig.outputMimeType` / `outputCompressionQuality` / `responseFormat` | `"png"`, `"jpeg"` (`"jpg"`), `"webp"`, `"gif"`, `"svg"` mapped to corresponding MIME types; `output_compression` accepts `0`–`100` |
+| `output_format` + `output_compression` | `imageConfig.imageOutputOptions` / `responseFormat` | `"png"`, `"jpeg"` (`"jpg"`), `"webp"`, `"svg"` (Banana 3 only) mapped to corresponding MIME types (**`"gif"` is not supported**); `output_compression` accepts `0`–`100` |
 | `response_format` | OpenAI delivery selector | Defaults to `"url"` (24h R2 direct URL); `"b64_json"` returns raw Base64 (native Gemini uses `responseModalities: ["TEXT"]` vs `["IMAGE"]`) |
 | `image` / `images` / `file` / `video` / `youtube_url` | `contents[].parts[].inlineData` / `fileData` | URL, Data URL, and multipart images, PDFs, and MP4 videos map to `inlineData`; `youtube_url` maps directly to `fileData` |
 | `n` (`1`–`10`) | Gateway parallel fan-out | When `n > 1`, the gateway fans out `n` parallel `n = 1` upstream requests and merges `data[]` and `usage` |
@@ -204,7 +204,7 @@ Repeat `image[]` for multiple files. Let cURL set the `Content-Type` with its mu
 | `response_format` | URL or Base64 delivery | `"url"`, `"b64_json"` |
 | `output_format` | Actual image file encoding | `"png"`, `"jpeg"`, `"webp"` |
 
-An explicit pixel `size` takes precedence over an accompanying ratio and tier. Alternatively, omit `size` and set `aspect_ratio: "16:9"` with `image_size: "2K"`. The Nano2 output tested on September 24, 2026 was `2752x1536`, not a fixed `2048x1152`. The platform also accepts a ratio or tier alone, subject to upstream capabilities; this test run did not exhaust those combinations or 4K. Exact output pixels depend on the channel's size processing mode; a requested `size` alone does not establish the actual output dimensions.
+An explicit `image_size` / `resolution` tier wins directly; when omitted and both `size` and `quality` are provided, the higher resulting tier wins (e.g., `size: "2048x2048"` + `quality: "high"` resolves to `4K`). Alternatively, omit `size` and pass convenience aliases `aspect_ratio: "16:9"` and `image_size: "2K"` (actual model output pixels such as `2752x1536` depend on the model rather than a fixed `2048x1152`).
 
 `output_format: "webp"` works with either URL or Base64 delivery. Omitting it preserves the image encoding after processing. JPEG conversion places transparent areas on a white background. See [OpenAI image parameters](/en/docs/image/openai-parameters) for precedence, compatibility aliases, and dimension limits.
 
@@ -338,10 +338,8 @@ for index, item in enumerate(result.data):
 
 These responses omit usage and other fields. Images responses differ from Chat Markdown images and Gemini `candidates[].content.parts[]`. Where the channel supports Images streaming, completion events for `stream: true` use `url` or `b64_json` according to the effective delivery policy. URL events are a platform extension; see the format in the [GPT Image series](/en/docs/image/gpt-image-2) guide. This does not mean Images SSE was verified for every Nano model in this test run.
 
-## Verified scope and limitations
-
-Live testing on September 24, 2026 covered Nano2/Pro generation and editing, URL/Base64, and selected PNG/JPEG/WebP combinations. Nano2 standard Chat editing and Chat SSE were also tested; SSE initially returned 400 and succeeded on retry. This does not establish error-free behavior for every model and protocol combination.
+## Scope and notes
 
 - Both synchronous and async endpoints support `n = 1`–`10` batching (prefer `/v1/images/tasks` for `n > 1` or `4K`/`8K` to avoid client timeouts); reference-image count and output-image count are independent.
-- `nano-banana-3` natively supports `background: "transparent"` (true RGBA PNG), `8K` (`image_size: "8K"` or `quality: "max"`), `task: "upscale"` lossless upsampling, `output_format: "svg"` layered vectors, `output_format: "gif"` animations, and `mask` inpainting (see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)); earlier Nano models do not support these Banana 3 exclusive fields.
+- `nano-banana-3` natively supports `background: "transparent"` (true RGBA PNG), `8K` (`image_size: "8K"` or `quality: "max"`), `task: "upscale"` lossless upsampling, `output_format: "svg"` layered vectors, and `mask` inpainting (see the [Nano Banana 3 Guide](/en/docs/image/nano-banana-3); animated `gif` is not supported on Gemini / Banana models); earlier Nano models do not support these Banana 3 exclusive fields.
 - OpenAI Chat (`/v1/chat/completions`) and Responses (`/v1/responses`) are fully enabled with SSE streaming across all 6 Banana models; see [Chat and Responses images](/en/docs/image/openai-chat-responses).

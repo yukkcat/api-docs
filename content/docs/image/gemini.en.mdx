@@ -119,8 +119,7 @@ curl "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:generat
     "generationConfig": {
       "responseModalities": ["TEXT"],
       "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"}
-    },
-    "output_format": "png"
+    }
   }'
 ```
 
@@ -147,9 +146,11 @@ Example response, with placeholder IDs/URLs and usage omitted:
 }
 ```
 
-`text` is a plain URL, not a Markdown image. It and `file_data.file_uri` refer to **the same image**. There is no `inline_data` or full Base64 payload.
+`text` is a plain URL, not a Markdown image. It and `file_data.file_uri` refer to **the same image** without a full Base64 payload.
 
-Prefer `file_data.file_uri` when displaying the result. Do not display the identical `text` URL as a second image. Only consider a text URL when no structured image field is available, and deduplicate URLs. Save images you need to retain; if downloading fails, retry the original URL before generating again.
+For strict Google REST-style URI delivery, you may also pass `"delivery": "URI"` inside `generationConfig.responseFormat.image` (with `responseModalities: ["IMAGE"]`): the gateway hosts the output in R2 and returns official camelCase `parts[].fileData` (`mimeType` / `fileUri`) without adding a duplicate `text` URL part.
+
+Prefer `fileData.fileUri` or `file_data.file_uri` when displaying the result. Do not display the identical `text` URL as a second image. Only consider a text URL when no structured image field is available, and deduplicate URLs. Save images you need to retain; if downloading fails, retry the original URL before generating again.
 
 ## Generate an image: Base64 delivery
 
@@ -164,8 +165,7 @@ Keep the request structure and change only `responseModalities` to `["IMAGE"]`:
   "generationConfig": {
     "responseModalities": ["IMAGE"],
     "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"}
-  },
-  "output_format": "png"
+  }
 }
 ```
 
@@ -178,8 +178,8 @@ Example response:
     "content": {
       "role": "model",
       "parts": [
-        {"inline_data": {
-          "mime_type": "image/png",
+        {"inlineData": {
+          "mimeType": "image/png",
           "data": "<PNG_BASE64>"
         }}
       ]
@@ -191,39 +191,38 @@ Example response:
 }
 ```
 
-`inline_data.data` contains Base64 image bytes without a `data:image/png;base64,` prefix. No image URL is returned alongside it. Image data fields use snake_case; `finishReason`, `modelVersion`, and `responseId` retain the spelling shown above.
+`inlineData.data` contains Base64 image bytes without a `data:image/png;base64,` prefix. No image URL is returned alongside it. The gateway returns official Google REST camelCase (`inlineData.mimeType` / `inlineData.data`); client parsers should still accept both camelCase and snake_case.
 
 ### Selection rules
 
-| `generationConfig.responseModalities` | Result under a default group policy |
+| Request configuration | Result under a default group policy |
 | --- | --- |
-| `["TEXT"]` | Plain URL text + `file_data`, both referring to one image |
-| `["IMAGE"]` | Only `inline_data` Base64 |
-| `["TEXT", "IMAGE"]` | Only `inline_data` Base64, not both delivery modes |
+| `responseModalities: ["IMAGE"]` + `responseFormat.image.delivery: "URI"` | **Official URI delivery**: gateway stores to R2 and returns camelCase `fileData` (`mimeType` / `fileUri`) |
+| `responseModalities: ["TEXT"]` | Compatibility URL delivery: plain URL text + `file_data`, both referring to one image |
+| `responseModalities: ["IMAGE"]` | Only `inlineData` Base64 |
+| `responseModalities: ["TEXT", "IMAGE"]` | Only `inlineData` Base64, not both delivery modes |
 | Omitted or an empty array | Group default delivery |
 
-Priority: **group force policy > request modalities > group default**. For example, a force-URL group returns a URL even for `["IMAGE"]`. In the September 24, 2026 live sample, omitting modalities returned a URL; that was the tested group's default, not a universal deployment default.
+Priority: **group force policy > request `responseFormat.image.delivery` / `responseModalities` > group default**. For example, a force-URL group returns a URL even for `["IMAGE"]`.
 
-Gemini routes ignore top-level `response_format` and `responseFormat`; do not use them to select delivery. There is no current `both` mode. Delivery follows the configuration of the current instance and group.
+Gemini routes ignore OpenAI top-level `response_format` and `output_format`; use official `generationConfig.imageConfig` or `generationConfig.responseFormat.image` fields below. There is no `both` mode. Delivery follows the configuration of the current instance and group.
 
 ## Ratio, resolution, and encoding
 
 | Field | Purpose |
 | --- | --- |
-| `generationConfig.imageConfig.aspectRatio` | Ratio such as `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`; **`gemini-3.1-flash-image-preview` (Banana 2), `gemini-nano-banana-2.1`, and `gemini-nano-banana-3` all natively support extreme `1:4`, `4:1`, `1:8`, `8:1` ratios** (omit during `UPSCALE`) |
+| `generationConfig.imageConfig.aspectRatio` | Official 14 Google ratios: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`; **`gemini-3.1-flash-image-preview` (Banana 2), `gemini-nano-banana-2.1`, and `gemini-nano-banana-3` also natively support extreme `1:4`, `4:1`, `1:8`, `8:1` ratios** (omit during `UPSCALE`) |
 | `generationConfig.imageConfig.imageSize` | Tier: `512` (`gemini-3.1-flash-image-preview` fast tier), `1K`, `2K`, `4K`, plus **`8K` (`gemini-nano-banana-3` only)** |
+| `generationConfig.imageConfig.imageOutputOptions` | Official output encoding options: `{"mimeType": "image/png" \| "image/jpeg", "compressionQuality": 0..100}` (`image/gif` is not supported) |
+| `generationConfig.responseFormat.image` | Official response format selector: supports `aspectRatio`, `imageSize`, `mimeType` (`IMAGE_PNG` / `IMAGE_JPEG`), `background`, and **`delivery: "URI"`** (returns R2-hosted `fileData.fileUri`) |
 | `generationConfig.thinkingConfig` | Thinking effort control: `{"thinkingLevel": "MINIMAL" \| "LOW" \| "MEDIUM" \| "HIGH", "includeThoughts": false}` (Banana 2 / 2.1 / Pro / 3) |
 | Top-level `tools` | Live Google Web & Image Search Grounding: `[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]` (Banana 2 / 2.1 / 3; Pro supports `webSearch`) |
 | `generationConfig.imageConfig.background` | Alpha transparency (`gemini-nano-banana-3` only): `AUTO`, `TRANSPARENT` (RGBA PNG), or `OPAQUE` |
 | `generationConfig.imageConfig.task` | Specialized task (`gemini-nano-banana-3` only): `UPSCALE` (image-only lossless upsampling) or `SVG_LAYERING` (see [Nano Banana 3 Guide](/en/docs/image/nano-banana-3)) |
-| `generationConfig.responseFormat.image.mimeType` | Native output MIME constraint (e.g., `IMAGE_PNG`, `IMAGE_JPEG`; ensures lossless PNG across all layers in layer decomposition) |
-| Top-level `output_format` | Platform transcoding extension: `png`, `jpeg`, or `webp`; `jpg` means `jpeg` |
 
-You can supply a ratio or tier alone. Omitting both leaves selection to the upstream. Omit `aspectRatio` rather than sending `"auto"`. A tier is not an exact pixel size: the Flash `16:9 + 2K` sample returned `2752×1536`, not a fixed `2048×1152`. This round did not test 4K; support is not promised for every channel.
+You can supply a ratio or tier alone. Omitting both leaves selection to the upstream. Omit `aspectRatio` rather than sending `"auto"`. A tier is not an exact pixel size (e.g., `16:9 + 2K` typically produces `2752×1536` class output determined by the model).
 
-The platform also accepts top-level `size`, `aspect_ratio`, and `image_size`. A top-level field takes priority over its `imageConfig` counterpart; an explicit pixel `size` takes priority over ratios and tiers. For a native Gemini upstream, pixel targets map to an applicable ratio and tier; exact final resizing depends on channel configuration. See [image parameters](/en/docs/image/openai-parameters).
-
-`output_format` is a platform extension independent of URL/Base64 delivery. Omitting it preserves the processed encoding. Read the returned `mime_type` rather than inferring the encoding from a filename. An intervening relay must preserve this extension; do not assume every Gemini upstream accepts it directly.
+Always prefer official Google schema fields inside `generationConfig.imageConfig` and `generationConfig.responseFormat.image`. For OpenAI-compatible shortcut aliases (`aspect_ratio`, `image_size`, `output_format`), see [Image Parameters](/en/docs/image/openai-parameters).
 
 ## Python: read an image
 
@@ -239,8 +238,10 @@ response = requests.post(
     headers={"Authorization": "Bearer <API_KEY>"},
     json={
         "contents": [{"parts": [{"text": "A red apple on a wooden table"}]}],
-        "generationConfig": {"responseModalities": ["IMAGE"]},
-        "output_format": "png",
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"},
+        },
     },
     timeout=300,
 )
@@ -271,7 +272,7 @@ if image_count == 0:
     raise RuntimeError("No structured image result; inspect text, finishReason, and error logs")
 ```
 
-The parser additionally accepts camelCase image fields for other upstreams; this platform's standard response examples use snake_case. The 300-second client timeout is an example, not a server completion guarantee.
+The parser accepts both official Google REST camelCase (`inlineData` / `fileData`) and snake_case (`inline_data` / `file_data`). The 300-second client timeout is an example, not a server completion guarantee.
 
 ## Reference images and editing
 
@@ -289,8 +290,7 @@ Editing also calls `generateContent`. Put the prompt and references in the same 
       {"inlineData": {"mimeType": "image/png", "data": "<PNG_BASE64>"}}
     ]
   }],
-  "generationConfig": {"responseModalities": ["TEXT"]},
-  "output_format": "png"
+  "generationConfig": {"responseModalities": ["TEXT"]}
 }
 ```
 
@@ -418,8 +418,7 @@ curl -N "https://api.klong.lat/v1beta/models/gemini-3.1-flash-image-preview:stre
   -H "Content-Type: application/json" \
   -d '{
     "contents": [{"parts": [{"text": "A small cabin beside a lake in morning mist"}]}],
-    "generationConfig": {"responseModalities": ["TEXT"]},
-    "output_format": "png"
+    "generationConfig": {"responseModalities": ["TEXT"]}
   }'
 ```
 
@@ -430,14 +429,12 @@ data: {"candidates":[{"index":0,"content":{"role":"model","parts":[{"text":"http
 
 ```
 
-With `["IMAGE"]`, the image part is `inline_data`. URL and Base64 streaming were both live-tested. Force policies still apply; deduplicate the two references to the same URL.
+With `["IMAGE"]`, the image part is `inlineData` (or `fileData` when `responseFormat.image.delivery: "URI"` is requested). Force policies still apply; deduplicate the two references to the same URL.
 
 Each `data:` event has a `candidates` wrapper; its root is not a `content` object. These are completed images, not a promise of real generation progress or intermediate preview frames. SSE comments and keep-alives contain no image. Parse JSON, iterate over `candidates[].content.parts[]`, and handle events containing `error`. Do not require `[DONE]` to recognize the end of the stream.
 
-## Errors, missing images, and test boundaries
+## Errors and missing images
 
 Check HTTP status and error content first. After SSE begins, inspect stream-level `error` events. Retain the `responseId`, request time, and error message for troubleshooting, but never record a complete API key.
 
 An upstream text-only or safety response may use HTTP 200. If there is no image, inspect the actual text, `finishReason`, `promptFeedback`, and other available fields. HTTP 200 alone is not proof of image generation, and ordinary text is not an image.
-
-The September 24, 2026 platform API sample covered Flash generation/editing, URL/Base64, normal/SSE, PNG/WebP, plus Pro generation to URL and editing to Base64. These are verified combinations, not a claim that every parameter combination, 4K, candidate count, or third-party renderer has passed.

@@ -5,28 +5,37 @@ description: OpenAI 图片请求的尺寸优先级、图片交付方式、真实
 
 [GPT Image 系列](/docs/image/gpt-image-2)、[香蕉 3 专篇](/docs/image/nano-banana-3)与[画图分组（Nano Banana）](/docs/image/nano-banana)共用 OpenAI Images 的基本请求与响应结构：`model`、`prompt`、编辑参考图，以及 `data[].url` / `data[].b64_json`。具体模型和渠道能力以定价页与控制台为准。
 
-本页的实测数字和案例来自 2026-09-24 的历史测试记录，不代表当前所有模型或渠道的承诺。`aspect_ratio`、`image_size` 等属于平台扩展，不代表所有上游原生接受这些字段；当前模型与能力请以[定价页](https://api.klong.lat/pricing)和控制台为准。香蕉分组的 Gemini 字段见[Gemini 协议](/docs/image/gemini)。
+本页说明 OpenAI 图像入口（`/v1/images/*`）的**官方标准字段**以及网关额外提供的**快捷兼容参数**（如 `aspect_ratio`、`image_size` 等）。实际支持的模型与档位请以[定价页](https://api.klong.lat/pricing)和各模型专页为准；香蕉分组的原生 Gemini 协议字段见 [Gemini 协议](/docs/image/gemini)。
 
 ## 字段速查
 
-| 参数 | 作用 | 平台规则与适用范围 |
+### OpenAI 官方标准字段
+
+| 参数 | 作用 | 规则与适用范围 |
 | --- | --- | --- |
-| `model` | 选择模型与渠道 | 使用后台已有名称 |
-| `prompt` | Images 提示词 | 文生图、常规编辑都需要（`nano-banana-3` 调用 `task: "upscale"` 直超分时须省略） |
-| `image` / `reference_images` | 编辑参考图 | JSON URL / Data URL 数组；multipart 使用 `image` 或 `image[]` 文件字段 |
-| `mask` | 局部重绘遮罩 | `/v1/images/edits` 局部编辑遮罩（透明像素 `alpha = 0` 为重绘区）；支持 multipart `mask` 文件或 JSON URL / Data URL |
-| `file` / `file_url`、`video` / `video_url`、`youtube_url` | PDF 文档与视频多模态输入 | 支持多模态输入的香蕉模型（如 `nano-banana-3`）可用；multipart 上传 `file` / `video` 或 JSON 传对应 URL（详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
-| `size` | 明确像素或兼容旧尺寸写法 | `2048x2048` 优先级最高；`nano-banana-3` 满血节点支持 `256`–`4096` 内 `64` 倍数像素直出；也兼容 `16:9`、`2K`、`8K` |
-| `aspect_ratio` | 宽高比 | 正整数比例，如 `1:1`、`16:9`、`9:16`（`nano-banana-3` 另支持 `1:4`、`4:1`、`1:8`、`8:1`；改图或图层拆解省略时保持原图比例） |
-| `image_size` | 分辨率档位 | `512` / `1K` / `2K` / `4K`（`nano-banana-3` 另支持 **`8K`**），大小写不敏感 |
-| `background` | 透明背景控制 | `nano-banana-3` 支持 `"transparent"` / `"opaque"` / `"auto"`（输出真 RGBA PNG 或透明 GIF） |
-| `task` | 专用图像任务 | `nano-banana-3` 支持 `"upscale"`（无损构图直超分）与 `"svg_layering"`（分层矢量图，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
-| `thinking_level` | 思考推理档位 | 支持思考的香蕉模型可传 `"minimal"` / `"low"` / `"medium"` / `"high"`（兼容别名 `reasoning_effort`、`complexity`） |
-| `response_format` | 图片怎样出现在响应里 | Images 使用 `url` 或 `b64_json`；受分组强制策略约束，不可直接套到 Chat |
-| `output_format` | 图片字节的真实编码 | `png` / `jpeg` / `webp`（`jpg` 等同 `jpeg`）；`nano-banana-3` 另支持 **`svg`**（分层矢量图）与 **`gif`**（多帧循环动图，可配 `frame_count`、`frame_duration_ms`） |
-| `quality` | 请求的质量偏好 | 支持的档位及实际应用取决于模型和渠道 |
-| `n` | 请求图片数量 | 推荐 `1`；接收多图参数不保证所有渠道足量交付，Responses 当前固定一张 |
-| `stream` | 使用 SSE 响应 | 发送完成后的图片，不提供中间帧 |
+| `model` | 选择模型与渠道 | 使用后台已有模型名称 |
+| `prompt` | 生图 / 改图提示词 | 文生图、常规编辑必填（`nano-banana-3` 调用 `task: "upscale"` 无损直超分时省略） |
+| `image` | 编辑参考图 | multipart 上传 `image` / `image[]` 文件；JSON 模式下兼容 URL / Data URL |
+| `mask` | 局部重绘遮罩 | `/v1/images/edits` 局部编辑遮罩（透明区 `alpha = 0` 为重绘区）；支持 `gpt-image` 系列及 `nano-banana-3` |
+| `size` | 目标像素尺寸 | 标准 `宽x高`（如 `1024x1024`、`1536x1024`、`2048x2048`）；调用 Gemini 香蕉模型时自动吸附至官方 14 种比例并推导档位 |
+| `quality` | 质量 / 清晰度档位 | GPT Image 原样透传（`low` / `medium` / `high` / `auto`）；调用 Gemini 香蕉模型时映射为清晰度档位：`low`/`standard` -> `1K`、`medium`/`hd` -> `2K`、`high` -> `4K`（兼容扩展 `xhigh`/`max` -> 香蕉 3 `8K`） |
+| `background` | 透明背景控制 | `"transparent"` / `"opaque"` / `"auto"`（`gpt-image` 与 `nano-banana-3` 原生支持输出真 RGBA PNG） |
+| `response_format` | 图片返回载体 | OpenAI 官方原生参数：`url`（网关默认转存 R2 返回直链）或 `b64_json`（裸 Base64）；受分组强制策略约束 |
+| `output_format` | 图片字节编码 | `png` / `jpeg` / `webp`（`jpg` 等同 `jpeg`）；`gpt-image-2.6` 另支持 `gif` / `svg`；`nano-banana-3` 另支持 `svg`（分层矢量图），**不支持 `gif`** |
+| `output_compression` | 压缩质量（0 到 100） | 适用于支持压缩率控制的 `jpeg` / `webp` 输出（如 GPT Image 与香蕉系列） |
+| `n` | 请求图片数量 | 支持 `1`–`10`（具体并发上限取决于分组策略；Responses 当前固定一张） |
+| `stream` | 使用 SSE 响应 | 发送完成后的图片，不提供真实中间帧 |
+
+### 网关兼容快捷参数（双协议 / 画图规则支持）
+
+| 参数 | 作用 | 说明 |
+| --- | --- | --- |
+| `aspect_ratio` | 宽高比快捷写法 | 直接传官方 14 种比例（`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9` 及香蕉 2/2.1/3 专属 `1:4`、`4:1`、`1:8`、`8:1`）；省略时图生图保持原图比例 |
+| `image_size` / `resolution` | 分辨率档位快捷写法 | 直接传 `512` / `1K` / `2K` / `4K`（香蕉 3 另支持 **`8K`**），大小写不敏感；显式传入时优先级高于 `quality` 与 `size` 像素推导 |
+| `images` / `reference_images` | JSON 参考图数组 | JSON 模式下直接传入多张参考图 URL / Data URL 数组 |
+| `task` | 专用图像任务（香蕉 3） | `"upscale"`（无损构图直超分）与 `"svg_layering"`（分层矢量图，详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
+| `thinking_level` | 思考推理档位（香蕉） | 支持思考的香蕉模型可传 `"minimal"` / `"low"` / `"medium"` / `"high"`（别名 `reasoning_effort`、`complexity`） |
+| `file` / `video` / `youtube_url` | 多模态输入（香蕉） | 支持 PDF 与视频理解生图的香蕉模型可用（详见[香蕉 3 专篇](/docs/image/nano-banana-3)） |
 
 ## 尺寸：像素、比例与档位
 
@@ -120,7 +129,7 @@ Images 与本平台 Responses 用 `response_format`；Gemini 用 `generationConf
 | Chat（分组策略控制） | Markdown 图片 URL | Markdown 中的 `data:image/...;base64,...` |
 | 本平台 Responses | 图片工具项 `result` 为 URL | 图片工具项 `result` 为裸 Base64 |
 | Images SSE | 完成事件含 `url` | 完成事件含 `b64_json` |
-| Gemini 普通 / SSE | `parts[].text` 与 `parts[].file_data.file_uri` 引用同一图片 | `parts[].inline_data.data` |
+| Gemini 普通 / SSE | 兼容模式：`parts[].text` 与 `parts[].file_data.file_uri`；官方 `delivery: "URI"`：`parts[].fileData.fileUri` | `parts[].inlineData.data` |
 
 Images SSE 的 URL 完成事件是平台扩展，不要套用只识别 `b64_json` 的解析器。Gemini 两个相同 URL 引用只算一张图；Responses 多个完成事件可能重复携带同一图片项，按 `id` 去重。参见[Chat 与 Responses](/docs/image/openai-chat-responses)。
 
@@ -147,9 +156,9 @@ result = client.images.generate(
 
 | 项目 | 当前边界 |
 | --- | --- |
-| `mask` | 按模型与渠道区分：GPT Image 的编辑接口支持蒙版编辑，限制见 [GPT Image 限制速查](/docs/image/gpt-image-2#限制速查)；Nano Banana 当前不支持，其他模型请查看各自说明，不要仅凭 OpenAI Images 协议推断 |
-| `output_compression` | 当前文档覆盖的接口未将其列为受支持的控制项；实际能力仍以模型和渠道说明为准 |
-| `background` | `nano-banana-3` 原生支持 `"transparent"` / `"opaque"` / `"auto"` 透明背景控制；其余未声明支持的模型不提供该控制 |
+| `mask` | 按模型区分：GPT Image 系列与 `nano-banana-3` 支持 `/v1/images/edits` 局部蒙版编辑，限制见 [GPT Image 专页](/docs/image/gpt-image-2#限制速查) 与 [香蕉 3 专页](/docs/image/nano-banana-3)；其余未声明支持的模型请勿传入 `mask` |
+| `output_compression` | 取值 `0`–`100`，适用于支持压缩率控制的 `jpeg` / `webp` 输出（如 GPT Image 与香蕉系列）；PNG 无损编码会忽略该项 |
+| `background` | `gpt-image` 系列与 `nano-banana-3` 原生支持 `"transparent"` / `"opaque"` / `"auto"` 透明背景控制；其余未声明支持的模型不提供该控制 |
 | `partial_images` | 没有真实生成中间帧；SSE 主要交付完成图片 |
 | 多图 `n` | 请求数量不保证所有模型和渠道都足量交付；检查响应中的实际图片项 |
 | 4K、所有模型与编码组合 | 未穷举验证；不要将单个用例通过视为通用能力保证 |

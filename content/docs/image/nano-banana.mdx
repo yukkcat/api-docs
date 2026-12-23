@@ -44,13 +44,13 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 | OpenAI / 异步参数 | 对应 Gemini 原生字段 | 映射规则与取值 |
 | --- | --- | --- |
-| `aspect_ratio` / `aspectRatio` / `size` | `generationConfig.imageConfig.aspectRatio` | 优先取显式比例（`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9`、`9:21`、`1:4`、`4:1`、`1:8`、`8:1`）；若只传像素 `size`（如 `1920x1080`），按对数宽高比自动吸附到最接近的标准比例；有参考图且省略比例时不强制写 `1:1`，保持原图比例 |
+| `aspect_ratio` / `aspectRatio` / `size` | `generationConfig.imageConfig.aspectRatio` | 优先取显式比例（Google 官方 14 种比例：`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`4:5`、`5:4`、`21:9`、`1:4`、`4:1`、`1:8`、`8:1`）；若只传像素 `size`（如 `1920x1080`），按对数宽高比自动吸附到最接近的官方比例；有参考图且省略比例时不强制写 `1:1`，保持原图比例 |
 | `thinking_level` / `reasoning_effort` | `generationConfig.thinkingConfig.thinkingLevel` | `"minimal"` / `"low"` / `"medium"` / `"high"` 自动转为大写枚举；也支持直接透传 `thinkingConfig` 对象 |
 | `google_search` / `web_search` | `tools` | 传 `true` / `1` 自动注入 `[{"googleSearch": {}}]`（网页搜索联网增强） |
 | `image_search` | `tools` | 传 `true` / `1` 自动注入 `[{"googleSearch": {"searchTypes": {"webSearch": {}, "imageSearch": {}}}}]`（网页 + 图片搜索） |
 | `background`（仅香蕉 3） | `imageConfig.background` | `"transparent"` -> `"TRANSPARENT"`（真 RGBA 透明背景），`"opaque"` -> `"OPAQUE"` |
 | `task`（仅香蕉 3） | `imageConfig.task` | `"upscale"` -> `"UPSCALE"`（直超分，须省略 `prompt` 与比例）；`"svg_layering"` 或 `output_format: "svg"` -> `"SVG_LAYERING"` |
-| `output_format` + `output_compression` | `imageConfig.outputMimeType` / `outputCompressionQuality` / `responseFormat` | `"png"` / `"jpeg"`（`"jpg"`） / `"webp"` / `"gif"` / `"svg"` 对应各自 MIME 类型；`output_compression` 取 `0`–`100` |
+| `output_format` + `output_compression` | `imageConfig.imageOutputOptions` / `responseFormat` | `"png"` / `"jpeg"`（`"jpg"`） / `"webp"` / `"svg"`（仅香蕉 3）对应各自 MIME 类型（**不支持 `"gif"`**）；`output_compression` 取 `0`–`100` |
 | `response_format` | OpenAI 返回字段（非 Gemini 字段） | 默认 `"url"`（返回 24h R2 高速图床直链）；传 `"b64_json"` 返回纯 Base64（Gemini 原生协议用 `responseModalities: ["TEXT"]` / `["IMAGE"]` 控制） |
 | `image` / `images` / `file` / `video` / `youtube_url` | `contents[].parts[].inlineData` / `fileData` | URL、Data URL 与 multipart 上传的参考图、PDF、MP4 自动转为 `inlineData`；`youtube_url` 自动转为 `fileData` 直通 |
 | `n`（`1`–`10`） | 网关并发拆分合并 | 传 `n > 1` 时网关自动拆分为 `n` 路并行 `n = 1` 上游调用并合并 `data[]` 与 `usage` |
@@ -206,7 +206,7 @@ curl https://api.klong.lat/v1/images/edits \
 | `response_format` | URL 或 Base64 交付 | `"url"`、`"b64_json"` |
 | `output_format` | 图片文件的真实编码 | `"png"`、`"jpeg"`、`"webp"` |
 
-明确像素 `size` 优先于同时传入的比例和档位。也可以省略 `size`，改传 `aspect_ratio: "16:9"` 与 `image_size: "2K"`；2026-09-24 的 Nano2 实测输出为 `2752x1536`，不是固定的 `2048x1152`。单独传比例或档位属于平台接受的写法，但仍受上游能力限制；本轮未穷举这些组合或 4K。目标像素是否精确满足取决于渠道的尺寸处理模式，不能仅凭请求中的 `size` 判断实际输出。
+显式传 `image_size` / `resolution` 时直接以其档位为准；未传 `image_size` 而同时传 `size` 与 `quality` 时，按两者中更高的档位解析（例如 `size: "2048x2048"` + `quality: "high"` 解析为 `4K`）。也可以省略 `size`，直接传快捷兼容参数 `aspect_ratio: "16:9"` 与 `image_size: "2K"`（实际输出像素如 `2752x1536` 由模型决定，并非固定 `2048x1152`）。
 
 `output_format: "webp"` 可以与 URL 或 Base64 搭配，和交付方式无关。省略时保留处理后的图片编码；JPEG 转码会将透明区域铺白底。详细优先级、兼容别名和尺寸限制见[OpenAI 图片参数](/docs/image/openai-parameters)。
 
@@ -340,10 +340,8 @@ for index, item in enumerate(result.data):
 
 以上响应省略了用量等字段。Images 返回结构与 Chat 的 Markdown 图片、Gemini 的 `candidates[].content.parts[]` 不同。渠道支持 Images 流式时，`stream: true` 的完成事件按最终交付策略使用 `url` 或 `b64_json`；URL 事件是平台扩展，格式见 [GPT Image 系列](/docs/image/gpt-image-2)。这不表示本轮已验证每个 Nano 模型的 Images SSE。
 
-## 已验证范围与限制
-
-2026-09-24 实测通过 Nano2/Pro 文生图和图生图、URL/Base64，以及部分 PNG/JPEG/WebP 组合。Nano2 还验证了标准 Chat 图生图和 Chat SSE，后者首次返回 400、重试后成功；这不是每种模型与协议组合均无错误的保证。
+## 注意事项与边界
 
 - 同步与异步接口均支持 `n = 1`–`10` 批量生成（推荐 `n > 1` 或 `4K`/`8K` 优先走 `/v1/images/tasks` 异步队列防超时）；输入参考图数量与输出图片数量相互独立。
-- `nano-banana-3` 已原生支持 `background: "transparent"`（输出真 RGBA 透明 PNG）、`8K` 档位（`image_size: "8K"` 或 `quality: "max"`）、`task: "upscale"` 无损直超分、`output_format: "svg"` 分层矢量、`output_format: "gif"` 动图与 `mask` 局部重绘（详见[香蕉 3 专篇](/docs/image/nano-banana-3)）；其余早期香蕉模型不支持这些香蕉 3 专属参数。
+- `nano-banana-3` 已原生支持 `background: "transparent"`（输出真 RGBA 透明 PNG）、`8K` 档位（`image_size: "8K"` 或 `quality: "max"`）、`task: "upscale"` 无损直超分、`output_format: "svg"` 分层矢量与 `mask` 局部重绘（详见[香蕉 3 专篇](/docs/image/nano-banana-3)；Gemini / 香蕉全系均不支持 `gif` 动图）；其余早期香蕉模型不支持这些香蕉 3 专属参数。
 - OpenAI Chat（`/v1/chat/completions`）与 Responses（`/v1/responses`）均已全线打通并支持流式 SSE，完整请求与响应结构见[对话与 Responses 生图](/docs/image/openai-chat-responses)。
