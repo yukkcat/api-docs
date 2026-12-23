@@ -285,8 +285,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
 | `progress` | number / string | 可选，当前生成进度 |
 | `seconds` | string | 可选，视频秒数（字符串形式） |
 | `created_at` / `completed_at` | integer | 可选，Unix 时间戳（秒） |
-| `url` / `video_url` | string | 仅 `completed` 返回，本站 `/v1/videos/{id}/content` 下载地址 |
-| `jm_video_url` | string | 可选，仅 `completed` 且拿到官方直链时返回（可直接打开下载，请勿携带本站 `Authorization` 请求头，并及时转存） |
+| `url` / `video_url` | string | 仅 `completed` 返回，本站 `/v1/videos/{id}/content` 脱敏下载地址 |
 | `error` | object | 仅 `failed` 返回，含 `code` 与 `message` |
 
 <Tabs items={['排队 / 生成中', '已完成 completed', '失败 failed']}>
@@ -315,8 +314,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
   "progress": 100,
   "seconds": "8",
   "url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content",
-  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content",
-  "jm_video_url": "https://example.jimeng.com/video/task_01JExampleTaskId.mp4"
+  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content"
 }
 ```
 

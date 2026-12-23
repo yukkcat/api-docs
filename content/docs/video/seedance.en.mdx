@@ -278,8 +278,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
 | `progress` | number / string | Optional task progress |
 | `seconds` | string | Optional duration string |
 | `created_at` / `completed_at` | integer | Optional Unix timestamps (seconds) |
-| `url` / `video_url` | string | Present when `completed`; `/v1/videos/{id}/content` download URL |
-| `jm_video_url` | string | Optional when `completed`; official direct video URL (download directly without sending your API key, and persist promptly) |
+| `url` / `video_url` | string | Present when `completed`; anonymized `/v1/videos/{id}/content` download URL |
 | `error` | object | Present when `failed`; contains `code` and `message` |
 
 <Tabs items={['queued / in_progress', 'completed', 'failed']}>
@@ -308,8 +307,7 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
   "progress": 100,
   "seconds": "8",
   "url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content",
-  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content",
-  "jm_video_url": "https://example.jimeng.com/video/task_01JExampleTaskId.mp4"
+  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleTaskId/content"
 }
 ```
 

@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.13.1
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.13.2
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -351,10 +351,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, and direct official Seedance video URL (jm_video_url) passthrough & artifact preview.",
-    zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、Seedance 官方视频直链（jm_video_url）透传与直连制品预览。",
+    en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
+    zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.13.1",
+  version: "1.13.2",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -1073,10 +1073,6 @@ export function parseTaskResult(ctx, value, response) {
     taskData: body,
     state: ctx.state,
   };
-  if (status === "SUCCESS") {
-    const jmUrl = extractDirectJimengURL(body);
-    if (jmUrl) result.url = jmUrl;
-  }
   const pct = progressPercent(body, status);
   if (pct !== undefined) result.progress = pct;
   if (status === "FAILURE") result.reason = failureMessage(body);
@@ -1180,11 +1176,6 @@ export function buildContentRequest(ctx) {
   if (ctx.artifactKey !== "video") throw new Error("artifact_not_found");
   const method = String((ctx.clientRequest && ctx.clientRequest.method) || "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD") throw new Error("Content method must be GET or HEAD");
-  const jmUrl = extractDirectJimengURL(ctx.data);
-  if (jmUrl) {
-    // Host automatically forwards Range/If-Range headers and rejects headers on credentialless descriptors.
-    return {url: jmUrl, method, credentialless: true};
-  }
   const upstreamId = requiredString(ctx.upstreamTaskId, "upstreamTaskId");
   return {
     url: endpoint(ctx, "/v1/videos/" + encodeURIComponent(upstreamId) + "/content"),
@@ -1442,19 +1433,12 @@ export const protocols = {
       }
       if (data.seconds !== undefined) result.seconds = String(data.seconds);
       if (task.status === "SUCCESS") {
-        const jmUrl = extractDirectJimengURL(data);
-        if (jmUrl) {
-          result.url = jmUrl;
-          result.video_url = jmUrl;
-          result.jm_video_url = jmUrl;
-        } else {
-          const origin = ctx && typeof ctx.serverAddress === "string" && /^https?:\/\//i.test(ctx.serverAddress.trim())
-            ? ctx.serverAddress.trim().replace(/\/+$/, "")
-            : "";
-          const contentUrl = origin + "/v1/videos/" + encodeURIComponent(task.task_id) + "/content";
-          result.url = contentUrl;
-          result.video_url = contentUrl;
-        }
+        const origin = ctx && typeof ctx.serverAddress === "string" && /^https?:\/\//i.test(ctx.serverAddress.trim())
+          ? ctx.serverAddress.trim().replace(/\/+$/, "")
+          : "";
+        const contentUrl = origin + "/v1/videos/" + encodeURIComponent(task.task_id) + "/content";
+        result.url = contentUrl;
+        result.video_url = contentUrl;
       }
       if (task.status === "FAILURE") {
         result.error = {
