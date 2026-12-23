@@ -11,13 +11,13 @@ Because underlying capabilities differ across routes, the platform splits Seedan
 
 | Track | Naming Rule | Billing | Video Edit / Extend (`edit` / `extend`) | Max Resolution | Best For |
 | --- | --- | --- | --- | --- | --- |
-| **Part 1: Per-Second Series (7 models)** | **No suffix**<br />(e.g., `seedance2.6`, `seedance2.6-flash`, `seedance2.5`, `seedance2.0`) | Per second × resolution tier<br />(2.6 series uses dedicated ref-video rates) | 2.5 / 2.6 series supported (2.6 across all tiers w/ optional img/audio; 2.5 at `480p`/`720p`, 2.5-flash `edit` only; 2.0 series not supported) | Up to **`4K`** | New **`seedance2.6-flash` high-value 720P/1080P**, **`seedance2.6` 4K flagship**, video edit & extend |
+| **Part 1: Per-Second Series (7 models)** | **No suffix**<br />(e.g., `seedance2.6`, `seedance2.6-flash`, `seedance2.5`, `seedance2.0`) | Per second × resolution tier<br />(2.6 series uses dedicated ref-video rates) | 2.5 / 2.6 series supported (2.6 across all tiers w/ optional img/audio; 2.5 at `480p`/`720p`, 2.5-flash `edit` only; 2.0 series not supported) | Up to **`4K`** | New **`seedance2.6-flash` high-value 480P/720P/1080P**, **`seedance2.6` 4K flagship**, video edit & extend |
 | **Part 2: Flat-Rate Per-Clip (1 model)** | **`-fixed` suffix**<br />(`seedance2.5-fixed`) | Fixed `720p` flat rate per clip<br />(`$5.50/clip` for `4-30s`; `$0` ref-video surcharge) | **Not supported** (`generate` only) | Fixed **`720p`** | Cost-effective 15–30s flagship clips at flat pricing (`$0.18/s` at 30s) |
 
 > **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Part 1: Per-Second Series (7 models, no suffix)
 
-Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/`4k` and fast `seedance2.6-flash` at `720p`/`1080p` from `$0.18/s`, both supporting keyframes, reference videos, `edit`, and `extend` across all tiers with output-seconds-only billing) plus **5 full-featured 2.0/2.5 per-second models**.
+Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/`4k` and fast `seedance2.6-flash` at `480p`/`720p`/`1080p` from `$0.09/s`, both supporting keyframes, reference videos, `edit`, and `extend` across all tiers with output-seconds-only billing) plus **5 full-featured 2.0/2.5 per-second models**.
 
 ### 1.1 Capabilities & limits (7 per-second models)
 
@@ -29,7 +29,7 @@ Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/
 | `seedance2.5-flash` | `4-30` s | `480p`, `720p` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto`/`adaptive` | **30** (≤ 10 w/ ref vid) | **5** | **10** (≤ 5 w/ ref vid) | **≤ 40 / 20** | Not enabled on current endpoint | **`edit` only** (`480p`/`720p`, 1 source video; no `extend`) |
 | `seedance2.5` | `4-30` s | `480p`, `720p`, `1080p`, `4k` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto`/`adaptive` | **30** | **10** (current endpoint: `480p`/`720p`) | **10** | **≤ 50** | **Supported** (native face support, up to `4k`; no ref mix) | **Supported** (current endpoint: `480p`/`720p`, 1 source video) |
 | `seedance2.6` | `4-30` s (default `5s`) | `720p`, `1080p`, `4k` (default `720p`) | `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` (no `adaptive`) | **30** | **10** (all tiers incl. `1080p`/`4k`) | **10** | **≤ 50** | **Supported** (`first_frame` / `last_frame`; no ref mix) | **Supported** (all tiers `edit`/`extend`, w/ optional img/audio) |
-| `seedance2.6-flash` | `4-30` s (default `5s`) | `720p`, `1080p` (default `720p`) | `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` (no `adaptive`) | **10** | **5** (all tiers incl. `1080p`) | **5** | **≤ 20** | **Supported** (`first_frame` / `last_frame`; no ref mix) | **Supported** (all tiers `edit`/`extend`, w/ optional img/audio) |
+| `seedance2.6-flash` | `4-30` s (default `5s`) | `480p`, `720p`, `1080p` (default `720p`) | `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` (no `adaptive`) | **10** | **5** (all tiers incl. `1080p`) | **5** | **≤ 20** | **Supported** (`first_frame` / `last_frame`; no ref mix) | **Supported** (all tiers `edit`/`extend`, w/ optional img/audio) |
 
 ### 1.2 Per-second pricing
 
@@ -41,11 +41,11 @@ Includes the new **Seedance 2.6 duo** (flagship `seedance2.6` at `720p`/`1080p`/
 | `seedance2.5-flash` | `$0.20 / s` | `$0.30 / s` | - | - | None | 30s shots + multimodal references + video `edit` |
 | `seedance2.5` | `$0.30 / s` | `$0.47 / s` | `$1.20 / s` | `$2.87 / s` | None | Official flagship 30s 4K + native face support + keyframes + 50 refs + edit/extend |
 | `seedance2.6` | - | `$0.44 / s` (std)<br />`$0.65 / s` (w/ ref video) | `$1.61 / s` (std)<br />`$3.22 / s` (w/ ref video) | `$2.54 / s` (std)<br />`$5.07 / s` (w/ ref video) | **Dedicated ref-video tier** (billed on output seconds only; ref-video duration not added) | **Next-gen 2.6 HD flagship**: 720P–4K ref video + keyframes + edit/extend, lower 4K rate than 2.5 |
-| `seedance2.6-flash` | - | **`$0.18 / s`** (std)<br />`$0.36 / s` (w/ ref video) | **`$0.53 / s`** (std)<br />`$1.04 / s` (w/ ref video) | - | **Dedicated ref-video tier** (billed on output seconds only; ref-video duration not added) | **Next-gen 2.6 fast value king**: 720P from `$0.18/s` + 1080P ref video + keyframes + edit/extend |
+| `seedance2.6-flash` | **`$0.09 / s`** (std)<br />`$0.17 / s` (w/ ref video) | **`$0.18 / s`** (std)<br />`$0.36 / s` (w/ ref video) | **`$0.53 / s`** (std)<br />`$1.04 / s` (w/ ref video) | - | **Dedicated ref-video tier** (billed on output seconds only; ref-video duration not added) | **Next-gen 2.6 fast value king**: 480P from `$0.09/s` + 1080P ref video + keyframes + edit/extend |
 
 > **Per-second rules**:
 > - **`seedance2.6` & `seedance2.6-flash` billing & specs**:
->   - `seedance2.6` supports `720p` (default) / `1080p` / `4k` (up to 30 images + 10 videos + 10 audios, ≤ 50 total); `seedance2.6-flash` supports `720p` (default) / `1080p` (up to 10 images + 5 videos + 5 audios, ≤ 20 total). Both use 6 fixed ratios (`21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16`; no `480p`/`2k`/`Auto`/`adaptive`/`draft`).
+>   - `seedance2.6` supports `720p` (default) / `1080p` / `4k` (up to 30 images + 10 videos + 10 audios, ≤ 50 total; no `480p`); `seedance2.6-flash` supports `480p` / `720p` (default) / `1080p` (up to 10 images + 5 videos + 5 audios, ≤ 20 total; no `4k`). Both use 6 fixed ratios (`21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16`; no `2k`/`Auto`/`adaptive`/`draft`).
 >   - Both support **`task_mode: "edit"` and `"extend"`** (as well as `omni_reference_task_type: "reference" | "edit" | "extend"`) across all supported resolutions with ≥ 1 reference video and optional reference images/audios. In `extend` mode, `seconds`/`duration` specifies the new extension length (only the new clip is returned and billed).
 >   - Reference images and audios incur no extra charge; when reference videos are passed (including `edit`/`extend`), billing uses `output seconds × reference-video tier rate` (**reference-video duration is NOT added**). Reference videos should be `MP4`/`MOV`, `2–30s` each, total `≤ 30s`, `24–60 fps`, referenced via `@video1`/`@video2`. Accepts both flat `/v1/videos` fields and `content[]` arrays.
 > - On our current endpoint, `seedance2.0` `1080p`/`4k` only expose text, keyframe, image, and audio reference modes (**no reference videos**); **`seedance2.0*` models do not support `edit` / `extend`** (omit `task_mode` and pass ordinary reference videos instead). For `seedance2.5`, `1080p`/`4k` reference videos and `edit`/`extend` are not enabled on this endpoint (use `seedance2.6` / `seedance2.6-flash` for `1080p`/`4k` ref videos or edit/extend).
@@ -349,7 +349,7 @@ Persist completed videos within 24 hours.
 
 - `400 ... only supports generate mode`: `task_mode: "edit" | "extend"` was sent to `seedance2.5-fixed`; switch to `seedance2.5`, `seedance2.6`, or `seedance2.6-flash` (`2.0*` does not support `edit`/`extend`).
 - `400 当前模型不支持独立尾帧（last_frame）`: For first/last frame control, use `seedance2.0` (with `Auto` or `adaptive`), `seedance2.5`, `seedance2.6`, or `seedance2.6-flash` (6 fixed ratios).
-- `400 Unsupported resolution / aspect_ratio for seedance2.6*`: `seedance2.6` supports `720p` / `1080p` / `4k`, `seedance2.6-flash` supports `720p` / `1080p`, and both support 6 fixed ratios only (no `480p`, `2k`, `Auto`, or `adaptive`).
+- `400 Unsupported resolution / aspect_ratio for seedance2.6*`: `seedance2.6` supports `720p` / `1080p` / `4k` (no `480p`), `seedance2.6-flash` supports `480p` / `720p` / `1080p` (no `4k`), and both support 6 fixed ratios only (no `2k`, `Auto`, or `adaptive`).
 - `400 first_frame/last_frame require aspect_ratio Auto`: Include `"aspect_ratio": "Auto"` or `"adaptive"` when passing keyframes to `seedance2.0`.
 - `400 seconds must be a positive integer` / `omni_reference_task_type must be reference, edit, or extend`: `seconds: -1` and `omni_reference_task_type: "auto"` are not supported on this endpoint.
 - `400 Uploaded ... exceeds size limit`: Keep images ≤ 30 MB, videos ≤ 100 MB, audios ≤ 20 MB, and total multipart upload ≤ 100 MB.

@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.13.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.13.1
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -110,7 +110,7 @@ const MODEL_SPECS = {
     defaultSeconds: 5,
     minSeconds: 4,
     maxSeconds: 30,
-    resolutions: ["720p", "1080p"],
+    resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "720p",
   },
   "muse-video": {
@@ -301,9 +301,9 @@ const SCHEMA_SD26_6 = {
     },
   },
 };
-const SCHEMA_SD26_FLASH_4 = {
+const SCHEMA_SD26_FLASH_6 = {
   seconds: SECONDS_FIELD,
-  resolution: makeResEnum(["720p", "1080p"]),
+  resolution: makeResEnum(["480p", "720p", "1080p"]),
   video_ref: {
     enum: ["none", "with_video"],
     description: {en: "Whether reference video assets are included", zh: "是否携带参考视频素材"},
@@ -354,7 +354,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, and direct official Seedance video URL (jm_video_url) passthrough & artifact preview.",
     zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、Seedance 官方视频直链（jm_video_url）透传与直连制品预览。",
   },
-  version: "1.13.0",
+  version: "1.13.1",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -383,7 +383,7 @@ export const meta = {
     {models: ["kling-4.5"], schema: SCHEMA_KLING_2},
     {models: ["seedance2.0", "seedance2.5"], schema: SCHEMA_SD_4},
     {models: ["seedance2.6"], schema: SCHEMA_SD26_6},
-    {models: ["seedance2.6-flash"], schema: SCHEMA_SD26_FLASH_4},
+    {models: ["seedance2.6-flash"], schema: SCHEMA_SD26_FLASH_6},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
     {models: ["seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
@@ -525,6 +525,7 @@ function deriveResolutionFromSize(rawSize, spec) {
   if (shortEdge >= 1000 && spec.resolutions.includes("1080p")) return "1080p";
   if (shortEdge >= 750 && spec.resolutions.includes("768p")) return "768p";
   if (shortEdge >= 700 && spec.resolutions.includes("720p")) return "720p";
+  if (shortEdge >= 420 && spec.resolutions.includes("480p")) return "480p";
   if (shortEdge <= 400 && spec.resolutions.includes("360p")) return "360p";
   return spec.defaultResolution;
 }

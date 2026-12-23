@@ -3,7 +3,7 @@ title: Downstream New API Gateway Plugin
 description: Official turnkey task plugin for downstream New API administrators to onboard all 19 Klong video models in 2 minutes
 ---
 
-If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **19 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.13.0`)**:
+If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **19 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.13.1`)**:
 
 - **All 19 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
 - **Zero object-storage setup for local file uploads**: Uses New API's native file placeholder mechanism so your downstream users can upload local images, videos, and audio via `multipart/form-data` without you deploying R2 or S3.
@@ -17,7 +17,7 @@ If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with T
 
 Download the plugin file directly:
 
-- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.13.0)</a>
+- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.13.1)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and upload `klong-video-partner.js`.
-3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.13.0`) is **Enabled**. Version `1.13.0` adds **direct official video URL (`jm_video_url`) passthrough & direct artifact preview for Seedance models** — setting `url`, `video_url`, and `jm_video_url` directly to the official video URL on completion while keeping `/content` proxying unchanged for non-Seedance models — and continues covering all 19 live models including **`muse-video` (Muse 2.0)**, **`seedance2.6-flash`**, **`seedance2.6`**, **`视频超分`**, **`gemini-omni-1.2-flash`**, `pixverse-v7`, `kling-4.5`, and `happywan-fixed`.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.13.1`) is **Enabled**. Version `1.13.1` adds the **`480p` resolution tier for `seedance2.6-flash`** (with 6-tier pricing schema and `854x480` size mapping) while preserving `v1.13.0`'s **direct official video URL (`jm_video_url`) passthrough & direct artifact preview for Seedance models**, and continues covering all 19 live models including **`muse-video` (Muse 2.0)**, **`seedance2.6-flash`**, **`seedance2.6`**, **`视频超分`**, **`gemini-omni-1.2-flash`**, `pixverse-v7`, `kling-4.5`, and `happywan-fixed`.
 
 ---
 
@@ -83,8 +83,8 @@ u("resolution") == "4k" ? tier("4k", u("seconds") * 2.87) : u("resolution") == "
 // seedance2.6 (4-30s: std 720P $0.44 | 1080P $1.61 | 4K $2.54 /s; w/ ref video 720P $0.65 | 1080P $3.22 | 4K $5.07 /s)
 u("resolution") == "4k" ? (u("video_ref") == "with_video" ? tier("4K-RefVideo", u("seconds") * 5.07) : tier("4K", u("seconds") * 2.54)) : u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 3.22) : tier("1080P", u("seconds") * 1.61)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.65) : tier("720P", u("seconds") * 0.44))
 
-// seedance2.6-flash (4-30s: std 720P $0.18 | 1080P $0.53 /s; w/ ref video 720P $0.36 | 1080P $1.04 /s)
-u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.36) : tier("720P", u("seconds") * 0.18))
+// seedance2.6-flash (4-30s: std 480P $0.09 | 720P $0.18 | 1080P $0.53 /s; w/ ref video 480P $0.17 | 720P $0.36 | 1080P $1.04 /s)
+u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-RefVideo", u("seconds") * 1.04) : tier("1080P", u("seconds") * 0.53)) : u("resolution") == "480p" ? (u("video_ref") == "with_video" ? tier("480P-RefVideo", u("seconds") * 0.17) : tier("480P", u("seconds") * 0.09)) : (u("video_ref") == "with_video" ? tier("720P-RefVideo", u("seconds") * 0.36) : tier("720P", u("seconds") * 0.18))
 
 // kling-4.5 (4-45s: 480P draft $0.30/s | 1080P regular $0.75/s)
 u("resolution") == "480p" ? tier("480P", u("seconds") * 0.30) : tier("1080P", u("seconds") * 0.75)

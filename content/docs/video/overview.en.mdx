@@ -11,7 +11,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 - **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.13.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 19 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.13.1`, built for latest New API `v1.0.0-rc.52`) to onboard all 19 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -38,7 +38,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | Tail frame not enabled on current endpoint | Not supported (ordinary ref video only) |
 | `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (current endpoint: `480p/720p`) | **Up to 10** (≤ 50 total) | **Supported** (native face support; `first_frame` / `last_frame`, up to `4k`) | **Supported** (current endpoint: `480p/720p`, 1 source video) |
 | `seedance2.6` | `4-30s` | `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (all tiers incl. 1080P/4K) | **Up to 10** (≤ 50 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
-| `seedance2.6-flash` | `4-30s` | `720p` / `1080p` | **Up to 10** | **Up to 5** (all tiers incl. 1080P) | **Up to 5** (≤ 20 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
+| `seedance2.6-flash` | `4-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (all tiers incl. 1080P) | **Up to 5** (≤ 20 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** (≤ 10 with ref video) | **Up to 5** | **Up to 10** (≤ 5 with ref video) | Tail frame not enabled on current endpoint | **`edit` only** (`480p/720p`, 1 source video; no `extend`) |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (pure T2V & all 6 ratios incl. `21:9`) | Not supported |
 | `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
@@ -70,7 +70,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.20/s` (1080P) | `$2.87/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.6` | `4-30s` | - | `$0.44/s` (std)<br />`$0.65/s` (w/ ref video) | `$1.61/s` (std)<br />`$3.22/s` (w/ ref video) | `$2.54/s` (4K std)<br />`$5.07/s` (4K w/ ref video) | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.6-flash` | `4-30s` | - | `$0.18/s` (std)<br />`$0.36/s` (w/ ref video) | `$0.53/s` (std)<br />`$1.04/s` (w/ ref video) | - | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
+| `seedance2.6-flash` | `4-30s` | `$0.09/s` (std)<br />`$0.17/s` (w/ ref video) | `$0.18/s` (std)<br />`$0.36/s` (w/ ref video) | `$0.53/s` (std)<br />`$1.04/s` (w/ ref video) | - | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
 | `kling-4.5` | `4-45s` | `$0.30/s` (draft) | - | `$0.75/s` (1080P) | - | None | [Kling 4.5 Guide](/en/docs/video/kling) |
 | `视频超分` | Source duration | **`$0.05/s`** (all resolutions, 2× upscale) | Same | Same | Same | None | [Video Upscale Guide](/en/docs/video/upscale) |
 
