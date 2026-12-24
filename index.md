@@ -14,7 +14,7 @@
 
 ## 视频接口
 
-- [统一视频接口总览（全系 19 款规格、首尾帧、多参考与视频超分总表）](/docs/video/overview)
+- [统一视频接口总览（全系 20 款规格、首尾帧、多参考与视频超分总表）](/docs/video/overview)
 - [Seedance 视频接口（2.0 / 2.5 / 2.6 全系 8 款）](/docs/video/seedance)
 - [可灵 Kling 4.5 视频接口（45 秒 & 样片一键转正片）](/docs/video/kling)
 - [PixVerse V7 视频接口（60 秒超长 2K 全模态）](/docs/video/pixverse)

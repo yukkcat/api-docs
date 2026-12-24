@@ -1,16 +1,17 @@
 ---
 title: Wan 3.0 & HappyWan 视频接口
-description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0 与 HappyWan 45s 超长全模态视频模型（最高 45 秒、50 图 + 10 视频 + 10 音频与首尾帧控制）
+description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0 与 HappyWan 45s 全系（含支持视频编辑/延长的 happywan-官方满血、高性价比按秒 happywan 与按条一口价 happywan-fixed）
 ---
 
-本页涵盖 Wan 系列全模态长视频生成模型（`wan-3.0`、`happywan`、`happywan-fixed`），均采用 OpenAI 兼容的异步视频任务接口：先提交生成请求获取任务 `id`，再轮询任务状态，完成后下载自带原生音轨的 MP4 视频文件。
+本页涵盖 Wan 系列全模态长视频生成模型（`happywan-官方满血`、`happywan`、`happywan-fixed`、`wan-3.0`），均采用 OpenAI 兼容的异步视频任务接口：先提交生成请求获取任务 `id`，再轮询任务状态，完成后下载自带原生音轨的 MP4 视频文件。
 
-### 三款型号核心对比与选型
+### 四款型号核心对比与选型
 
-| 模型名称 (`model`) | 计费方式 | 时长范围 | 分辨率 | 多模态参考上限 | 首尾帧 (`first_frame` / `last_frame`) | 推荐场景 |
+| 模型名称 (`model`) | 计费方式 | 时长范围 | 分辨率 | 多模态参考上限 | 首尾帧 & 编辑延长 | 推荐场景 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **`happywan`** | 按秒计费 | **`4-45` 秒** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 `1.8-45.2s`） | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | 4–45 秒超长一镜到底、多角色素材编排与首尾帧转场，单价低至 `$0.11/秒` |
-| **`happywan-fixed`** | **按条一口价** | **`4-45` 秒同价** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 1.8-45.2s） | **支持**（首帧或首尾帧过渡，不可与参考素材混用） | 20–45 秒 480P / 720P / 1080P 超长镜头极限降本（45s 480P 折合仅 `$0.06/秒`、1080P 仅 `$0.18/秒`） |
+| **`happywan-官方满血`** | 按秒计费 | **`4-45` 秒**（含参考视频支持 `-1` 自动匹配） | `480p` / `720p` / `1080p`（默认 `720p`） | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，视频 `2-45s`） | **支持首尾帧 + 视频编辑（`edit`）+ 视频延长（`extend`）** + `content[]` 原生数组 | 需要**满血视频编辑/延长**、`-1` 自动匹配参考视频时长、20,000 字长提示词及完整 `content[]` 协议的生产级场景 |
+| **`happywan`** | 按秒计费 | **`4-45` 秒** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 `1.8-45.2s`） | **支持首尾帧**（仅常规生成，不含 `edit` / `extend`） | 4–45 秒超长一镜到底、多角色素材编排与首尾帧转场，单价低至 `$0.11/秒` |
+| **`happywan-fixed`** | **按条一口价** | **`4-45` 秒同价** | `480p` / `720p` / `1080p` | **50 图 + 10 视频 + 10 音频**（合计 ≤ 70，音视频 `1.8-45.2s`） | **支持首尾帧**（仅常规生成，不含 `edit` / `extend`） | 20–45 秒 480P / 720P / 1080P 超长镜头极限降本（45s 480P 折合仅 `$0.06/秒`、1080P 仅 `$0.18/秒`） |
 | **`wan-3.0`** | 按秒计费 | `2-30` 秒 | `480p` / `720p` / `1080p` | 10 图 + 5 视频 + 5 音频（音视频合计 ≤ 15s） | 不支持独立尾帧 | 2–3 秒极短镜头或无需参考视频附加计费的常规生成 |
 
 > **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
@@ -18,13 +19,14 @@ description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0
 
 | 模型 | 分辨率档位 | 生成单价 / 一口价 | 参考视频附加（未传参考视频不加收） |
 | --- | --- | --- | --- |
+| **`happywan-官方满血`**（4–45s 满血按秒） | `480P`<br />`720P`<br />`1080P` | **`$0.16 / 秒`**<br />**`$0.30 / 秒`**<br />**`$0.60 / 秒`** | **`+$0.16 / 秒`**（额外叠加：按「实际输出秒数 + 四舍五入(参考视频总秒数)」合并结算，未传不收）<br />**`+$0.30 / 秒`**<br />**`+$0.60 / 秒`** |
 | **`happywan`**（4–45s 按秒） | `480P`<br />`720P`<br />`1080P` | **`$0.11 / 秒`**<br />**`$0.20 / 秒`**<br />**`$0.40 / 秒`** | **`+$0.11 / 秒`**（额外叠加：按参考视频实测秒数另计，未传不收）<br />**`+$0.20 / 秒`**<br />**`+$0.40 / 秒`** |
 | **`happywan-fixed`**（4–45s 按条） | `480P`<br />`720P`<br />`1080P` | **`$2.70 / 条`**<br />**`$5.00 / 条`**<br />**`$8.00 / 条`** | `+$0.06 / 秒`（按实测参考视频秒数补差，未传不收）<br />`+$0.12 / 秒`<br />`+$0.23 / 秒` |
 | **`wan-3.0`**（2–30s 按秒） | `480P`<br />`720P`<br />`1080P` | **`$0.17 / 秒`**<br />**`$0.38 / 秒`**<br />**`$0.62 / 秒`** | 无附加 |
 
 > **计费与退费规则**：
-> - **参考视频额外收费说明**：`happywan`（按秒）携带参考视频时**需按参考视频实测时长额外叠加收费**（并非无参考视频同价），`总费用 = (实际输出秒数 + 实测参考视频秒数) × 对应分辨率单价`（例：480P 生成 5 秒无参考视频为 `$0.55`，若附带 5 秒参考视频则额外加收 `5s × $0.11 = $0.55`，合计 `$1.10`）；`happywan-fixed`（按条）携带参考视频时，在按条一口价基础上按实测参考视频秒数另收 `480P +$0.06/秒`、`720P +$0.12/秒`、`1080P +$0.23/秒`。两者未传参考视频均**不加收**。
-> - 参考图片、首尾帧与参考音频均**不加收**任何额外费用；`happywan` 与 `happywan-fixed` 均不能仅单独传入参考音频（传音频时需至少附带 1 张参考图或 1 段参考视频）。生成失败或参数无效自动 100% 退回预扣额度。实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
+> - **参考视频额外收费说明**：`happywan-官方满血` 与 `happywan`（按秒）携带参考视频时**均需按参考视频实测时长额外叠加收费**（并非无参考视频同价），`总费用 = (实际输出秒数 + 四舍五入(参考视频总秒数)) × 对应分辨率单价`（例：`happywan-官方满血` 720P 生成 5 秒无参考视频为 `$1.50`，若附带 5 秒参考视频则额外加收 `5s × $0.30 = $1.50`，合计 `$3.00`）；`happywan-fixed`（按条）携带参考视频时，在按条一口价基础上按实测参考视频秒数另收 `480P +$0.06/秒`、`720P +$0.12/秒`、`1080P +$0.23/秒`。未传参考视频均**不加收**。
+> - 参考图片、首尾帧与参考音频均**不加收**任何额外费用；HappyWan 全系均不能仅单独传入参考音频（传音频时需至少附带 1 张参考图或 1 段参考视频）。生成失败或参数无效自动 100% 退回预扣额度。实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
 
 ## 1. 提交视频任务
 
@@ -88,9 +90,9 @@ curl --fail-with-body \
   -F "reference_audios=@./bgm.mp3"
 ```
 
-### 首尾帧过渡示例（`happywan` / `happywan-fixed` 均支持）
+### 首尾帧过渡示例（HappyWan 全系均支持）
 
-`happywan`（按秒）与 `happywan-fixed`（按条）均支持独立的 `first_frame` / `last_frame` 控制（传尾帧必须同时传首帧，且不可与 `reference_images` / `reference_videos` / `reference_audios` 混用）：
+`happywan-官方满血`、`happywan`（按秒）与 `happywan-fixed`（按条）均支持独立的 `first_frame` / `last_frame` 控制（传尾帧必须同时传首帧，且不可与 `reference_images` / `reference_videos` / `reference_audios` 混用）：
 
 ```bash
 curl --fail-with-body \
@@ -108,21 +110,79 @@ curl --fail-with-body \
   }'
 ```
 
+### 视频编辑与视频延长示例（`happywan-官方满血` 专属）
+
+`happywan-官方满血` 完整支持 `omni_reference_task_type`（兼容别名 `task_mode`）指定 `"edit"`（视频编辑）或 `"extend"`（视频延长），同时兼容标准 `content[]` 数组写法与顶层快捷字段；携带参考视频时可将 `duration` / `seconds` 设为 `-1` 自动匹配首段参考视频时长（`4-45s`），并将 `ratio` / `aspect_ratio` 设为 `"adaptive"` 自动跟随原视频画幅：
+
+**1. 视频编辑（`omni_reference_task_type: "edit"` + `content[]` + `duration: -1`）**
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-官方满血",
+    "omni_reference_task_type": "edit",
+    "content": [
+      {
+        "type": "text",
+        "text": "将@视频1中人物的外套替换为@图1中的酒红色风衣，背景改为黄昏雨后的霓虹街道，保持原有动作和运镜节奏不变"
+      },
+      {
+        "type": "video_url",
+        "role": "reference_video",
+        "video_url": { "url": "https://example.com/source_clip.mp4" }
+      },
+      {
+        "type": "image_url",
+        "role": "reference_image",
+        "image_url": { "url": "https://example.com/red_coat.png" }
+      }
+    ],
+    "resolution": "720p",
+    "ratio": "adaptive",
+    "duration": -1
+  }'
+```
+
+**2. 视频延长（`omni_reference_task_type: "extend"`）**
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-官方满血",
+    "omni_reference_task_type": "extend",
+    "prompt": "自然延续@视频1的结尾动作与光线氛围，人物继续推门走上露台，镜头缓缓拉远展现城市夜景",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "adaptive",
+    "reference_videos": [
+      "https://example.com/source_clip.mp4"
+    ]
+  }'
+```
+
 ### 参数说明
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `model` | string | 是 | 填 `happywan`（按秒）、`happywan-fixed`（按条）或 `wan-3.0`。 |
-| `prompt` | string | 是 | 视频内容描述（`happywan` / `happywan-fixed` 常规最长 `10000` / 首尾帧 `5000` 字符，`wan-3.0` 最长 `5000` 字符）。 |
-| `seconds` / `duration` | integer | 否 | `happywan` / `happywan-fixed` 支持 `4-45` 整数秒（默认 `5`）；`wan-3.0` 支持 `2-30` 整数秒。 |
-| `resolution` | string | 否 | `happywan` / `wan-3.0` 支持 `480p`（默认）、`720p`、`1080p`；`happywan-fixed` 支持 `480p`、`720p`（默认）、`1080p`（均不支持 `4k`）。 |
-| `aspect_ratio` / `ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`，以及 `happywan` / `happywan-fixed` 支持的 `adaptive` / `auto`（携带参考图/视频或首帧时默认自适应，纯文生默认 `16:9`）。 |
+| `model` | string | 是 | 填 `happywan-官方满血`（满血编辑延长按秒）、`happywan`（常规按秒）、`happywan-fixed`（按条）或 `wan-3.0`。 |
+| `prompt` | string | 是（或传 `content`） | 视频内容描述（`happywan-官方满血` 最长 `20000` 字符；`happywan` / `happywan-fixed` 常规最长 `10000` / 首尾帧 `5000` 字符；`wan-3.0` 最长 `5000` 字符）。 |
+| `content` | array | 否 | 标准多模态内容数组（支持 `text`、`image_url` 含 `role: first_frame/last_frame/reference_image`、`video_url`、`audio_url`），与顶层 `prompt` + `reference_*` 快捷字段二选一或互补。 |
+| `omni_reference_task_type` / `task_mode` | string | 否 | 仅 **`happywan-官方满血`** 支持完整模式：`auto`（默认）/ `generate`、`reference`（全能参考）、`edit`（视频编辑）、`extend`（视频延长，`edit`/`extend` 必须携带至少 1 段参考视频且不可与首尾帧混用）。`happywan` / `happywan-fixed` 仅支持常规生成。 |
+| `seconds` / `duration` | integer | 否 | HappyWan 全系支持 `4-45` 整数秒（默认 `5`；**`happywan-官方满血` 携带参考视频时额外支持 `-1` 自动匹配首段视频时长**）；`wan-3.0` 支持 `2-30` 整数秒。 |
+| `resolution` | string | 否 | `happywan-官方满血` / `happywan-fixed` 支持 `480p`、`720p`（默认）、`1080p`；`happywan` / `wan-3.0` 支持 `480p`（默认）、`720p`、`1080p`（均不支持 `4k`）。 |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`，以及 HappyWan 全系支持的 `adaptive` / `auto`（携带参考图/视频或首帧时默认自适应，纯文生默认 `16:9`）。 |
 | `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`、`adaptive-720p`），不得与 `resolution` / `aspect_ratio` 冲突。 |
-| `first_frame` / `last_frame` | string / file | 否 | `happywan` 与 `happywan-fixed` 均支持首帧或首尾帧过渡（各最多 1 张，传尾帧需同时传首帧，不可与多参考数组混用）。 |
+| `first_frame` / `last_frame` | string / file | 否 | HappyWan 全系均支持首帧或首尾帧过渡（各最多 1 张，传尾帧需同时传首帧，不可与多参考数组混用；兼容 `first_image` / `first_frame_url` / `start_frame` / `last_image` / `last_frame_url` / `end_frame` 等别名）。 |
 | `references` | array | 否 | 统一多模态参考数组：`[{ "type": "image" \| "video" \| "audio", "source": "https://..." }]`。 |
-| `reference_images` / `images` | array / files | 否 | 参考图片（URL、Base64 或 `multipart` 直传；`happywan` / `happywan-fixed` 最多 `50` 张、单张 ≤ 30 MB、边长 240–8000 px，`wan-3.0` 最多 `10` 张）。 |
-| `reference_videos` / `videos` | array / files | 否 | 参考视频（URL 或 `multipart` 直传；`happywan` / `happywan-fixed` 最多 `10` 段、单段 `1.8-45.2s`、公网 URL ≤ 200 MB / 直传 ≤ 100 MB，`wan-3.0` 最多 `5` 段、≤ 15s）。 |
-| `reference_audios` / `audios` | array / files | 否 | 参考音频（URL 或 `multipart` 直传；`happywan` / `happywan-fixed` 最多 `10` 段、单段 `1.8-45.2s`、不可单独传音频，`wan-3.0` 最多 `5` 段）。 |
+| `reference_images` / `images` | array / string / files | 否 | 参考图片（URL、Base64 或 `multipart` 直传；HappyWan 全系最多 `50` 张、单张 ≤ 30 MB、边长 240–8000 px，`wan-3.0` 最多 `10` 张；兼容 `referenceImages` / `image_urls`）。 |
+| `reference_videos` / `videos` | array / string / files | 否 | 参考视频（URL 或 `multipart` 直传；`happywan-官方满血` 最多 `10` 段、单段 `2-45s`，`happywan` / `happywan-fixed` 最多 `10` 段、单段 `1.8-45.2s`，公网 URL ≤ 200 MB / 直传 ≤ 100 MB；`wan-3.0` 最多 `5` 段、≤ 15s；兼容 `referenceVideos` / `video_urls`）。 |
+| `reference_audios` / `audios` | array / string / files | 否 | 参考音频（URL 或 `multipart` 直传；HappyWan 全系最多 `10` 段、不可单独传音频，`wan-3.0` 最多 `5` 段；兼容 `referenceAudios` / `audio_urls`）。 |
 
 ## 2. 查询与下载视频
 

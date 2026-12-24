@@ -1,17 +1,17 @@
 ---
-title: Unified Video API Overview (All 19 Models)
-description: Call all 19 video generation and 2x super-resolution models through one standard OpenAI-compatible video endpoint, including first/last frame control and multimodal reference limits
+title: Unified Video API Overview (All 20 Models)
+description: Call all 20 video generation and 2x super-resolution models through one standard OpenAI-compatible video endpoint, including first/last frame control, video edit/extend, and multimodal reference limits
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 8-model lineup incl. Seedance 2.6 & 2.6-Flash, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 3-model lineup, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, Muse Video, and **2x Video Super-Resolution `视频超分`**) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+Klong API unifies all **20 video models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 8-model lineup incl. Seedance 2.6 & 2.6-Flash, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 4-model lineup incl. full-feature `happywan-官方满血`, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, Muse Video, and **2x Video Super-Resolution `视频超分`**) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
 - **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"` (`gemini-omni-1.2-flash` also natively accepts Google's official `/v1beta/interactions` and `:predictLongRunning` protocols).
 - **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.13.2`, built for latest New API `v1.0.0-rc.52`) to onboard all 19 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.14.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 20 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -25,7 +25,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | 2. Poll task status | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## Complete 19-model multimodal reference limits & capability matrix
+## Complete 20-model multimodal reference limits & capability matrix
 
 | Model ID (`model`) | Duration | Resolutions | Max Ref Images | Max Ref Videos | Max Ref Audios | First / Last Frame (`first_frame` / `last_frame`) | Video Edit / Extend (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** (≤ 10 with ref video) | **Up to 5** | **Up to 10** (≤ 5 with ref video) | Tail frame not enabled on current endpoint | **`edit` only** (`480p/720p`, 1 source video; no `extend`) |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (pure T2V & all 6 ratios incl. `21:9`) | Not supported |
 | `happywan` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
+| `happywan-官方满血` | `4-45s` (`-1` auto) | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (`2-45s`) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame` + `content[]`) | **Supported** (all tiers `edit` / `extend` + `-1` duration) |
 | `happywan-fixed` | `4-45s` | `480p` / `720p` / `1080p` | **Up to 50** | **Up to 10** (1.8-45.2s) | **Up to 10** (≤ 70 total) | **Supported** (`first_frame` / `last_frame`) | Not supported |
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
@@ -53,7 +54,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 
 ## Pricing summary
 
-### 1. Per-second tiered models (16 models)
+### 1. Per-second tiered models (17 models)
 
 | Model ID (`model`) | Duration | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K / 1440P | Ref Video Surcharge | Guide |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -64,6 +65,7 @@ Klong API unifies all **19 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `pixverse-v7` | `4-60s` | `$0.14/s` | `$0.20/s` (720P) | `$0.33/s` (1080P) | `$0.57/s` (2K) | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [PixVerse V7 Guide](/en/docs/video/pixverse) |
 | `happywan` | `4-45s` | `$0.11/s` | `$0.20/s` (720P) | `$0.40/s` (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Wan & HappyWan Guide](/en/docs/video/wan) |
+| `happywan-官方满血` | `4-45s` / `-1` | `$0.16/s` | `$0.30/s` (720P) | `$0.60/s` (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted; `edit`/`extend` enabled) | [Wan & HappyWan Guide](/en/docs/video/wan) |
 | `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
 | `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Wan & HappyWan Guide](/en/docs/video/wan) |
 | `seedance2.0` | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
@@ -164,7 +166,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. First & last frame transition examples (`first_frame` + `last_frame`)
 
-Eight models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `kling-4.5`, `seedance2.0`, `seedance2.5`, `seedance2.6`, `seedance2.6-flash`, `happywan`, and `happywan-fixed`) via URL, Data URL / Base64, or `multipart/form-data`:
+Nine models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `kling-4.5`, `seedance2.0`, `seedance2.5`, `seedance2.6`, `seedance2.6-flash`, `happywan`, `happywan-官方满血`, and `happywan-fixed`) via URL, Data URL / Base64, or `multipart/form-data`:
 
 <Tabs items={['Grok 1.5 (JSON)', 'Seedance 2.0 (aspect_ratio: Auto)', 'Seedance 2.6 (720P-4K)', 'multipart Local Upload']}>
 <Tab>

@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.13.2
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.14.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 19 款模型并保存
+//    - 模型：一键填入全部 20 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -64,6 +64,15 @@ const MODEL_SPECS = {
     maxSeconds: 45,
     resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "480p",
+  },
+  "happywan-官方满血": {
+    billing: "per_second_plus_ref",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 45,
+    allowAutoDuration: true,
+    resolutions: ["480p", "720p", "1080p"],
+    defaultResolution: "720p",
   },
   "happywan-fixed": {
     billing: "flat_plus_ref",
@@ -351,10 +360,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 19 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
-    zh: "小恐龙 API 官方全系 19 款视频下游插件（含 Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
+    en: "Official Klong API downstream video plugin for all 20 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, HappyWan full-feature edit/extend, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
+    zh: "小恐龙 API 官方全系 20 款视频下游插件（含 HappyWan 满血编辑延长版、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.13.2",
+  version: "1.14.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -388,7 +397,7 @@ export const meta = {
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
     {models: ["seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF, examples: EXAMPLES_HW_FIXED},
-    {models: ["happywan"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_HW_SEC},
+    {models: ["happywan", "happywan-官方满血"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_HW_SEC},
     {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF, examples: EXAMPLES_PIXVERSE_SEC},
     {models: ["gemini-omni-1.2-flash"], schema: SCHEMA_GEMINI_OMNI_4},
     {models: ["muse-video", "视频超分"], schema: SCHEMA_PER_SEC_ONLY},
@@ -641,11 +650,15 @@ function sanitizeAndNormalizeRequest(rawBody, modelValue) {
   }
   const rawSec = payload.seconds !== undefined ? payload.seconds : payload.duration;
   if (rawSec !== undefined) {
-    const sec = parsePositiveInt(rawSec, "seconds");
-    if (sec < spec.minSeconds || sec > spec.maxSeconds) {
-      throw new Error("seconds must be between " + spec.minSeconds + " and " + spec.maxSeconds + " for " + model);
+    if (spec.allowAutoDuration && (rawSec === -1 || (typeof rawSec === "string" && rawSec.trim() === "-1"))) {
+      payload.seconds = -1;
+    } else {
+      const sec = parsePositiveInt(rawSec, "seconds");
+      if (sec < spec.minSeconds || sec > spec.maxSeconds) {
+        throw new Error("seconds must be between " + spec.minSeconds + " and " + spec.maxSeconds + " for " + model);
+      }
+      payload.seconds = sec;
     }
-    payload.seconds = sec;
   }
   if (payload.n !== undefined && parsePositiveInt(payload.n, "n") !== 1) {
     throw new Error("Only n=1 is supported");
@@ -657,8 +670,9 @@ function countRefVideos(rawBody) {
   if (!isObject(rawBody)) return 0;
   let count = 0;
   if (rawBody.video !== undefined && rawBody.video !== null && rawBody.video !== "") count += 1;
-  for (const k of ["reference_videos", "referenceVideos", "videos"]) {
+  for (const k of ["reference_videos", "referenceVideos", "videos", "video_urls"]) {
     if (Array.isArray(rawBody[k])) count += rawBody[k].length;
+    else if (typeof rawBody[k] === "string" && rawBody[k].trim()) count += 1;
   }
   if (Array.isArray(rawBody.references)) {
     for (const item of rawBody.references) {
@@ -696,7 +710,12 @@ function computeUsageFacts(rawBody, modelValue) {
     return {billing: "per_request", requests: 1};
   }
   const rawSec = rawBody && (rawBody.seconds !== undefined ? rawBody.seconds : rawBody.duration);
-  let seconds = rawSec !== undefined ? parsePositiveInt(rawSec, "seconds") : spec.defaultSeconds;
+  let seconds;
+  if (rawSec !== undefined && spec.allowAutoDuration && (rawSec === -1 || (typeof rawSec === "string" && rawSec.trim() === "-1"))) {
+    seconds = 10;
+  } else {
+    seconds = rawSec !== undefined ? parsePositiveInt(rawSec, "seconds") : spec.defaultSeconds;
+  }
 
   if (spec.billing === "per_second_only") {
     return {billing: "per_second_only", seconds};
@@ -878,10 +897,17 @@ function failureMessage(body) {
 }
 
 function inferAction(payload) {
-  if (payload.task_mode === "edit" || payload.mode === "edit") return "video_edit";
-  if (payload.task_mode === "extend" || payload.mode === "extend" || payload.previous_video || payload.previousVideo) return "video_extend";
-  if (payload.reference_videos || payload.referenceVideos || payload.videos || payload.reference_audios || payload.referenceAudios || payload.audios || payload.reference_images || payload.referenceImages || payload.images || payload.references) {
+  const modeVal = String(payload.omni_reference_task_type || payload.task_mode || payload.mode || "").trim().toLowerCase();
+  if (modeVal === "edit") return "video_edit";
+  if (modeVal === "extend" || payload.previous_video || payload.previousVideo) return "video_extend";
+  if (payload.reference_videos || payload.referenceVideos || payload.videos || payload.video_urls || payload.reference_audios || payload.referenceAudios || payload.audios || payload.audio_urls || payload.reference_images || payload.referenceImages || payload.images || payload.image_urls || payload.references) {
     return "reference_to_video";
+  }
+  if (Array.isArray(payload.content)) {
+    const hasMediaRef = payload.content.some((it) => isObject(it) && (it.type === "video_url" || it.type === "audio_url" || (it.type === "image_url" && (!it.role || it.role === "reference_image" || it.role === "reference"))));
+    if (hasMediaRef) return "reference_to_video";
+    const hasFrame = payload.content.some((it) => isObject(it) && it.type === "image_url" && (it.role === "first_frame" || it.role === "last_frame"));
+    if (hasFrame) return "image_to_video";
   }
   if (payload.input_reference || payload.image || payload.image_url || payload.first_frame || payload.start_image_url) {
     return "image_to_video";
