@@ -1,39 +1,40 @@
 ---
 title: MiniMax H3 视频接口
-description: 使用 OpenAI 兼容的视频任务接口调用海螺 MiniMax H3 视频生成模型（最多 9 图 + 3 音频 + 文戏/武戏风格）
+description: 使用 OpenAI 兼容的视频任务接口调用海螺 MiniMax H3 满血全参 30 秒全模态视频模型（首尾帧 + 混用参考图/视频/音频 + 对口型驱动音轨）
 ---
 
-`minimax-h3` 是 MiniMax（海螺）推出的高性价比原生音画视频模型，采用 OpenAI 兼容的异步视频任务接口：先提交任务获取 `id`，再轮询任务状态，完成后通过 `/content` 接口下载 MP4 视频文件（自带原生音轨与台词音效）。
+`minimax-h3` 是 MiniMax（海螺）推出的满血全参原生音画长视频模型，采用 OpenAI 兼容的异步视频任务接口：先提交任务获取 `id`，再轮询任务状态，完成后通过 `/content` 接口下载自带 24fps 原生音轨与台词音效的 MP4 视频文件。
 
 ### 模型核心能力简介
 
-- **高分辨率低单价**：支持 `3-15` 秒时长（默认 `5` 秒），提供 `480p / 768p / 1088p / 1440p` 四档分辨率（`1440P` 仅 `$0.11/秒`）及 `16:9 / 9:16` 横竖屏比例。
-- **多参考素材额度与标签引用**：
-  - **参考图片**：**最多 `9` 张**（单张 `≤ 30 MB`），可在提示词中通过 `<Picture 1>` 至 `<Picture 9>` 精准绑定多角色/道具；
-  - **参考音频**：**最多 `3` 段**（单段 `≤ 20 MB`），可在提示词中通过 `<Audio 1>` 至 `<Audio 3>` 绑定人声台词或配乐节奏；
-  - **参考视频**：**不支持（`0` 段）**；
-  - **首尾帧说明**：不支持独立 `last_frame` 尾帧字段，通过 `<Picture 1>` 等图片引用控制主体与起始画面。
-- **文戏 / 武戏专项风格**：独有 `style` 参数（`1`/`2` 细腻文戏表情叙事，`3`/`4` 高动态武戏动作打斗）与 `seed` 随机种子复现。
+- **30 秒超长一镜到底与 5 种画幅**：支持 **`2-30` 秒**时长（默认 `5` 秒），提供 `480p / 768p / 1088p` 三档分辨率及 **`16:9 / 9:16 / 1:1 / 4:3 / 3:4`** 五种画幅比例（纯按生成秒数计费，参考素材不另收费）。
+- **导演级首尾帧 + 多模态全火力混用**：
+  - **首尾帧控制**：完整支持 `first_frame`（首帧）、`last_frame`（尾帧）以及**仅传尾帧**，且**支持首尾帧与参考图、参考视频、参考音频同时混用**；
+  - **参考图片**：**最多 `9` 张**（单张 `≤ 30 MB`）；
+  - **参考视频**：**最多 `3` 段**（单段 `≤ 100 MB`，**免费不加收**）；
+  - **参考音频**：**最多 `3` 段**（单段 `≤ 20 MB`），用于指定音色、节奏或配乐参考；
+  - **驱动音轨（`driving_audio`）**：额外支持 **`1` 段对口型驱动音频**，音频直接作为成片音轨并驱动画面口型与节奏同步（建议时长覆盖成片时长）。
+- **随机种子复现**：支持 `seed` 参数（`-1` 为随机，或固定正整数；兼容旧调用方的 `style` 字段不报错）。
 
 > **统一接口与认证**：本系列复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程（提交 / 轮询 / `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 ## 规格与计费
 
 | 项目 | 说明 |
 | --- | --- |
-| 支持时长 | `3-15` 秒（整数秒，默认 `5` 秒） |
-| 支持分辨率 | `480p`（默认）、`768p`、`1088p`、`1440p` |
-| 支持画幅比例 | `16:9`（默认）与 `9:16` |
-| 参考图片上限 | **最多 `9` 张**（单张 `≤ 30 MB`，提示词用 `<Picture 1>` 引用） |
-| 参考音频上限 | **最多 `3` 段**（单段 `≤ 20 MB`，提示词用 `<Audio 1>` 引用） |
-| 参考视频 / 尾帧 | **不支持参考视频（0 段）**，不支持独立 `last_frame` 字段 |
-| 风格与种子 | 支持 `seed` 随机种子及 `style` 风格（`1`/`2` 文戏，`3`/`4` 武戏） |
+| 支持时长 | **`2-30` 秒**（整数秒，默认 `5` 秒） |
+| 支持分辨率 | `480p`（默认）、`768p`、`1088p` |
+| 支持画幅比例 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4` |
+| 首尾帧控制 | **支持首帧、尾帧、仅传尾帧**，且**可与参考素材同时混用** |
+| 参考图片上限 | **最多 `9` 张**（单张 `≤ 30 MB`） |
+| 参考视频上限 | **最多 `3` 段**（单段 `≤ 100 MB`，**不额外加收**） |
+| 参考音频上限 | **最多 `3` 段**（单段 `≤ 20 MB`）+ 最多 **`1` 段 `driving_audio` 驱动音轨** |
+| 随机种子 | 支持 `seed`（`-1` 随机或整数种子） |
 
-| 分辨率档位 | 单价 |
+| 分辨率档位 | 单价（含参考视频不加收） |
 | --- | --- |
-| `480P` | `$0.06 / 秒` |
-| `768P` | `$0.08 / 秒` |
-| `1088P` | `$0.09 / 秒` |
-| `1440P` | `$0.11 / 秒` |
+| `480P` | **`$0.05 / 秒`** |
+| `768P` | **`$0.07 / 秒`** |
+| `1088P` | **`$0.15 / 秒`** |
 
 任务生成失败自动退回预扣额度；实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
 
@@ -48,17 +49,16 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -H "Content-Type: application/json" \
   -d '{
     "model": "minimax-h3",
-    "prompt": "阳光洒满森林溪流，一只小鹿在岸边低头饮水，镜头平稳推进，电影感自然光",
-    "seconds": 5,
+    "prompt": "阳光洒满森林溪流，一只小鹿在岸边低头饮水，镜头平稳推进，电影感自然光与鸟鸣溪水声",
+    "seconds": 10,
     "resolution": "768p",
-    "ratio": "16:9",
-    "style": 1
+    "aspect_ratio": "16:9"
   }'
 ```
 
-### 参考图片与参考音频（最多 9 图 + 3 音频）
+### 首尾帧 + 多图 + 参考视频 + 驱动音轨混用（最多 9 图 + 3 视频 + 3 音频 + 1 驱动音轨）
 
-参考图片与参考音频同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 及 **`multipart/form-data` 本地文件直传**（如 `-F reference_images=@character.png`、`-F reference_audios=@voice.mp3`），可在提示词中用 `<Picture 1>`、`<Audio 1>` 按顺序引用：
+所有素材均同时支持 **公网 HTTP(S) URL**、**Data URL / Base64** 及 **`multipart/form-data` 本地文件直传**（如 `-F first_frame=@start.png`、`-F reference_images=@char.png`、`-F reference_videos=@cam.mp4`、`-F driving_audio=@speech.mp3`）：
 
 ```bash
 curl --fail-with-body \
@@ -67,18 +67,21 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "minimax-h3",
-    "prompt": "让 <Picture 1> 中的剑客与 <Picture 2> 中的对手在竹林中配合 <Audio 1> 的台词与鼓点完成高速武打交锋",
-    "seconds": 6,
+    "prompt": "保持角色外观一致，参考视频运镜轨迹在竹林中完成一镜到底对话与转身动作，口型精准贴合驱动音频",
+    "seconds": 15,
     "resolution": "1088p",
-    "ratio": "16:9",
-    "style": 3,
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start_frame.png",
+    "last_frame": "https://example.com/end_frame.png",
     "reference_images": [
-      "https://example.com/swordsman_a.png",
-      "https://example.com/swordsman_b.png"
+      "https://example.com/character_a.png",
+      "https://example.com/character_b.png"
     ],
-    "reference_audios": [
-      "https://example.com/dialogue_drum.mp3"
-    ]
+    "reference_videos": [
+      "https://example.com/camera_ref.mp4"
+    ],
+    "driving_audio": "https://example.com/dialogue.mp3",
+    "seed": 42
   }'
 ```
 
@@ -87,16 +90,18 @@ curl --fail-with-body \
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `model` | string | 是 | 固定填 `minimax-h3`。 |
-| `prompt` | string | 是 | 视频内容描述，最长 `5000` 字符（支持 `<Picture 1>`..`<Picture 9>` 与 `<Audio 1>`..`<Audio 3>` 引用）。 |
-| `seconds` / `duration` | integer | 否 | `3-15` 整数秒，默认 `5`；同时传入时必须一致。 |
-| `resolution` | string | 否 | `480p`（默认）、`768p`、`1088p` 或 `1440p`。 |
-| `ratio` / `aspect_ratio` | string | 否 | `16:9`（默认）或 `9:16`。 |
-| `size` | string | 否 | 可选尺寸简写（如 `854x480`、`1366x768`、`1920x1088`、`2560x1440`），不得与 `resolution` / `ratio` 冲突。 |
-| `style` | integer | 否 | 风格编号：`1`（默认）或 `2` 为文戏，`3` 或 `4` 为武戏（也兼容 `extra.style`）。 |
-| `seed` | integer | 否 | 随机种子 `0-2147483647`（也兼容 `extra.seed`）。 |
+| `prompt` | string | 是 | 视频画面、运镜与对白音效描述。 |
+| `seconds` / `duration` | integer | 否 | **`2-30`** 整数秒，默认 `5`；同时传入时必须一致。 |
+| `resolution` | string | 否 | `480p`（默认）、`768p` 或 `1088p`。 |
+| `ratio` / `aspect_ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3` 或 `3:4`（传入 `adaptive` 自动回退为 `16:9`）。 |
+| `size` | string | 否 | 可选尺寸简写（如 `854x480`、`1366x768`、`1024x768`、`1920x1088`、`1450x1088`），不得与 `resolution` / `ratio` 冲突。 |
+| `first_frame` / `last_frame` | string / file | 否 | 首帧 / 尾帧图片（支持仅传尾帧，且**允许与参考图/视频/音频同时混用**）。 |
 | `reference_images` / `images` | array / files | 否 | 参考图片（支持 URL、Base64 或 `multipart` 本地上传），**最多 `9` 张**（单图也支持 `input_reference` / `image`）。 |
+| `reference_videos` / `videos` | array / files | 否 | 参考视频（支持 URL、Base64 或 `multipart` 本地上传），**最多 `3` 段**（不加收附加费）。 |
 | `reference_audios` / `audios` | array / files | 否 | 参考音频（支持 URL、Base64 或 `multipart` 本地上传），**最多 `3` 段**。 |
-| `references` | array | 否 | 统一参考数组：`[{ "type": "image" \| "audio", "source": "https://..." }]`。 |
+| `driving_audio` | string / file | 否 | 驱动音频（最多 **`1` 段**，支持 URL、Base64 或 `multipart` 直传）：直接作为成片音轨并驱动人物口型同步。 |
+| `references` | array | 否 | 统一参考数组：`[{ "type": "image" \| "video" \| "audio" \| "driving_audio", "source": "https://..." }]`。 |
+| `seed` | integer | 否 | 随机种子（`-1` 为随机，也兼容 `extra.seed` / `metadata.seed`）。 |
 
 ## 2. 查询任务状态
 

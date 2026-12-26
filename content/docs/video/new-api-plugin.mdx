@@ -3,7 +3,7 @@ title: 下游 New API 站长一键对接插件
 description: 面向下游 New API 站点管理员的官方任务插件，2 分钟一键接入小恐龙全系 24 款视频模型
 ---
 
-如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.15.1`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 24 款视频模型**，完整继承：
+如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.16.0`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 24 款视频模型**，完整继承：
 
 - **全系 24 款模型开箱即用**：预置模型列表、默认请求地址与各模型专属计费规格（`usageProfiles`）。
 - **免对象存储支持本地文件直传**：插件利用 New API 原生文件占位符自动完成转换，下游无需额外部署 R2 / S3 存储桶，下游客户即可直接使用 `multipart/form-data` 上传本地图片、视频与音频。
@@ -17,7 +17,7 @@ description: 面向下游 New API 站点管理员的官方任务插件，2 分�
 
 点击下方链接直接下载插件文件（或通过命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.15.1）</a>
+- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.16.0）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择刚刚下载的 `klong-video-partner.js` 上传。
-3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.15.1`），确认状态为 **已启用**。`v1.15.1` 增强了按秒结算时长字段的逐级回落校验并透传 `duration_seconds`（同时在 `v1.15.0` 基础上完整覆盖 4 款 Seedance 按条一口价模型 **`seedance2.0-fixed`** 最高 4K、**`seedance2.0-fast-fixed`**、**`seedance2.5-flash-fixed`**、**`seedance2.6-flash-fixed`**，以及 **`happywan-官方满血`**、**`muse-video`（Muse 2.0）**、`seedance2.6-flash`、`seedance2.6`、`视频超分`、`gemini-omni-1.2-flash`、`pixverse-v7`、`kling-4.5`、`happywan-fixed` 等全部 24 款在售视频模型）。
+3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.16.0`），确认状态为 **已启用**。`v1.16.0` 升级 **`minimax-h3`** 至 2–30s 满血全模态三档（480P / 768P / 1088P，支持首尾帧混用与 `driving_audio`），并将 **`happywan-fixed`** 升级为 480P / 720P 纯按条一口价（含参考视频不加收），同时完整继承 `v1.15.1` 时长回落校验与全部 24 款在售视频模型。
 
 ---
 
@@ -59,8 +59,8 @@ u("resolution") == "4k" ? tier("4K", u("seconds") * 0.29) : u("resolution") == "
 // 1. grok-imagine-video-1.5（拿货价：480p $0.06 | 720p $0.08 | 1080p $0.12 /秒）
 u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.12) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.08) : tier("480p", u("seconds") * 0.06)
 
-// 2. minimax-h3（拿货价：480p $0.06 | 768p $0.08 | 1088p $0.09 | 1440p $0.11 /秒）
-u("resolution") == "1440p" ? tier("1440p", u("seconds") * 0.11) : u("resolution") == "1088p" ? tier("1088p", u("seconds") * 0.09) : u("resolution") == "768p" ? tier("768p", u("seconds") * 0.08) : tier("480p", u("seconds") * 0.06)
+// 2. minimax-h3（2-30s 全模态 拿货价：480p $0.05 | 768p $0.07 | 1088p $0.15 /秒；参考视频不加收）
+u("resolution") == "1088p" ? tier("1088P", u("seconds") * 0.15) : u("resolution") == "768p" ? tier("768P", u("seconds") * 0.07) : tier("480P", u("seconds") * 0.05)
 
 // 3. seedance2.0-mini（拿货价：480p $0.08 | 720p $0.15 /秒）
 u("resolution") == "720p" ? tier("720p", u("seconds") * 0.15) : tier("480p", u("seconds") * 0.08)
@@ -108,8 +108,8 @@ tier("720P", u("seconds") * 0.05)
 ### 按条一口价模型（7 款）
 
 ```js
-// 16. happywan-fixed（4-45s 拿货价：480P $2.70/条+$0.06/秒 | 720P $5.00/条+$0.12/秒 | 1080P $8.00/条+$0.23/秒）
-u("resolution") == "480p" ? tier("480P", u("requests") * 2.70 + u("video_ref_seconds") * 0.06) : u("resolution") == "1080p" ? tier("1080P", u("requests") * 8.00 + u("video_ref_seconds") * 0.23) : tier("720P", u("requests") * 5.00 + u("video_ref_seconds") * 0.12)
+// 16. happywan-fixed（5-45s 纯按条 拿货价：480P $3.50/条 | 720P $6.50/条；参考视频免费不加收）
+u("resolution") == "480p" ? tier("480P", u("requests") * 3.50) : tier("720P", u("requests") * 6.50)
 
 // 17. seedance2.0-fixed（4-15s 拿货价：480P $1.50+$0.09/s | 720P $2.85+$0.18/s | 1080P $5.70+$0.38/s | 4K $13.50+$0.90/s）
 u("resolution") == "480p" ? tier("480P", u("requests") * 1.50 + u("video_ref_seconds") * 0.09) : u("resolution") == "720p" ? tier("720P", u("requests") * 2.85 + u("video_ref_seconds") * 0.18) : u("resolution") == "1080p" ? tier("1080P", u("requests") * 5.70 + u("video_ref_seconds") * 0.38) : tier("4K", u("requests") * 13.50 + u("video_ref_seconds") * 0.90)
