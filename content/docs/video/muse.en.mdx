@@ -1,27 +1,25 @@
 ---
 title: Muse 2.0 Video API
-description: Generate 4–30s multimodal videos and seamless video continuations with Muse 2.0 (muse-video) at $0.05/s through the OpenAI Video API
+description: Generate 4–30s native 720p multimodal videos with Muse 2.0 (muse-video) at $0.025/s through the OpenAI Video API
 ---
 
-`muse-video` is powered by the **Muse 2.0** multimodal video engine while keeping the standard model ID `muse-video` and OpenAI `/v1/videos` asynchronous workflow (submit -> poll -> `/content` download), supporting `4–30s` single-shot continuous clips, first/last frame control, and up to `20` images + `5` videos + `5` audios.
+`muse-video` is powered by the **Muse 2.0** multimodal video engine while keeping the standard model ID `muse-video` and OpenAI `/v1/videos` asynchronous workflow (submit -> poll -> `/content` download), supporting `4–30s` single-shot continuous clips and up to `20` images + `5` videos + `5` audios.
 
 ### Key Muse 2.0 Capabilities
 
-- **Affordable per-second pricing**: Flat **`$0.05 / s`** for native `720p` HD output (default `4s` = `$0.20`, `10s` = `$0.50`, `30s` = `$1.50`; no reference-video surcharge, automatic 100% refund on failure).
+- **Ultra-affordable per-second pricing**: Flat **`$0.025 / s`** for native `720p` HD output (default `4s` = `$0.10`, `10s` = `$0.25`, `30s` = `$0.75`; no reference-video surcharge, automatic 100% refund on failure).
 - **4–30s single-shot generation**: Any integer duration from `4` to `30` seconds in one continuous shot (defaults to `4` seconds if omitted).
-- **All `6` aspect ratios & native `720p` HD**: Native **`16:9`, `9:16`, `4:3`, `3:4`, `1:1`, and `21:9`** cinema widescreen (`1680x720`) at `720p` HD `24fps` with synchronized audio (`1080p` size hints also accepted).
-- **Native audio & character voice mute (`mute_voice`)**: Synchronized speech, ambient SFX, and BGM by default; pass `mute_voice: true` (or `generate_audio: false`) to mute character dialogue while preserving lip-sync animation, SFX, Foley, and BGM for dubbing workflows.
-- **First/last frame, multimodal references & continuation**:
-  - **Images**: Supports `first_frame` / `last_frame` plus up to **`20` total reference images** (inclusive of keyframes; HTTP(S) URL, Data URL, Base64, or `multipart/form-data` upload);
-  - **Videos**: Up to **`5` reference videos** (`reference_videos` / `videos`, up to `100 MB` each);
-  - **Audio**: Up to **`5` reference audio tracks** (`reference_audios` / `audios`, up to `20 MB` each);
-  - **Continuation (`previous_video`)**: Pass `1` source clip via `previous_video` (or `mode: "extend"`) to seamlessly extend an existing shot.
+- **Native `720p` HD with landscape & portrait ratios**: Native `720p` HD output with synchronized audio (`16:9` / `1280x720` and `9:16` / `720x1280` recommended; also accepts `4:3`, `3:4`, `1:1`, `21:9` and `1080p` size hints).
+- **Multimodal references & direct local uploads**:
+  - **Images**: Up to **`20` reference images** (`images` / `reference_images`, also compatible with `input_reference`, `first_frame`, and `last_frame`; supports HTTP(S) URL, Data URL, Base64, or `multipart/form-data` upload);
+  - **Videos**: Up to **`5` reference videos** (`videos` / `reference_videos`, up to `100 MB` each);
+  - **Audio**: Up to **`5` reference audio tracks** (`audios` / `reference_audios`, up to `20 MB` each).
 
 > **Shared endpoints & auth**: `muse-video` uses the unified `视频分组` token and standard OpenAI `/v1/videos` endpoints documented in the [Unified Video API Overview](/en/docs/video/overview).
 
 ## 1. Submit a Video Task
 
-### Standard Text-to-Video (4–30s, 6 Aspect Ratios)
+### Standard Text-to-Video (4–30s, Native 720p)
 
 ```bash
 export NEW_API_KEY='replace-with-your-New-API-token'
@@ -33,57 +31,44 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -d '{
     "model": "muse-video",
     "prompt": "A continuous cinematic shot of a sailboat crossing the bay at sunset",
-    "seconds": 10,
+    "seconds": 8,
     "aspect_ratio": "16:9"
   }'
 ```
 
-### Multimodal References, First/Last Frame, Voice Mute & Continuation
-
-Use `@Image1`–`@Image20`, `@Video1`–`@Video5`, and `@Audio1`–`@Audio5` tags in `prompt` to bind ordered attachments:
+### Multimodal References (Image + Video + Audio) & Direct Upload
 
 ```bash
-# 1. Multimodal image + video + audio reference (21:9 widescreen, 15s)
+# 1. Multimodal image + video + audio reference (15s)
 curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "Follow the protagonist in @Image1 with the camera motion from @Video1 and the mood of @Audio1 along a neon rain-soaked street",
+    "prompt": "Place the character from image 1 in the rain-soaked neon street from image 2, following the tracking camera motion from the reference video",
     "seconds": 15,
-    "aspect_ratio": "21:9",
-    "reference_images": ["https://example.com/hero_ref.png"],
-    "reference_videos": ["https://example.com/camera_ref.mp4"],
-    "reference_audios": ["https://example.com/bgm_ref.mp3"],
-    "mute_voice": false
+    "size": "1280x720",
+    "images": [
+      "https://example.com/hero_ref.png",
+      "https://example.com/street_ref.jpg"
+    ],
+    "videos": ["https://example.com/camera_ref.mp4"],
+    "audios": ["https://example.com/bgm_ref.mp3"]
   }'
 
-# 2. First/last frame transition + voice mute (keeps ambient SFX & BGM)
-curl --fail-with-body --max-time 120 \
-  https://api.klong.lat/v1/videos \
-  -H "Authorization: Bearer $NEW_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "model": "muse-video",
-    "prompt": "The protagonist slowly turns toward the rainy window with a subtle emotional shift, slow zoom in",
-    "seconds": 8,
-    "aspect_ratio": "16:9",
-    "first_frame": "https://example.com/start.png",
-    "last_frame": "https://example.com/end.png",
-    "camera_motion": "zoom_in",
-    "mute_voice": true
-  }'
-
-# 3. Seamless video continuation via multipart upload
+# 2. Direct multipart local file upload (no public image hosting required)
 curl --fail-with-body --max-time 180 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -F "model=muse-video" \
-  -F "prompt=Continue gliding down the street as warm golden dawn light breaks ahead" \
-  -F "seconds=10" \
+  -F "prompt=The character runs across the snowfield as the camera smoothly rises to an aerial wide shot" \
+  -F "seconds=8" \
   -F "aspect_ratio=16:9" \
-  -F "previous_video=@./clip_part1.mp4"
+  -F "input_reference=@./person.png" \
+  -F "input_reference=@./snow_field.jpg" \
+  -F "videos=@./scene.mp4" \
+  -F "audios=@./voice.mp3"
 ```
 
 ### Accepted Parameters
@@ -91,23 +76,15 @@ curl --fail-with-body --max-time 180 \
 | Field | Type | Behavior |
 | --- | --- | --- |
 | `model` | string | Required: `muse-video` (Muse 2.0 per-second engine) |
-| `prompt` | string | Required prompt (up to 32,000 chars); supports `@Image1`–`@Image20`, `@Video1`–`@Video5`, `@Audio1`–`@Audio5` |
+| `prompt` | string | Required prompt (up to 32,000 chars) |
 | `seconds` / `duration` | integer | **`4–30` seconds** integer duration (defaults to **`4`s**); must match if both are supplied |
-| `aspect_ratio` / `ratio` | string | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, or `21:9` |
-| `size` | string | `1280x720`, `720x1280`, `960x720`, `720x960`, `720x720`, `1680x720` (`1920x1080` / `1080x1920` size hints compatible) |
-| `resolution` | string | Native `720p` HD `24fps` (`1080p` hint compatible; flat `$0.05/s`) |
-| `first_frame` / `last_frame` | string / file | Start / end keyframe images (URL, Data URL, Base64, or multipart upload; counted toward the 20-image limit) |
-| `input_reference` / `image` | string / file | Single reference or first-frame image shorthand |
-| `reference_images` / `images` | array / files | Up to **`20` total images** including keyframes (`≤ 30 MB` each) |
-| `reference_videos` / `videos` | array / files | Up to **`5` reference videos** (`≤ 100 MB` each) for camera/motion/character guidance |
-| `reference_audios` / `audios` | array / files | Up to **`5` reference audio tracks** (`≤ 20 MB` each) for dialogue or rhythm guidance |
-| `previous_video` | string / file | Source video (`1` clip) for seamless continuation (also compatible with `mode: "extend"`) |
-| `mute_voice` | boolean | Mute character speech while retaining lip-sync, ambient SFX, and BGM (`false` by default; compatible with `generate_audio: false`) |
-| `camera_motion` | string | Optional camera move hint (`pan_left`, `zoom_in`, `orbit`, `tracking_shot`, `static`) |
-| `style_preset` / `custom_style` | string | Optional visual style preset (`none`, `cinematic_realistic`, `2d_anime`, `3d_xianxia`, `cyberpunk_neon`) or custom style text |
-| `skill_preset` / `custom_skill` | string / array | Optional cinematography/transition skill preset (`occlusion_wipe`, `cut_on_action`, `over_shoulder_axis`) or custom rules |
-| `negative_prompt` | string | Optional negative prompt |
-| `seed` | integer | Optional random seed |
+| `aspect_ratio` / `ratio` | string | `16:9` (default) and `9:16` recommended; `4:3`, `3:4`, `1:1`, `21:9` also accepted |
+| `size` | string | `1280x720`, `720x1280`, etc. (`1920x1080` / `1080x1920` compatible) |
+| `resolution` | string | Native `720p` HD (`1080p` hint compatible; flat **`$0.025/s`**) |
+| `images` / `reference_images` | array / files | Up to **`20` reference images** (`≤ 30 MB` each; URL, Data URL, Base64, or multipart upload) |
+| `input_reference` / `image` | string / file | Single reference image shorthand (`first_frame` / `last_frame` also accepted for backward compatibility) |
+| `videos` / `reference_videos` | array / files | Up to **`5` reference videos** (`≤ 100 MB` each) |
+| `audios` / `reference_audios` | array / files | Up to **`5` reference audio tracks** (`≤ 20 MB` each) |
 
 ## 2. Poll & Download
 
