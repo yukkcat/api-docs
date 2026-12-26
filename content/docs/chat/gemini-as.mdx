@@ -1,0 +1,195 @@
+---
+title: Gemini AS 全家桶（按次分组）
+description: gemini-as 专属按次计费分组完整模型清单、思考档位控制、编程独立通道、深度研究、语音转写与 Lyria 4 音乐生成指南
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`gemini-as` 分组基于自有 AI Studio 号池构建，采用**按次固定计费（分组倍率 `1x`）**，长上下文（50K+ 酒馆对话与长文处理）满血不截断、不按 Token 阶梯计费，涵盖 Gemini 4 / 3 文本对话、思考档位快捷名、编程独立额度通道、Deep Research 深度研究、语音转文字与 Lyria 4 音乐生成。
+
+> 接入方式：在控制台创建归属 **`gemini-as`** 分组的 API Key，使用标准 OpenAI 兼容地址 `https://api.klong.lat/v1` 即可一把 Key 调齐本分组全部 24 个模型。
+
+## 全系 24 模型与单次定价
+
+### 1. 核心文本对话（9 个）
+
+| 分类 | 模型 ID | 单次价格 (USD) | 说明 |
+| --- | --- | ---: | --- |
+| **Gemini 4 主力** | `gemini-4-neon-as` | `$0.04` | Gemini 4 旗舰主力，支持思考与长上下文，适合酒馆/写作/复杂推理 |
+| | `gemini-4-hydrogen-as` | `$0.015` | Gemini 4 均衡高速款，响应快，适合日常对话与轻量 Agent |
+| | `gemini-helium-as` | `$0.015` | Gemini 4 极速响应款，低延迟、高吞吐 |
+| **Gemini 3 主力** | `gemini-3.1-pro-preview-as` | `$0.04` | Gemini 3.1 Pro 旗舰，支持深度思考与长文理解 |
+| | `gemini-3.8-flash-as` | `$0.01` | Gemini 3.8 Flash 长文性价比之王，50K+ 长上下文高速响应 |
+| | `gemini-3.5-flash-lite-as` | `$0.006` | 极致轻量低延迟款，适合翻译、摘要与批量脚本 |
+| **官方通用别名** | `gemini-pro-latest-as` | `$0.04` | 自动指向最新 Pro 系列 |
+| | `gemini-flash-latest-as` | `$0.01` | 自动指向最新 Flash 系列 |
+| | `gemini-flash-lite-latest-as` | `$0.006` | 自动指向最新 Flash Lite 系列 |
+
+### 2. 思考档位快捷模型（10 个，与本体同价）
+
+5 款主力对话模型**原生均支持思考**，可通过标准参数 `reasoning_effort`（`none` / `minimal` / `low` / `medium` / `high` / `xhigh`）自由调节。针对酒馆（SillyTavern）、手机聊天壳等不支持传递思考参数的客户端，分组内直接提供 `(high)` 与 `(low)` 括号快捷模型，且**与本体完全同价**：
+
+| 基础模型 | 深度思考快捷名 | 快速低思考快捷名 | 单次价格 (USD) |
+| --- | --- | --- | ---: |
+| `gemini-4-neon-as` | `gemini-4-neon-as(high)` | `gemini-4-neon-as(low)` | `$0.04` |
+| `gemini-3.1-pro-preview-as` | `gemini-3.1-pro-preview-as(high)` | `gemini-3.1-pro-preview-as(low)` | `$0.04` |
+| `gemini-4-hydrogen-as` | `gemini-4-hydrogen-as(high)` | `gemini-4-hydrogen-as(low)` | `$0.015` |
+| `gemini-helium-as` | `gemini-helium-as(high)` | `gemini-helium-as(low)` | `$0.015` |
+| `gemini-3.8-flash-as` | `gemini-3.8-flash-as(high)` | `gemini-3.8-flash-as(low)` | `$0.01` |
+
+### 3. 编程 / 构建独立额度通道（2 个）
+
+| 模型 ID | 单次价格 (USD) | 说明 |
+| --- | ---: | --- |
+| `gemini-4-neon-build-as` | `$0.03` | 独立额度桶，适合代码生成、网页/应用构建与工程任务 |
+| `gemini-4-hydrogen-build-as` | `$0.01` | 独立额度桶，高速轻量编程与代码补全 |
+
+> 注意：`-build-as` 系列自带应用构建导向系统上下文，**仅推荐用于编程与工程构建，请勿用于酒馆角色扮演或闲聊**。
+
+### 4. 深度研究（1 个）
+
+| 模型 ID | 单次价格 (USD) | 说明 |
+| --- | ---: | --- |
+| `deep-research-max-preview-04-2026-as` | `$0.50` | Deep Research Max 深度加强版，自动多轮检索与综合研报生成 |
+
+> 注意：深度研究单次耗时较长（通常 3 到 10 分钟），调用时请将客户端请求超时设置为 **600 秒（10 分钟）** 以上，并建议开启流式响应防止中间代理断开。
+
+### 5. 音频转写与音乐生成（2 个，标准原名）
+
+| 模型 ID | 接口路径 | 单次价格 (USD) | 说明 |
+| --- | --- | ---: | --- |
+| `gemini-transcribe-1` | `POST /v1/audio/transcriptions` | `$0.01` | 专用语音转文字模型，完全兼容 OpenAI Whisper 接口 |
+| `lyria-4` | `POST /v1/audio/speech` | `$0.05` | Google 最新 Lyria 4 音乐生成模型，直接返回 `audio/mpeg` 音频流 |
+
+---
+
+## 调用示例
+
+### 1. 对话与思考档位控制
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+# 方式 A：标准 reasoning_effort 参数
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-4-neon-as",
+    "reasoning_effort": "high",
+    "messages": [
+      { "role": "user", "content": "推导一下快速幂的时间复杂度。" }
+    ]
+  }'
+
+# 方式 B：括号快捷模型名（适合酒馆等无参数客户端）
+curl https://api.klong.lat/v1/chat/completions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-4-neon-as(high)",
+    "messages": [
+      { "role": "user", "content": "推导一下快速幂的时间复杂度。" }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+resp = client.chat.completions.create(
+    model="gemini-4-neon-as",
+    reasoning_effort="high",
+    messages=[
+        {"role": "user", "content": "推导一下快速幂的时间复杂度。"}
+    ],
+)
+
+print(resp.choices[0].message.content)
+```
+
+</Tab>
+</Tabs>
+
+### 2. Lyria 4 音乐生成（`/v1/audio/speech`）
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/audio/speech \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "lyria-4",
+    "input": "Warm acoustic guitar and gentle piano lo-fi beat, relaxing sunset mood",
+    "voice": "alloy"
+  }' \
+  --output lyria4-demo.mp3
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+with client.audio.speech.with_streaming_response.create(
+    model="lyria-4",
+    voice="alloy",
+    input="Warm acoustic guitar and gentle piano lo-fi beat, relaxing sunset mood",
+) as response:
+    response.stream_to_file("lyria4-demo.mp3")
+```
+
+</Tab>
+</Tabs>
+
+### 3. 语音转文字（`/v1/audio/transcriptions`）
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/audio/transcriptions \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=gemini-transcribe-1" \
+  -F "file=@sample.wav"
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+with open("sample.wav", "rb") as f:
+    res = client.audio.transcriptions.create(
+        model="gemini-transcribe-1",
+        file=f,
+    )
+
+print(res.text)
+```
+
+</Tab>
+</Tabs>

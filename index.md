@@ -28,6 +28,7 @@
 
 ## 对话接口
 
+- [Gemini AS 全家桶（按次计费 24 模型、思考档位、编程通道、Deep Research、转写与 Lyria 4 音乐）](/docs/chat/gemini-as)
 - [对话接口](/docs/chat/chat-completions)
 
 ## 接口地址
