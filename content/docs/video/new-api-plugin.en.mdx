@@ -3,7 +3,7 @@ title: Downstream New API Gateway Plugin
 description: Official turnkey task plugin for downstream New API administrators to onboard all 24 Klong video models in 2 minutes
 ---
 
-If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **24 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.15.0`)**:
+If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **24 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.15.1`)**:
 
 - **All 24 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
 - **Zero object-storage setup for local file uploads**: Uses New API's native file placeholder mechanism so your downstream users can upload local images, videos, and audio via `multipart/form-data` without you deploying R2 or S3.
@@ -17,7 +17,7 @@ If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with T
 
 Download the plugin file directly:
 
-- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.15.0)</a>
+- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.15.1)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and upload `klong-video-partner.js`.
-3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.15.0`) is **Enabled**. Version `1.15.0` adds 4 Seedance flat-rate per-clip models (**`seedance2.0-fixed`** up to 4K, **`seedance2.0-fast-fixed`**, **`seedance2.5-flash-fixed`**, **`seedance2.6-flash-fixed`**), covering all 24 live models including **`happywan-官方满血`**, **`muse-video` (Muse 2.0)**, **`seedance2.6-flash`**, **`seedance2.6`**, **`视频超分`**, **`gemini-omni-1.2-flash`**, `pixverse-v7`, `kling-4.5`, and `happywan-fixed`.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.15.1`) is **Enabled**. Version `1.15.1` hardens per-second duration field fallback and passes through `duration_seconds` on render, covering all 24 live models including the 4 Seedance flat-rate per-clip models (**`seedance2.0-fixed`** up to 4K, **`seedance2.0-fast-fixed`**, **`seedance2.5-flash-fixed`**, **`seedance2.6-flash-fixed`**), **`happywan-官方满血`**, **`muse-video` (Muse 2.0)**, **`seedance2.6-flash`**, **`seedance2.6`**, **`视频超分`**, **`gemini-omni-1.2-flash`**, `pixverse-v7`, `kling-4.5`, and `happywan-fixed`.
 
 ---
 

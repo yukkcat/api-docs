@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.15.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.15.1
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -424,7 +424,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 24 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, HappyWan full-feature edit/extend, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
     zh: "小恐龙 API 官方全系 24 款视频下游插件（含 Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、HappyWan 满血编辑延长版、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.15.0",
+  version: "1.15.1",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -1187,6 +1187,19 @@ export function extractUsage(ctx) {
   return {seconds: u.seconds, resolution: u.resolution};
 }
 
+function pickPositiveSeconds(candidates, maxSec) {
+  for (const raw of candidates) {
+    if (raw === undefined || raw === null || raw === "") continue;
+    const cleaned = typeof raw === "string" ? raw.trim().replace(/s$/i, "").trim() : raw;
+    if (cleaned === "") continue;
+    const n = Number(cleaned);
+    if (Number.isFinite(n) && n > 0 && n <= maxSec) {
+      return n;
+    }
+  }
+  return undefined;
+}
+
 export function extractUsageOnComplete(task, result, data) {
   if (!result || result.status !== "SUCCESS") return {};
   const saved = isObject(task) && isObject(task.state) && isObject(task.state.klong_partner)
@@ -1202,12 +1215,13 @@ export function extractUsageOnComplete(task, result, data) {
   if (saved && saved.billing === "per_second_only") {
     let sec = saved && Number.isFinite(Number(saved.seconds)) ? Number(saved.seconds) : 1;
     if (isObject(body)) {
-      const repSec = body.duration_seconds !== undefined
-        ? Number(body.duration_seconds)
-        : (isObject(body.usage) && Number.isFinite(Number(body.usage.seconds))
-          ? Number(body.usage.seconds)
-          : Number(body.seconds));
-      if (Number.isFinite(repSec) && repSec > 0 && repSec <= 7200) {
+      const repSec = pickPositiveSeconds([
+        body.duration_seconds,
+        isObject(body.usage) ? body.usage.seconds : undefined,
+        body.seconds,
+        isObject(body.result) ? body.result.duration_s : undefined,
+      ], 7200);
+      if (repSec !== undefined) {
         sec = Math.max(1, Math.round(repSec));
       }
     }
@@ -1218,10 +1232,13 @@ export function extractUsageOnComplete(task, result, data) {
   let finalSeconds = saved && Number.isFinite(Number(saved.seconds)) ? Number(saved.seconds) : 5;
   let finalRes = baseRes;
   if (isObject(body)) {
-    const repSec = isObject(body.usage) && Number.isFinite(Number(body.usage.seconds))
-      ? Number(body.usage.seconds)
-      : Number(body.seconds);
-    if (Number.isFinite(repSec) && repSec > 0 && repSec <= 60) {
+    const repSec = pickPositiveSeconds([
+      isObject(body.usage) ? body.usage.seconds : undefined,
+      body.duration_seconds,
+      body.seconds,
+      isObject(body.result) ? body.result.duration_s : undefined,
+    ], 60);
+    if (repSec !== undefined) {
       finalSeconds = repSec;
     }
     if (typeof body.resolution === "string" && body.resolution.trim()) {
@@ -1519,7 +1536,7 @@ export const protocols = {
         model: ctx.model,
         status: statuses[task.status] || "queued",
       };
-      for (const field of ["created_at", "completed_at", "progress", "resolution", "aspect_ratio", "size", "usage", "draft", "draft_task_id", "last_frame_url"]) {
+      for (const field of ["created_at", "completed_at", "progress", "resolution", "aspect_ratio", "size", "duration_seconds", "usage", "draft", "draft_task_id", "last_frame_url"]) {
         if (data[field] !== undefined) result[field] = data[field];
       }
       if (data.seconds !== undefined) result.seconds = String(data.seconds);
