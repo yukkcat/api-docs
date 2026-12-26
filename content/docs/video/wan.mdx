@@ -26,6 +26,7 @@ description: 使用 OpenAI 兼容的视频任务接口调用通义万相 Wan 3.0
 
 > **计费与退费规则**：
 > - **参考视频计费说明**：`happywan-官方满血` 与 `happywan`（按秒）携带参考视频时**均需按参考视频实测时长额外叠加收费**（并非无参考视频同价），`总费用 = (实际输出秒数 + 四舍五入(参考视频总秒数)) × 对应分辨率单价`（例：`happywan-官方满血` 720P 生成 5 秒无参考视频为 `$1.50`，若附带 5 秒参考视频则额外加收 `5s × $0.30 = $1.50`，合计 `$3.00`）；**`happywan-fixed`（按条）现为纯一口价（480P `$3.50/条`、720P `$6.50/条`），5–45 秒同价且携带参考视频完全不加收**（如需 `1080p` 请选用按秒版 `happywan` 或 `happywan-官方满血`）。
+> - **自动时长 `-1` 预扣说明**：`happywan-官方满血` 携带参考视频并传入 `seconds/duration = -1` 时，提交阶段按模型时长上限 **`45` 秒**预扣对应分辨率额度，任务完成后按「实际输出秒数 + 参考视频实测秒数」自动多退少补；若账号余额低于 45 秒预扣门槛，请改为显式传入具体整数秒（`4-45`）。
 > - 参考图片、首尾帧与参考音频均**不加收**任何额外费用；HappyWan 全系均不能仅单独传入参考音频（传音频时需至少附带 1 张参考图或 1 段参考视频）。生成失败或参数无效自动 100% 退回预扣额度。实时价格以 [模型广场](https://api.klong.lat/pricing) 展示为准。
 
 ## 1. 提交视频任务
@@ -174,7 +175,7 @@ curl --fail-with-body \
 | `prompt` | string | 是（或传 `content`） | 视频内容描述（`happywan-官方满血` 最长 `20000` 字符；`happywan-fixed` 常规最长 `15000` / 首尾帧 `5000` 字符；`happywan` 常规最长 `10000` / 首尾帧 `5000` 字符；`wan-3.0` 最长 `5000` 字符）。 |
 | `content` | array | 否 | 标准多模态内容数组（支持 `text`、`image_url` 含 `role: first_frame/last_frame/reference_image`、`video_url`、`audio_url`），与顶层 `prompt` + `reference_*` 快捷字段二选一或互补。 |
 | `omni_reference_task_type` / `task_mode` | string | 否 | 仅 **`happywan-官方满血`** 支持完整模式：`auto`（默认）/ `generate`、`reference`（全能参考）、`edit`（视频编辑）、`extend`（视频延长，`edit`/`extend` 必须携带至少 1 段参考视频且不可与首尾帧混用）。`happywan` / `happywan-fixed` 仅支持常规生成。 |
-| `seconds` / `duration` | integer | 否 | `happywan` / `happywan-官方满血` 支持 `4-45` 整数秒（默认 `5`；**`happywan-官方满血` 携带参考视频时额外支持 `-1` 自动匹配首段视频时长**）；`happywan-fixed` 支持 `5-45` 整数秒同价（传入 `4` 自动按 `5` 秒处理）；`wan-3.0` 支持 `2-30` 整数秒。 |
+| `seconds` / `duration` | integer | 否 | `happywan` / `happywan-官方满血` 支持 `4-45` 整数秒（默认 `5`；**`happywan-官方满血` 携带参考视频时额外支持 `-1` 自动匹配首段视频时长**，提交时按 `45` 秒预扣、完成后按实测时长多退少补）；`happywan-fixed` 支持 `5-45` 整数秒同价（传入 `4` 自动按 `5` 秒处理）；`wan-3.0` 支持 `2-30` 整数秒。 |
 | `resolution` | string | 否 | `happywan-官方满血` 支持 `480p`、`720p`（默认）、`1080p`；**`happywan-fixed` 支持 `480p`、`720p`（默认）**；`happywan` / `wan-3.0` 支持 `480p`（默认）、`720p`、`1080p`（均不支持 `4k`）。 |
 | `aspect_ratio` / `ratio` | string | 否 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`；`happywan` / `happywan-官方满血` 另支持 `adaptive` / `auto`（`happywan-fixed` 传入 `adaptive` 自动回退为 `16:9`）。 |
 | `size` | string | 否 | 可选尺寸简写（如 `1280x720`、`1920x1080`、`adaptive-720p`），不得与 `resolution` / `aspect_ratio` 冲突。 |
