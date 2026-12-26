@@ -1,18 +1,18 @@
 ---
 title: Seedance Video API (Per-Second & Flat-Rate Tracks)
-description: Call all 8 Seedance 2.0 / 2.5 / 2.6 models through the OpenAI-compatible video task API, clearly split into Per-Second models (new Seedance 2.6 & 2.6-Flash HD w/ edit & extend, plus 2.0/2.5) and Flat-Rate (seedance2.5-fixed 720P)
+description: Call all 12 Seedance 2.0 / 2.5 / 2.6 models through the OpenAI-compatible video task API, clearly split into Per-Second models (7 models incl. Seedance 2.6 & 2.6-Flash edit/extend) and Flat-Rate per-clip models (5 models up to 4K)
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-All 8 Seedance models share the same OpenAI-compatible asynchronous workflow (`POST /v1/videos` -> poll -> download `/content`), include native audio, and accept public HTTP(S) URLs, Data URLs / raw Base64, and `multipart/form-data` direct local file uploads.
+All 12 Seedance models share the same OpenAI-compatible asynchronous workflow (`POST /v1/videos` -> poll -> download `/content`), include native audio, and accept public HTTP(S) URLs, Data URLs / raw Base64, and `multipart/form-data` direct local file uploads.
 
 Because underlying capabilities differ across routes, the platform splits Seedance into **two clearly named tracks**:
 
 | Track | Naming Rule | Billing | Video Edit / Extend (`edit` / `extend`) | Max Resolution | Best For |
 | --- | --- | --- | --- | --- | --- |
-| **Part 1: Per-Second Series (7 models)** | **No suffix**<br />(e.g., `seedance2.6`, `seedance2.6-flash`, `seedance2.5`, `seedance2.0`) | Per second × resolution tier<br />(2.6 series uses dedicated ref-video rates) | 2.5 / 2.6 series supported (2.6 across all tiers w/ optional img/audio; 2.5 at `480p`/`720p`, 2.5-flash `edit` only; 2.0 series not supported) | Up to **`4K`** | New **`seedance2.6-flash` high-value 480P/720P/1080P**, **`seedance2.6` 4K flagship**, video edit & extend |
-| **Part 2: Flat-Rate Per-Clip (1 model)** | **`-fixed` suffix**<br />(`seedance2.5-fixed`) | Fixed `720p` flat rate per clip<br />(`$5.50/clip` for `4-30s`; `$0` ref-video surcharge) | **Not supported** (`generate` only) | Fixed **`720p`** | Cost-effective 15–30s flagship clips at flat pricing (`$0.18/s` at 30s) |
+| **Part 1: Per-Second Series (7 models)** | **No suffix**<br />(e.g., `seedance2.6`, `seedance2.6-flash`, `seedance2.5`, `seedance2.0`) | Per second × resolution tier<br />(2.6 series uses dedicated ref-video rates) | 2.5 / 2.6 series supported (2.6 across all tiers w/ optional img/audio; 2.5 at `480p`/`720p`, 2.5-flash `edit` only; 2.0 series not supported) | Up to **`4K`** | New **`seedance2.6-flash` high-value 480P/720P/1080P**, **`seedance2.6` 4K flagship**, keyframes & video edit/extend |
+| **Part 2: Flat-Rate Per-Clip Series (5 models)** | **`-fixed` suffix**<br />(`seedance2.0-fast-fixed`, `seedance2.0-fixed`, `seedance2.5-flash-fixed`, `seedance2.6-flash-fixed`, `seedance2.5-fixed`) | Flat rate per clip across full duration<br />(`2.5-fixed` has `$0` ref-video surcharge; the other 4 bill measured ref-video seconds only when passed) | **Not supported** (`generate` only) | Up to **`4K`** (`seedance2.0-fixed`) | Cost-effective 10–30s long clips, flat-rate 1080P/4K output, and multimodal batch generation |
 
 > **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
 ## Part 1: Per-Second Series (7 models, no suffix)
@@ -59,7 +59,7 @@ Accepts both `application/json` and `multipart/form-data` (do not manually set t
 
 | Parameter | Type | Required | Description & Constraints |
 | --- | --- | --- | --- |
-| `model` | string | **Yes** | One of the 8 Seedance model IDs on this page |
+| `model` | string | **Yes** | One of the 12 Seedance model IDs on this page |
 | `prompt` | string | Conditional | Prompt text, up to `10000` chars; optional when `content[]` provides a `text` item (must match if both are sent) |
 | `seconds` / `duration` | integer | Conditional | Positive integer seconds (`-1` not supported); must match if both are sent. **Required for `edit`/`extend`** (for `extend`, pass added seconds — only the new clip is returned) |
 | `resolution` | string | No | `480p` / `720p` / `1080p` / `4k` (within model support); `2.0*`/`2.5*` default `480p`, `2.6*` default `720p` |
@@ -197,22 +197,73 @@ curl --fail-with-body \
 
 ---
 
-## Part 2: Flat-Rate Per-Clip (`seedance2.5-fixed`)
+## Part 2: Flat-Rate Per-Clip Series (5 models, `-fixed` suffix)
 
-`seedance2.5-fixed` outputs fixed **`720p`** at a **single flat price of `$5.50 / clip` for any `4-30` s duration**, with **`$0` reference-video surcharge**, making it ideal for cost-effective 15–30s clips (`$0.18/s` at 30s).
+Flat-rate models charge one fixed clip price regardless of duration within their supported range — covering **4 multi-tier flat-rate + measured ref-video surcharge models** (`seedance2.0-fast-fixed`, `seedance2.0-fixed` up to `4K`, `seedance2.5-flash-fixed`, `seedance2.6-flash-fixed`) plus **1 flagship all-inclusive flat-rate model** (`seedance2.5-fixed`).
 
-> **Capability boundary**:
-> - `seedance2.5-fixed` is **`generate`-only** — sending `task_mode: "edit" | "extend"` or `last_frame` returns HTTP `400` with zero billing. Use the Part 1 per-second series when you need editing, extension, or end-frame locking.
+> **Capability boundary & billing notes**:
+> - **`generate`-only & no keyframes**: All 5 `-fixed` models reject `task_mode: "edit" | "extend"` and explicit `first_frame` / `last_frame` with HTTP `400` and zero billing. For single-image input, pass `input_reference` or `reference_images`. Use Part 1 per-second models when you need keyframes or editing/extension.
+> - **Reference-video surcharge (two-phase measured settlement)**: `seedance2.0-fixed`, `seedance2.0-fast-fixed`, `seedance2.5-flash-fixed`, and `seedance2.6-flash-fixed` reserve only the flat clip price at submission (`$0` extra if no reference video is provided) and settle server-measured reference-video seconds on completion (100% auto-refund on failure). `seedance2.5-fixed` incurs no reference-video surcharge.
+> - **Prompt & ratios**: `seedance2.0-fixed`, `seedance2.0-fast-fixed`, `seedance2.5-flash-fixed`, and `seedance2.6-flash-fixed` support up to **`5000` characters** and all 7 ratios (`16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive`; defaults to `adaptive` when visual references are provided, or `16:9` for text-to-video).
 
-### 2.1 Flat-rate specs, pricing & limits
+### 2.1 Flat-rate specs, pricing & limits (5 flat-rate models)
 
-| Model (`model`) | Flat Price (Fixed 720P) | Duration (Default 5s) | Supported Ratios | Multimodal Limits & Constraints | Standalone `last_frame` | Edit / Extend (`edit` / `extend`) |
-| --- | --- | --- | --- | --- | --- | --- |
-| `seedance2.5-fixed` | **`$5.50 / clip`** | `4-30` s flat | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | Supports pure text-to-video; up to **30 images**, **10 videos**, **10 audios** (≤ 50 total); optional `generate_audio` & `seed` | No | **Not supported** |
+| Model (`model`) | Duration | Resolution & Flat Price | Ref Video Surcharge (`$0` if omitted) | Multimodal Limits & Constraints | Keyframes / Edit & Extend |
+| --- | --- | --- | --- | --- | --- |
+| `seedance2.0-fast-fixed` | `4-15` s flat<br />(default `4s`) | 480P **`$0.75 / clip`**<br />720P **`$1.05 / clip`** | 480P `+$0.05/s`<br />720P `+$0.08/s` | Up to **9 images + 3 videos + 3 audios** (≤ 12 total; media `2-15s`; no audio-only); 7 ratios incl. `adaptive` | Not supported |
+| `seedance2.0-fixed` | `4-15` s flat<br />(default `4s`) | 480P **`$1.50 / clip`**<br />720P **`$2.85 / clip`**<br />1080P **`$5.70 / clip`**<br />4K **`$13.50 / clip`** | 480P `+$0.09/s`<br />720P `+$0.18/s`<br />1080P `+$0.38/s`<br />4K `+$0.90/s` | Up to **9 images + 3 videos + 3 audios** (≤ 12 total; media `2-15s`; no audio-only); ref videos enabled on all tiers incl. 1080P/4K; 7 ratios incl. `adaptive` | Not supported |
+| `seedance2.5-flash-fixed` | `4-30` s flat<br />(default `5s`) | 480P **`$2.70 / clip`**<br />720P **`$4.95 / clip`** | 480P `+$0.09/s`<br />720P `+$0.18/s` | Up to **10 images + 5 videos + 5 audios** (≤ 20 total; media `1.8-30.2s`; **audio-only supported**); 7 ratios incl. `adaptive` | Not supported |
+| `seedance2.6-flash-fixed` | `4-30` s flat<br />(default `5s`) | Fixed 720P **`$3.45 / clip`** | 720P `+$0.12/s` | Up to **10 images + 5 videos + 5 audios** (≤ 20 total; video `1.8-30s`, audio `2-30s`; **audio-only supported**); 7 ratios incl. `adaptive` | Not supported |
+| `seedance2.5-fixed` | `4-30` s flat<br />(default `5s`) | Fixed 720P **`$5.50 / clip`** | **None** | Up to **30 images + 10 videos + 10 audios** (≤ 50 total); 6 fixed ratios (incl. `21:9`); optional `generate_audio` & `seed` | Not supported |
 
 ### 2.2 Flat-rate examples
 
-<Tabs items={['JSON Generation', 'multipart Local Upload']}>
+<Tabs items={['seedance2.0-fixed 4K Flat-Rate', 'seedance2.6-flash-fixed 30s Clip', 'seedance2.5-fixed Flagship 720P', 'multipart Local Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.0-fixed",
+    "prompt": "Wide aerial sunrise over snow-capped peaks and drifting clouds, cinematic 4K tracking shot",
+    "seconds": 15,
+    "resolution": "4k",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/snow_peak.jpg"
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.6-flash-fixed",
+    "prompt": "Keep the character from @图1 consistent while running along a forest trail to a cliff overlook, synced to @音频1",
+    "seconds": 30,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_images": [
+      "https://example.com/character.png"
+    ],
+    "reference_audios": [
+      "https://example.com/bgm.mp3"
+    ]
+  }'
+```
+
+*(Note: Without `reference_videos`, total cost is strictly `$3.45/clip`; when reference videos are passed, measured reference-video seconds add `$0.12/s`.)*
+
+</Tab>
 <Tab>
 
 ```bash
@@ -238,9 +289,10 @@ curl --fail-with-body \
 curl --fail-with-body \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer <API_KEY>" \
-  -F "model=seedance2.5-fixed" \
+  -F "model=seedance2.0-fast-fixed" \
   -F "prompt=Keep the character consistent as they step into a sunlit cafe, smooth tracking shot" \
-  -F "seconds=20" \
+  -F "seconds=15" \
+  -F "resolution=720p" \
   -F "aspect_ratio=9:16" \
   -F "reference_images=@./actor.jpg"
 ```
@@ -252,7 +304,7 @@ curl --fail-with-body \
 
 ## Part 3: Poll, Download & Troubleshooting
 
-Polling and download endpoints are identical across all 8 Seedance models.
+Polling and download endpoints are identical across all 12 Seedance models.
 
 ### 3.1 Poll task status & response schema
 
@@ -345,8 +397,8 @@ Persist completed videos within 24 hours.
 
 ### 3.3 Troubleshooting
 
-- `400 ... only supports generate mode`: `task_mode: "edit" | "extend"` was sent to `seedance2.5-fixed`; switch to `seedance2.5`, `seedance2.6`, or `seedance2.6-flash` (`2.0*` does not support `edit`/`extend`).
-- `400 当前模型不支持独立尾帧（last_frame）`: For first/last frame control, use `seedance2.0` (with `Auto` or `adaptive`), `seedance2.5`, `seedance2.6`, or `seedance2.6-flash` (6 fixed ratios).
+- `400 ... only supports generate mode`: `task_mode: "edit" | "extend"` was sent to a flat-rate `-fixed` model; switch to `seedance2.5`, `seedance2.6`, or `seedance2.6-flash` (`2.0*` does not support `edit`/`extend`).
+- `400 ... 不支持首尾帧` / `400 当前模型不支持独立尾帧（last_frame）`: Flat-rate `-fixed` models do not support keyframes; for first/last frame control, use `seedance2.0` (with `Auto` or `adaptive`), `seedance2.5`, `seedance2.6`, or `seedance2.6-flash` (6 fixed ratios).
 - `400 Unsupported resolution / aspect_ratio for seedance2.6*`: `seedance2.6` supports `720p` / `1080p` / `4k` (no `480p`), `seedance2.6-flash` supports `480p` / `720p` / `1080p` (no `4k`), and both support 6 fixed ratios only (no `2k`, `Auto`, or `adaptive`).
 - `400 first_frame/last_frame require aspect_ratio Auto`: Include `"aspect_ratio": "Auto"` or `"adaptive"` when passing keyframes to `seedance2.0`.
 - `400 seconds must be a positive integer` / `omni_reference_task_type must be reference, edit, or extend`: `seconds: -1` and `omni_reference_task_type: "auto"` are not supported on this endpoint.

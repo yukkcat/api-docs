@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.14.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.15.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 20 款模型并保存
+//    - 模型：一键填入全部 24 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -132,6 +132,38 @@ const MODEL_SPECS = {
   },
   "seedance2.5-fixed": {
     billing: "per_request",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 30,
+    resolutions: ["720p"],
+    defaultResolution: "720p",
+  },
+  "seedance2.0-fixed": {
+    billing: "flat_plus_ref",
+    defaultSeconds: 4,
+    minSeconds: 4,
+    maxSeconds: 15,
+    resolutions: ["480p", "720p", "1080p", "4k"],
+    defaultResolution: "480p",
+  },
+  "seedance2.0-fast-fixed": {
+    billing: "flat_plus_ref",
+    defaultSeconds: 4,
+    minSeconds: 4,
+    maxSeconds: 15,
+    resolutions: ["480p", "720p"],
+    defaultResolution: "480p",
+  },
+  "seedance2.5-flash-fixed": {
+    billing: "flat_plus_ref",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 30,
+    resolutions: ["480p", "720p"],
+    defaultResolution: "480p",
+  },
+  "seedance2.6-flash-fixed": {
+    billing: "flat_plus_ref",
     defaultSeconds: 5,
     minSeconds: 4,
     maxSeconds: 30,
@@ -264,6 +296,25 @@ const VIDEO_REF_SECONDS_FIELD = {
   },
 };
 
+const EXAMPLES_SD_FIXED_4 = [
+  {label: "480P 一口价 1 条（无参考视频）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 0}},
+  {label: "720P 一口价 1 条（无参考视频）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 0}},
+  {label: "1080P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "1080p", requests: 1, video_ref_seconds: 10}},
+  {label: "4K 一口价 1 条（无参考视频）", facts: {resolution: "4k", requests: 1, video_ref_seconds: 0}},
+];
+
+const EXAMPLES_SD_FIXED_2 = [
+  {label: "480P 一口价 1 条（无参考视频）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 0}},
+  {label: "480P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 10}},
+  {label: "720P 一口价 1 条（无参考视频）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 0}},
+  {label: "720P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 10}},
+];
+
+const EXAMPLES_SD_FIXED_720P = [
+  {label: "720P 一口价 1 条（无参考视频）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 0}},
+  {label: "720P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "720p", requests: 1, video_ref_seconds: 10}},
+];
+
 const EXAMPLES_HW_FIXED = [
   {label: "480P 一口价 1 条（无参考视频）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 0}},
   {label: "480P 一口价 1 条 + 参考视频 10s（额外加收）", facts: {resolution: "480p", requests: 1, video_ref_seconds: 10}},
@@ -327,8 +378,18 @@ const SCHEMA_STD_3 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "
 const SCHEMA_H3_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "768p", "1088p", "1440p"])};
 const SCHEMA_PER_REQ = {requests: REQUESTS_FIELD};
 const SCHEMA_PER_SEC_ONLY = {seconds: SECONDS_FIELD};
+const SCHEMA_SD_FIXED_4_REF = {
+  resolution: makeResEnum(["480p", "720p", "1080p", "4k"]),
+  requests: REQUESTS_CLIP_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
 const SCHEMA_SD_FIXED_REF = {
   resolution: makeResEnum(["480p", "720p"]),
+  requests: REQUESTS_CLIP_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
+const SCHEMA_SD_FIXED_720P_REF = {
+  resolution: makeResEnum(["720p"]),
   requests: REQUESTS_CLIP_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
@@ -360,10 +421,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 20 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, HappyWan full-feature edit/extend, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
-    zh: "小恐龙 API 官方全系 20 款视频下游插件（含 HappyWan 满血编辑延长版、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
+    en: "Official Klong API downstream video plugin for all 24 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, HappyWan full-feature edit/extend, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
+    zh: "小恐龙 API 官方全系 24 款视频下游插件（含 Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、HappyWan 满血编辑延长版、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.14.0",
+  version: "1.15.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -396,6 +457,9 @@ export const meta = {
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_4},
     {models: ["seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
+    {models: ["seedance2.0-fixed"], schema: SCHEMA_SD_FIXED_4_REF, examples: EXAMPLES_SD_FIXED_4},
+    {models: ["seedance2.0-fast-fixed", "seedance2.5-flash-fixed"], schema: SCHEMA_SD_FIXED_REF, examples: EXAMPLES_SD_FIXED_2},
+    {models: ["seedance2.6-flash-fixed"], schema: SCHEMA_SD_FIXED_720P_REF, examples: EXAMPLES_SD_FIXED_720P},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_REF, examples: EXAMPLES_HW_FIXED},
     {models: ["happywan", "happywan-官方满血"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_HW_SEC},
     {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF, examples: EXAMPLES_PIXVERSE_SEC},
@@ -522,7 +586,8 @@ function deriveResolutionFromSize(rawSize, spec) {
   const s = rawSize.trim().toLowerCase();
   if (spec.resolutions.includes(s)) return s;
   if (s === "1440p" && spec.resolutions.includes("2k") && !spec.resolutions.includes("1440p")) return "2k";
-  const adaptiveMatch = /^adaptive-(\d{3,4}p)$/.exec(s);
+  if (s === "2160p" && spec.resolutions.includes("4k") && !spec.resolutions.includes("2160p")) return "4k";
+  const adaptiveMatch = /^adaptive-(\d{3,4}p|2k|4k)$/.exec(s);
   if (adaptiveMatch && spec.resolutions.includes(adaptiveMatch[1])) return adaptiveMatch[1];
   const m = /^(\d{2,5})x(\d{2,5})$/.exec(s);
   if (!m) return undefined;
