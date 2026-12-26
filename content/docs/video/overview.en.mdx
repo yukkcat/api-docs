@@ -51,7 +51,7 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **Up to 9** | 0 (Not supported) | **Up to 3** | No separate tail frame (use `<Picture 1>` refs) | Not supported (supports drama/action `style`) |
 | `magi2` | `4-30s` | Fixed `1080p` | **Up to 10** | 0 (Not supported) | **Up to 5** (≤ 15 total) | No separate tail frame (5 ratios, no `21:9`) | Not supported |
-| `muse-video` | `4-30s` | Native `720p` (`1080p` compat) | **Up to 20** (incl. keyframes) | **Up to 5** | **Up to 5** | **Supported** (`first_frame` / `last_frame`, all `6` ratios incl. `21:9`, `mute_voice`) | **Continuation** (`previous_video` / `extend`) |
+| `muse-video` | `4-30s` | Native `720p` (`1080p` compat) | **Up to 16** (no keyframe mix) | **Up to 3** | 0 (video audio only) | **Supported** (`first_frame` / `last_frame`, all `6` ratios incl. `21:9`) | Not supported |
 | `视频超分` | Source video duration | **2× source resolution** | N/A | **1 source video** (≤ 200 MB) | Preserves original audio | N/A (`multipart/form-data` `video` upload) | **2× Super-Resolution** |
 
 > **Upload file size limits**: Generation models support up to `30 MB` per image, `100 MB` per reference video, `20 MB` per reference audio, and `100 MB` total per `multipart` request; **`视频超分` supports direct `multipart` uploads up to `200 MB` per video**.

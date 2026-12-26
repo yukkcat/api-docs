@@ -98,7 +98,7 @@ u("resolution") == "2k" ? tier("2K", u("seconds") * 0.57 + u("video_ref_seconds"
 // 视频超分 (2x video super-resolution, $0.05/s by measured duration)
 tier("base", u("seconds") * 0.05)
 
-// muse-video (Muse 2.0 native 720P, 4-30s, $0.05/s, all 6 ratios + keyframes + 20 img / 5 vid / 5 aud + continuation)
+// muse-video (Muse 2.0 native 720P, 4-30s, $0.05/s, all 6 ratios + keyframes + 16 img / 3 vid)
 tier("720P", u("seconds") * 0.05)
 
 // Flat-rate per-clip models (7 models)

@@ -53,7 +53,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **最多 10 张** | **最多 5 段** (总长 ≤ 15s) | **最多 5 段** (总长 ≤ 15s) | 不支持独立尾帧（支持单/多图参考） | 不支持 |
 | `minimax-h3` | `3-15s` | `480p` / `768p` / `1088p` / `1440p` | **最多 9 张** | 不支持 (0 段) | **最多 3 段** | 不支持独立尾帧（支持 `<Picture 1>` 引用） | 不支持（支持文戏/武戏 `style`） |
 | `magi2` | `4-30s` | 固定 `1080p` | **最多 10 张** | 不支持 (0 段) | **最多 5 段** (总计 ≤ 15) | 不支持独立尾帧（5 画幅不含 `21:9`） | 不支持 |
-| `muse-video` | `4-30s` | 原生 `720p`（兼容 `1080p` 提示） | **最多 20 张**（含首尾帧） | **最多 5 段** | **最多 5 段** | **支持**（首尾帧 + 全 `6` 画幅含 `21:9` + `mute_voice` 人物静音） | **支持续写**（`previous_video` / `extend`） |
+| `muse-video` | `4-30s` | 原生 `720p`（兼容 `1080p` 提示） | **最多 16 张**（与首尾帧不可混传） | **最多 3 段** | 不支持独立音频（支持参考视频原声） | **支持**（首尾帧 + 全 `6` 画幅含 `21:9`） | 不支持 |
 | `视频超分` | 按原视频实测时长 | **原分辨率 2× 超分** | 不适用 | **1 段待超分视频**（≤ 200 MB） | 保留原视频音轨 | 不适用（仅需 `multipart` 直传 `video` 文件） | **2 倍画质超分** |
 
 > **单文件上传体积上限**：视频生成模型图片单张 `≤ 30 MB`、参考视频单段 `≤ 100 MB`、参考音频单段 `≤ 20 MB`，单次 `multipart` 请求上传总体积 `≤ 100 MB`；**`视频超分` 支持单次 `multipart` 直传最大 `200 MB` 视频文件**。
@@ -337,6 +337,6 @@ curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/co
 | `input_reference` / `image` | string / file | 可选：单张参考图或首帧（支持 URL、Data URL、Base64 或 `multipart` 文件） |
 | `reference_images` / `images` | array / files | 可选：多张参考图片数组（各模型张数上限见上方矩阵表） |
 | `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、Muse 2.0 支持） |
-| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2、Muse 2.0 支持） |
+| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2 支持） |
 | `references` | array | 可选：统一多模态参考数组 `[{ "type": "image" \| "video" \| "audio", "source": "..." }]` |
-| `task_mode` / `omni_reference_task_type` | string | 可选：`generate` / `auto`（默认）、`reference`、`edit`（视频编辑）或 `extend`（视频延长；`happywan-官方满血`、`seedance2.0*`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash` 支持 `edit`/`extend`，`seedance2.5-flash` 支持 `edit`，`muse-video` 支持 `previous_video` / `extend` 续写） |
+| `task_mode` / `omni_reference_task_type` | string | 可选：`generate` / `auto`（默认）、`reference`、`edit`（视频编辑）或 `extend`（视频延长；`happywan-官方满血`、`seedance2.0*`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash` 支持 `edit`/`extend`，`seedance2.5-flash` 支持 `edit`） |
