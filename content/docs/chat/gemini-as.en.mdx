@@ -1,19 +1,23 @@
 ---
 title: Gemini AS Suite (Per-Request Group)
-description: Complete 24-model lineup, flat per-request pricing, thinking presets, build channels, Deep Research, speech transcription, and Lyria 4 music generation in the gemini-as group
+description: Complete 27-model lineup, dual Gemini Native and OpenAI protocol access, flat per-request pricing, thinking presets, Google Search grounding, coding build channels, Deep Research, TTS, transcription, and Lyria 4 music generation
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-The `gemini-as` group runs on our self-hosted AI Studio pool with **flat per-request pricing (`1x` group multiplier)** and full long-context support (50K+ context without per-token escalation). One API key scoped to `gemini-as` gives unified OpenAI-compatible access to all 24 models below via `https://api.klong.lat/v1`.
+The `gemini-as` group runs on our self-hosted AI Studio pool with **flat per-request pricing (`1x` group multiplier)** and full long-context support (50K+ context without per-token escalation).
 
-## 24-Model Lineup & Flat Per-Request Pricing
+> Access endpoints with one `gemini-as` API key:
+> - **OpenAI-compatible protocols**: `https://api.klong.lat/v1` (`/v1/chat/completions`, `/v1/responses`, `/v1/audio/speech`, `/v1/audio/transcriptions`)
+> - **Gemini Native protocol**: `https://api.klong.lat/v1beta` (`/v1beta/models/<model>:generateContent` and `:streamGenerateContent?alt=sse`, including `thinkingConfig` and `google_search` grounding tools)
 
-### 1. Core Text Chat (9 Models)
+## 27-Model Lineup & Flat Per-Request Pricing
+
+### 1. Core Text Chat (9 Models, Gemini Native + OpenAI Full Protocol)
 
 | Tier | Model ID | Price / Request (USD) | Notes |
 | --- | --- | ---: | --- |
-| **Gemini 4 Line** | `gemini-4-neon-as` | `$0.04` | Flagship Gemini 4 model with native thinking and full long-context support |
+| **Gemini 4 Line** | `gemini-4-neon-as` | `$0.04` | Flagship Gemini 4 model with native thinking, long context, and Google Search grounding |
 | | `gemini-4-hydrogen-as` | `$0.015` | Balanced high-speed Gemini 4 model for daily chat and lightweight agents |
 | | `gemini-helium-as` | `$0.015` | Ultra-fast Gemini 4 model optimized for low latency |
 | **Gemini 3 Line** | `gemini-3.1-pro-preview-as` | `$0.04` | Gemini 3.1 Pro flagship with deep thinking and long-context reasoning |
@@ -23,17 +27,17 @@ The `gemini-as` group runs on our self-hosted AI Studio pool with **flat per-req
 | | `gemini-flash-latest-as` | `$0.01` | Tracks the latest Flash release |
 | | `gemini-flash-lite-latest-as` | `$0.006` | Tracks the latest Flash Lite release |
 
-### 2. Thinking Level Shortcuts (10 Models, Same Price as Base)
+### 2. Thinking Level Shortcuts (11 Models, Same Price as Base)
 
-All 5 core models natively support thinking control via OpenAI `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`). For clients that cannot pass `reasoning_effort` (such as SillyTavern or lightweight chat shells), bracket shortcut names are provided at the exact same per-request price:
+All 5 core models natively support thinking control via OpenAI `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`) or Gemini native `thinkingConfig`. For clients that cannot pass thinking parameters (such as SillyTavern or mobile chat shells), bracket shortcut names work across both OpenAI and Gemini `/v1beta` endpoints at the exact same per-request price:
 
-| Base Model | High Thinking | Low Thinking | Price / Request (USD) |
-| --- | --- | --- | ---: |
-| `gemini-4-neon-as` | `gemini-4-neon-as(high)` | `gemini-4-neon-as(low)` | `$0.04` |
-| `gemini-3.1-pro-preview-as` | `gemini-3.1-pro-preview-as(high)` | `gemini-3.1-pro-preview-as(low)` | `$0.04` |
-| `gemini-4-hydrogen-as` | `gemini-4-hydrogen-as(high)` | `gemini-4-hydrogen-as(low)` | `$0.015` |
-| `gemini-helium-as` | `gemini-helium-as(high)` | `gemini-helium-as(low)` | `$0.015` |
-| `gemini-3.8-flash-as` | `gemini-3.8-flash-as(high)` | `gemini-3.8-flash-as(low)` | `$0.01` |
+| Base Model | High Thinking | Low Thinking | No Thinking | Price / Request (USD) |
+| --- | --- | --- | --- | ---: |
+| `gemini-4-neon-as` | `gemini-4-neon-as(high)` | `gemini-4-neon-as(low)` | `gemini-4-neon-as(none)` | `$0.04` |
+| `gemini-3.1-pro-preview-as` | `gemini-3.1-pro-preview-as(high)` | `gemini-3.1-pro-preview-as(low)` | — | `$0.04` |
+| `gemini-4-hydrogen-as` | `gemini-4-hydrogen-as(high)` | `gemini-4-hydrogen-as(low)` | — | `$0.015` |
+| `gemini-helium-as` | `gemini-helium-as(high)` | `gemini-helium-as(low)` | — | `$0.015` |
+| `gemini-3.8-flash-as` | `gemini-3.8-flash-as(high)` | `gemini-3.8-flash-as(low)` | — | `$0.01` |
 
 ### 3. Dedicated Build / Coding Channels (2 Models)
 
@@ -50,20 +54,24 @@ All 5 core models natively support thinking control via OpenAI `reasoning_effort
 | --- | ---: | --- |
 | `deep-research-max-preview-04-2026-as` | `$0.50` | Deep Research Max for multi-step web synthesis and long-form reports |
 
-> Note: Deep Research runs typically take 3 to 10 minutes. Configure your client timeout to at least **600 seconds (10 minutes)** and prefer streaming.
+> Note: Server-side gateway timeouts are extended for this route (900s gateway / 1800s ingress), but Deep Research runs still take 3 to 10 minutes. Set your client timeout to at least **600 seconds (10 minutes)** and enable **`stream: true`**.
 
-### 5. Audio Transcription & Music Generation (2 Models, Canonical Names)
+### 5. Text-to-Speech, Transcription & Music Generation (4 Models, Canonical Names)
 
 | Model ID | Endpoint | Price / Request (USD) | Notes |
 | --- | --- | ---: | --- |
+| `gemini-3.8-flash-tts` | `POST /v1/audio/speech` | `$0.015` | Gemini 3.8 Flash speech synthesis (**must pass `response_format: "pcm"`**) |
+| `gemini-3.8-flash-lite-tts` | `POST /v1/audio/speech` | `$0.008` | Fast lightweight speech synthesis (**must pass `response_format: "pcm"`**) |
 | `gemini-transcribe-1` | `POST /v1/audio/transcriptions` | `$0.01` | Dedicated speech-to-text model compatible with OpenAI Whisper clients |
-| `lyria-4` | `POST /v1/audio/speech` | `$0.05` | Latest Google Lyria 4 music generation model returning `audio/mpeg` |
+| `lyria-4` | `POST /v1/audio/speech` | `$0.05` | Latest Google Lyria 4 music generation model returning `audio/mpeg` MP3 |
+
+> Important (TTS Format Requirement): Upstream `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts` emit raw `audio/l16` (24kHz 16-bit mono little-endian PCM) without a MIME rate parameter. Always pass **`"response_format": "pcm"`** on `POST /v1/audio/speech` (default `mp3`/`wav` returns HTTP 502 from upstream transcoding). Convert PCM to MP3/WAV locally with a single `ffmpeg` command if needed.
 
 ---
 
 ## Code Examples
 
-### 1. Chat & Thinking Control
+### 1. OpenAI Chat & Thinking Control
 
 <Tabs items={['cURL', 'Python']}>
 <Tab>
@@ -81,14 +89,14 @@ curl https://api.klong.lat/v1/chat/completions \
     ]
   }'
 
-# Option B: bracket shortcut name (for clients without parameter UI)
+# Option B: bracket shortcut name (high / low / none)
 curl https://api.klong.lat/v1/chat/completions \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gemini-4-neon-as(high)",
+    "model": "gemini-4-neon-as(none)",
     "messages": [
-      { "role": "user", "content": "Explain binary exponentiation time complexity." }
+      { "role": "user", "content": "Explain hash collisions in one sentence." }
     ]
   }'
 ```
@@ -118,7 +126,87 @@ print(resp.choices[0].message.content)
 </Tab>
 </Tabs>
 
-### 2. Lyria 4 Music Generation (`/v1/audio/speech`)
+### 2. Gemini Native `/v1beta` & Google Search Grounding (`google_search`)
+
+All 23 `-as` chat, thinking, build, and Deep Research models natively support Gemini `/v1beta` (use `:streamGenerateContent?alt=sse` for SSE streaming). For live web search, pass standard `tools: [{ "google_search": {} }]`:
+
+<Tabs items={['cURL (Web Search)', 'cURL (Native SSE Stream)']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.8-flash-as:generateContent" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [
+      { "role": "user", "parts": [{ "text": "Summarize today'\''s major tech headlines briefly." }] }
+    ],
+    "tools": [{ "google_search": {} }]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl -N "https://api.klong.lat/v1beta/models/gemini-4-neon-as(high):streamGenerateContent?alt=sse" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [
+      { "role": "user", "parts": [{ "text": "Compare write amplification between B+ trees and LSM-Trees." }] }
+    ]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### 3. Text-to-Speech (`/v1/audio/speech`, `response_format: "pcm"` Required)
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/audio/speech \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-3.8-flash-tts",
+    "input": "Hello from Klong API Gemini AS speech synthesis.",
+    "voice": "alloy",
+    "response_format": "pcm"
+  }' \
+  --output tts-demo.pcm
+
+# Optional: wrap 24kHz 16-bit mono PCM into MP3 or WAV
+ffmpeg -f s16le -ar 24000 -ac 1 -i tts-demo.pcm tts-demo.mp3
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+with client.audio.speech.with_streaming_response.create(
+    model="gemini-3.8-flash-tts",
+    voice="alloy",
+    response_format="pcm",
+    input="Hello from Klong API Gemini AS speech synthesis.",
+) as response:
+    response.stream_to_file("tts-demo.pcm")
+```
+
+</Tab>
+</Tabs>
+
+### 4. Lyria 4 Music Generation (`/v1/audio/speech`)
 
 <Tabs items={['cURL', 'Python']}>
 <Tab>
@@ -157,7 +245,7 @@ with client.audio.speech.with_streaming_response.create(
 </Tab>
 </Tabs>
 
-### 3. Speech Transcription (`/v1/audio/transcriptions`)
+### 5. Speech Transcription (`/v1/audio/transcriptions`)
 
 <Tabs items={['cURL', 'Python']}>
 <Tab>

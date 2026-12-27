@@ -1,21 +1,23 @@
 ---
 title: Gemini AS 全家桶（按次分组）
-description: gemini-as 专属按次计费分组完整模型清单、思考档位控制、编程独立通道、深度研究、语音转写与 Lyria 4 音乐生成指南
+description: gemini-as 专属按次计费分组 27 模型清单、Gemini 原生与 OpenAI 全协议接入、思考档位快捷名、联网搜索、编程独立通道、深度研究、TTS 语音合成、语音转写与 Lyria 4 音乐生成指南
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`gemini-as` 分组基于自有 AI Studio 号池构建，采用**按次固定计费（分组倍率 `1x`）**，长上下文（50K+ 酒馆对话与长文处理）满血不截断、不按 Token 阶梯计费，涵盖 Gemini 4 / 3 文本对话、思考档位快捷名、编程独立额度通道、Deep Research 深度研究、语音转文字与 Lyria 4 音乐生成。
+`gemini-as` 分组基于自有 AI Studio 号池构建，采用**按次固定计费（分组倍率 `1x`）**，长上下文（50K+ 酒馆对话与长文处理）满血不截断、不按 Token 阶梯计费，涵盖 Gemini 4 / 3 文本对话、思考档位快捷名、编程独立额度通道、Deep Research 深度研究、TTS 语音合成、语音转文字与 Lyria 4 音乐生成。
 
-> 接入方式：在控制台创建归属 **`gemini-as`** 分组的 API Key，使用标准 OpenAI 兼容地址 `https://api.klong.lat/v1` 即可一把 Key 调齐本分组全部 24 个模型。
+> 接入方式：在控制台创建归属 **`gemini-as`** 分组的 API Key，同一把 Key 同时支持：
+> - **OpenAI 全协议**：`https://api.klong.lat/v1`（`/v1/chat/completions`、`/v1/responses`、`/v1/audio/speech`、`/v1/audio/transcriptions`）
+> - **Gemini 原生协议**：`https://api.klong.lat/v1beta`（`/v1beta/models/<model>:generateContent` 与 `:streamGenerateContent?alt=sse`，支持 `thinkingConfig` 与 `google_search` 联网检索工具）
 
-## 全系 24 模型与单次定价
+## 全系 27 模型与单次定价
 
-### 1. 核心文本对话（9 个）
+### 1. 核心文本对话（9 个，支持 Gemini 原生 + OpenAI 全协议）
 
 | 分类 | 模型 ID | 单次价格 (USD) | 说明 |
 | --- | --- | ---: | --- |
-| **Gemini 4 主力** | `gemini-4-neon-as` | `$0.04` | Gemini 4 旗舰主力，支持思考与长上下文，适合酒馆/写作/复杂推理 |
+| **Gemini 4 主力** | `gemini-4-neon-as` | `$0.04` | Gemini 4 旗舰主力，支持思考、长上下文与 Google 联网搜索，适合酒馆/写作/复杂推理 |
 | | `gemini-4-hydrogen-as` | `$0.015` | Gemini 4 均衡高速款，响应快，适合日常对话与轻量 Agent |
 | | `gemini-helium-as` | `$0.015` | Gemini 4 极速响应款，低延迟、高吞吐 |
 | **Gemini 3 主力** | `gemini-3.1-pro-preview-as` | `$0.04` | Gemini 3.1 Pro 旗舰，支持深度思考与长文理解 |
@@ -25,17 +27,17 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | | `gemini-flash-latest-as` | `$0.01` | 自动指向最新 Flash 系列 |
 | | `gemini-flash-lite-latest-as` | `$0.006` | 自动指向最新 Flash Lite 系列 |
 
-### 2. 思考档位快捷模型（10 个，与本体同价）
+### 2. 思考档位快捷模型（11 个，与本体同价）
 
-5 款主力对话模型**原生均支持思考**，可通过标准参数 `reasoning_effort`（`none` / `minimal` / `low` / `medium` / `high` / `xhigh`）自由调节。针对酒馆（SillyTavern）、手机聊天壳等不支持传递思考参数的客户端，分组内直接提供 `(high)` 与 `(low)` 括号快捷模型，且**与本体完全同价**：
+5 款主力对话模型**原生均支持思考**，可通过标准参数 `reasoning_effort`（`none` / `minimal` / `low` / `medium` / `high` / `xhigh`）或 Gemini 原生 `thinkingConfig` 自由调节。针对酒馆（SillyTavern）、手机聊天壳等不支持传递思考参数的客户端，分组内直接提供括号快捷模型（OpenAI 与 Gemini 原生 `/v1beta` 均已放行透传），且**与本体完全同价**：
 
-| 基础模型 | 深度思考快捷名 | 快速低思考快捷名 | 单次价格 (USD) |
-| --- | --- | --- | ---: |
-| `gemini-4-neon-as` | `gemini-4-neon-as(high)` | `gemini-4-neon-as(low)` | `$0.04` |
-| `gemini-3.1-pro-preview-as` | `gemini-3.1-pro-preview-as(high)` | `gemini-3.1-pro-preview-as(low)` | `$0.04` |
-| `gemini-4-hydrogen-as` | `gemini-4-hydrogen-as(high)` | `gemini-4-hydrogen-as(low)` | `$0.015` |
-| `gemini-helium-as` | `gemini-helium-as(high)` | `gemini-helium-as(low)` | `$0.015` |
-| `gemini-3.8-flash-as` | `gemini-3.8-flash-as(high)` | `gemini-3.8-flash-as(low)` | `$0.01` |
+| 基础模型 | 深度思考快捷名 | 低思考快捷名 | 关闭思考快捷名 | 单次价格 (USD) |
+| --- | --- | --- | --- | ---: |
+| `gemini-4-neon-as` | `gemini-4-neon-as(high)` | `gemini-4-neon-as(low)` | `gemini-4-neon-as(none)` | `$0.04` |
+| `gemini-3.1-pro-preview-as` | `gemini-3.1-pro-preview-as(high)` | `gemini-3.1-pro-preview-as(low)` | — | `$0.04` |
+| `gemini-4-hydrogen-as` | `gemini-4-hydrogen-as(high)` | `gemini-4-hydrogen-as(low)` | — | `$0.015` |
+| `gemini-helium-as` | `gemini-helium-as(high)` | `gemini-helium-as(low)` | — | `$0.015` |
+| `gemini-3.8-flash-as` | `gemini-3.8-flash-as(high)` | `gemini-3.8-flash-as(low)` | — | `$0.01` |
 
 ### 3. 编程 / 构建独立额度通道（2 个）
 
@@ -52,20 +54,24 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | --- | ---: | --- |
 | `deep-research-max-preview-04-2026-as` | `$0.50` | Deep Research Max 深度加强版，自动多轮检索与综合研报生成 |
 
-> 注意：深度研究单次耗时较长（通常 3 到 10 分钟），调用时请将客户端请求超时设置为 **600 秒（10 分钟）** 以上，并建议开启流式响应防止中间代理断开。
+> 注意：服务端已为本通道单独放宽长连接超时（网关 900 秒 / 入口 1800 秒），但深度研究单次仍需 3 到 10 分钟，调用时请务必将客户端超时设为 **600 秒（10 分钟）以上并开启 `stream: true`**。
 
-### 5. 音频转写与音乐生成（2 个，标准原名）
+### 5. 音频合成、语音转写与音乐生成（4 个，标准原名）
 
 | 模型 ID | 接口路径 | 单次价格 (USD) | 说明 |
 | --- | --- | ---: | --- |
+| `gemini-3.8-flash-tts` | `POST /v1/audio/speech` | `$0.015` | Gemini 3.8 Flash 高品质语音合成，**必须显式传 `response_format: "pcm"`** |
+| `gemini-3.8-flash-lite-tts` | `POST /v1/audio/speech` | `$0.008` | Gemini 3.8 Flash Lite 轻量高速语音合成，**必须显式传 `response_format: "pcm"`** |
 | `gemini-transcribe-1` | `POST /v1/audio/transcriptions` | `$0.01` | 专用语音转文字模型，完全兼容 OpenAI Whisper 接口 |
-| `lyria-4` | `POST /v1/audio/speech` | `$0.05` | Google 最新 Lyria 4 音乐生成模型，直接返回 `audio/mpeg` 音频流 |
+| `lyria-4` | `POST /v1/audio/speech` | `$0.05` | Google 最新 Lyria 4 音乐生成模型，默认直接返回 `audio/mpeg` MP3 音频流 |
+
+> 重要提示（TTS 格式要求）：上游 `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` 原生输出 `audio/l16`（24kHz 16-bit 单声道小端 PCM 裸流），不带封装采样率头。调用 `POST /v1/audio/speech` 时请**务必传入 `"response_format": "pcm"`**（若使用默认 `mp3` 或 `wav` 会返回 502 转码错误）；拿到 PCM 后可用 `ffmpeg` 一行转为 MP3 或 WAV。
 
 ---
 
 ## 调用示例
 
-### 1. 对话与思考档位控制
+### 1. OpenAI 对话与思考档位控制
 
 <Tabs items={['cURL', 'Python']}>
 <Tab>
@@ -83,14 +89,14 @@ curl https://api.klong.lat/v1/chat/completions \
     ]
   }'
 
-# 方式 B：括号快捷模型名（适合酒馆等无参数客户端）
+# 方式 B：括号快捷模型名（适合酒馆等无参数客户端，支持 high / low / none）
 curl https://api.klong.lat/v1/chat/completions \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gemini-4-neon-as(high)",
+    "model": "gemini-4-neon-as(none)",
     "messages": [
-      { "role": "user", "content": "推导一下快速幂的时间复杂度。" }
+      { "role": "user", "content": "一句话解释什么是哈希冲突。" }
     ]
   }'
 ```
@@ -120,7 +126,87 @@ print(resp.choices[0].message.content)
 </Tab>
 </Tabs>
 
-### 2. Lyria 4 音乐生成（`/v1/audio/speech`）
+### 2. Gemini 原生 `/v1beta` 与 Google 联网搜索（`google_search`）
+
+全部 23 款 `-as` 对话/思考/构建/深度研究模型均原生支持 Gemini `/v1beta` 接口（流式请改用 `:streamGenerateContent?alt=sse`）。需要联网搜索时，直接在请求里传入标准 `tools: [{ "google_search": {} }]` 即可：
+
+<Tabs items={['cURL (联网检索)', 'cURL (原生流式)']}>
+<Tab>
+
+```bash
+curl "https://api.klong.lat/v1beta/models/gemini-3.8-flash-as:generateContent" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [
+      { "role": "user", "parts": [{ "text": "查一下今天最新的黄金价格动态并简短总结。" }] }
+    ],
+    "tools": [{ "google_search": {} }]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl -N "https://api.klong.lat/v1beta/models/gemini-4-neon-as(high):streamGenerateContent?alt=sse" \
+  -H "x-goog-api-key: <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [
+      { "role": "user", "parts": [{ "text": "对比一下 B+ 树和 LSM-Tree 的写放大差异。" }] }
+    ]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### 3. TTS 语音合成（`/v1/audio/speech`，必传 `response_format: "pcm"`）
+
+<Tabs items={['cURL', 'Python']}>
+<Tab>
+
+```bash
+curl https://api.klong.lat/v1/audio/speech \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-3.8-flash-tts",
+    "input": "你好，欢迎使用恐龙 API Gemini AS 语音合成服务。",
+    "voice": "alloy",
+    "response_format": "pcm"
+  }' \
+  --output tts-demo.pcm
+
+# 可选：用 ffmpeg 将 24kHz 16-bit 单声道 PCM 封装为 MP3 或 WAV
+ffmpeg -f s16le -ar 24000 -ac 1 -i tts-demo.pcm tts-demo.mp3
+```
+
+</Tab>
+<Tab>
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+with client.audio.speech.with_streaming_response.create(
+    model="gemini-3.8-flash-tts",
+    voice="alloy",
+    response_format="pcm",
+    input="你好，欢迎使用恐龙 API Gemini AS 语音合成服务。",
+) as response:
+    response.stream_to_file("tts-demo.pcm")
+```
+
+</Tab>
+</Tabs>
+
+### 4. Lyria 4 音乐生成（`/v1/audio/speech`）
 
 <Tabs items={['cURL', 'Python']}>
 <Tab>
@@ -159,7 +245,7 @@ with client.audio.speech.with_streaming_response.create(
 </Tab>
 </Tabs>
 
-### 3. 语音转文字（`/v1/audio/transcriptions`）
+### 5. 语音转文字（`/v1/audio/transcriptions`）
 
 <Tabs items={['cURL', 'Python']}>
 <Tab>

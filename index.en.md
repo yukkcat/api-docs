@@ -28,7 +28,7 @@
 
 ## Chat API
 
-- [Gemini AS Suite (Flat Per-Request 24 Models, Thinking Presets, Coding Build, Deep Research, Transcription & Lyria 4 Music)](/en/docs/chat/gemini-as)
+- [Gemini AS Suite (Flat Per-Request 27 Models, Dual Protocol, Thinking Presets, Coding Build, Deep Research, TTS, Transcription & Lyria 4 Music)](/en/docs/chat/gemini-as)
 - [Chat API](/en/docs/chat/chat-completions)
 
 ## Endpoints
