@@ -1,25 +1,25 @@
 ---
 title: Muse 2.0 视频
-description: 通过标准 OpenAI 视频接口调用 Muse 2.0（muse-video）按秒生成 4–30 秒多模态高清有声视频
+description: 通过标准 OpenAI 视频接口调用 Muse 2.0（muse-video）按秒生成 4–30 秒原生 720P 全模态高清有声视频
 ---
 
-`muse-video` 采用 **Muse 2.0** 多模态长视频引擎，沿用标准模型 ID `muse-video` 与统一 OpenAI `/v1/videos` 异步流程（提交任务 → 轮询状态 → `/content` 下载），支持 4–30 秒单段连续有声直出、首尾帧过渡与最多 16 图 / 3 视频参考。
+`muse-video` 采用 **Muse 2.0** 全模态长视频引擎，沿用标准模型 ID `muse-video` 与统一 OpenAI `/v1/videos` 异步流程（提交任务 → 轮询状态 → `/content` 下载），支持 4–30 秒单段连续有声直出以及最多 20 图 / 5 视频 / 5 音频全模态参考。
 
 ### Muse 2.0 核心能力简介
 
-- **超低按秒计费**：原生 `720p` 高清有声直出统一 **`$0.05 / 秒`**（按实际时长计费，默认 `4` 秒即 `$0.20`，`10` 秒 `$0.50`，`30` 秒 `$1.50`；无参考视频附加费，失败自动全额退费）。
+- **超低按秒计费**：原生 `720p` 高清有声直出统一 **`$0.05 / 秒`**（按实际时长结算，默认 `4` 秒即 `$0.20`，`10` 秒 `$0.50`，`30` 秒 `$1.50`；无参考视频附加费，失败自动全额退费）。
 - **4–30 秒单段连续直出**：支持 `4–30` 秒任意整数时长单段原生连续生成（不传 `seconds` / `duration` 默认 `4` 秒）。
-- **全 `6` 种画幅与原生 `720p` 高清有声输出**：原生支持 **`16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`**（电影宽幅 `1680×720`）六种固定画幅，标准 `720p` HD（`24 fps`）原生有声无水印直出（兼容 `1080p` 尺寸提示）。
-- **首尾帧过渡与图/视多模态参考**：
-  - **首尾帧控制**：支持 `first_frame` 单首帧或 `first_frame` + `last_frame` 首尾双帧过渡（支持公网 URL、Data URL、Base64 或 `multipart/form-data` 本地文件直传）；
-  - **多参考图片**：支持最多 **`16` 张**参考图（`reference_images` / `images`，单张 `≤ 30 MB`；首尾帧与 `reference_images` 不可同时混传）；
-  - **参考视频**：支持最多 **`3` 段**参考视频（`reference_videos` / `videos`，单段 `≤ 100 MB`；支持参考视频画面、动作及原声，暂不支持独立参考音频 `reference_audios`）。
+- **原生 `720p` 高清有声与多画幅**：默认输出 `720p` HD 有声无水印直出（推荐 `16:9` / `1280x720` 与 `9:16` / `720x1280`，兼容传入 `4:3`、`3:4`、`1:1`、`21:9` 及 `1080p` 尺寸提示）。
+- **全模态参考与本地文件直传**：
+  - **参考图片**：支持最多 **`20` 张**参考图（`images` / `reference_images`，同时兼容 `input_reference`、`first_frame` / `last_frame` 传入；单张 `≤ 30 MB`，支持公网 URL、Data URL、Base64 或 `multipart/form-data` 本地文件直传）；
+  - **参考视频**：支持最多 **`5` 段**参考视频（`videos` / `reference_videos`，单段 `≤ 100 MB`）；
+  - **参考音频**：支持最多 **`5` 段**参考音频（`audios` / `reference_audios`，单段 `≤ 20 MB`）。
 
 > **统一接口与认证**：本模型复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程，通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 
 ## 1. 提交视频任务
 
-### 基础文生视频（4–30 秒，全 6 种画幅）
+### 基础文生视频（4–30 秒，原生 720P）
 
 ```bash
 export NEW_API_KEY='替换成 New API 用户令牌'
@@ -31,47 +31,32 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -d '{
     "model": "muse-video",
     "prompt": "海边日落，帆船缓慢驶过海湾，镜头平滑推进，电影级光影",
-    "seconds": 10,
+    "seconds": 8,
     "aspect_ratio": "16:9"
   }'
 ```
 
 成功受理后保存响应中的 `id`（任务 ID），后续轮询与下载均使用该 `id`。
 
-### 多模态参考（图 + 视）、首尾帧过渡与本地文件直传
-
-提示词中可使用 `@Image1`~`@Image16`、`@Video1`~`@Video3` 精确指代对应顺序的参考素材：
+### 全模态参考（图 + 视 + 音）与本地文件直传
 
 ```bash
-# 1. 多模态参考（图 + 视频）+ 21:9 电影宽幅 + 15 秒连续生成
+# 1. 多模态参考（图 + 视频 + 音频）+ 15 秒连续生成
 curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "参考 @Image1 的主角造型与 @Video1 的推进运镜节奏，在霓虹雨夜长街穿行",
+    "prompt": "参考主角造型与镜头运镜节奏，配合背景鼓点在霓虹雨夜长街穿行",
     "seconds": 15,
-    "aspect_ratio": "21:9",
-    "reference_images": ["https://example.com/hero_ref.png"],
-    "reference_videos": ["https://example.com/camera_ref.mp4"]
-  }'
-
-# 2. 首尾帧过渡（16:9，8 秒）
-curl --fail-with-body --max-time 120 \
-  https://api.klong.lat/v1/videos \
-  -H "Authorization: Bearer $NEW_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "model": "muse-video",
-    "prompt": "主角缓缓转身望向窗外细雨，表情克制而深沉，镜头缓慢拉近",
-    "seconds": 8,
     "aspect_ratio": "16:9",
-    "first_frame": "https://example.com/start.png",
-    "last_frame": "https://example.com/end.png"
+    "reference_images": ["https://example.com/hero_ref.png"],
+    "reference_videos": ["https://example.com/camera_ref.mp4"],
+    "reference_audios": ["https://example.com/bgm_ref.mp3"]
   }'
 
-# 3. 本地文件直传（multipart/form-data）
+# 2. 本地文件直传（multipart/form-data）
 curl --fail-with-body --max-time 180 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
@@ -79,7 +64,7 @@ curl --fail-with-body --max-time 180 \
   -F "prompt=晨雾散去，镜头掠过高山湖泊缓缓拉升" \
   -F "seconds=10" \
   -F "aspect_ratio=16:9" \
-  -F "first_frame=@./start_frame.png"
+  -F "images=@./start_frame.png"
 ```
 
 ### 支持的参数一览
@@ -87,15 +72,14 @@ curl --fail-with-body --max-time 180 \
 | 参数 | 类型与范围 | 说明 |
 | --- | --- | --- |
 | `model` | string | 必填，填 `muse-video`（Muse 2.0 按秒引擎） |
-| `prompt` | 非空 string | 必填，视频提示词（最高 8,000 字符），支持 `@Image1`~`@Image16`、`@Video1`~`@Video3` 引用 |
+| `prompt` | 非空 string | 必填，视频提示词（最高 32,000 字符） |
 | `seconds` / `duration` | 正整数 | 单段 **`4–30` 秒**整数时长（未传默认 **`4` 秒**）；同时传入两个字段时值须一致 |
-| `aspect_ratio` / `ratio` | string | 支持 `16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` 六种固定画幅 |
-| `size` | string | 支持 `1280x720`（16:9）、`720x1280`（9:16）、`960x720`（4:3）、`720x960`（3:4）、`720x720`（1:1）、`1680x720`（21:9）；亦兼容 `1920x1080` / `1080x1920` 等标准比例像素值 |
-| `resolution` | string | 原生输出 `720p` HD 有声直出（`24 fps`），兼容传入 `1080p` 提示（价格统一 `$0.05/秒`） |
-| `first_frame` / `last_frame` | string / file | 首帧 / 尾帧参考图（支持 URL、Data URL、Base64 或 Multipart 文件；不可与 `reference_images` 同时混传） |
-| `input_reference` / `image` | string / file | 单张首帧或参考图便捷字段 |
-| `reference_images` / `images` | array / files | 多参考图列表，最多 **`16` 张**（单张 `≤ 30 MB`；不可与首尾帧混传） |
-| `reference_videos` / `videos` | array / files | 参考视频列表，最多 **`3` 段**（单段 `≤ 100 MB`），支持画面、动作与原声参考 |
+| `aspect_ratio` / `ratio` | string | 推荐 `16:9`（默认）与 `9:16`，亦兼容 `4:3`、`3:4`、`1:1`、`21:9` |
+| `size` | string | 支持 `1280x720`（16:9）、`720x1280`（9:16）等标准像素值；兼容 `1920x1080` / `1080x1920` 等尺寸提示 |
+| `resolution` | string | 原生输出 `720p` HD 有声直出，兼容传入 `1080p` 提示（价格统一 `$0.05/秒`） |
+| `reference_images` / `images` | array / files | 多参考图列表，最多 **`20` 张**（单张 `≤ 30 MB`；支持 URL、Data URL、Base64 或 Multipart 文件；兼容 `input_reference` / `first_frame` / `last_frame` 自动并入） |
+| `reference_videos` / `videos` | array / files | 参考视频列表，最多 **`5` 段**（单段 `≤ 100 MB`） |
+| `reference_audios` / `audios` | array / files | 参考音频列表，最多 **`5` 段**（单段 `≤ 20 MB`） |
 
 ## 2. 查询任务状态
 

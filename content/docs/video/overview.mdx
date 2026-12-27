@@ -53,7 +53,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **最多 10 张** | **最多 5 段** (总长 ≤ 15s) | **最多 5 段** (总长 ≤ 15s) | 不支持独立尾帧（支持单/多图参考） | 不支持 |
 | `minimax-h3` | `2-30s` | `480p` / `768p` / `1088p` | **最多 9 张** | **最多 3 段**（**免费不加收**） | **最多 3 段** + 1 段 `driving_audio` | **支持**（首帧 / 尾帧 / **仅尾帧**，且**可与参考素材混用**；5 种画幅） | 不支持 |
 | `magi2` | `4-30s` | 固定 `1080p` | **最多 10 张** | 不支持 (0 段) | **最多 5 段** (总计 ≤ 15) | 不支持独立尾帧（5 画幅不含 `21:9`） | 不支持 |
-| `muse-video` | `4-30s` | 原生 `720p`（兼容 `1080p` 提示） | **最多 16 张**（与首尾帧不可混传） | **最多 3 段** | 不支持独立音频（支持参考视频原声） | **支持**（首尾帧 + 全 `6` 画幅含 `21:9`） | 不支持 |
+| `muse-video` | `4-30s` | 原生 `720p`（兼容 `1080p` 提示） | **最多 20 张** | **最多 5 段** | **最多 5 段** | 兼容 `first_frame`/`last_frame` 映射为参考图（多画幅） | 不支持 |
 | `视频超分` | 按原视频实测时长 | **原分辨率 2× 超分** | 不适用 | **1 段待超分视频**（≤ 200 MB） | 保留原视频音轨 | 不适用（仅需 `multipart` 直传 `video` 文件） | **2 倍画质超分** |
 
 > **单文件上传体积上限**：视频生成模型图片单张 `≤ 30 MB`、参考视频单段 `≤ 100 MB`、参考音频单段 `≤ 20 MB`，单次 `multipart` 请求上传总体积 `≤ 100 MB`；**`视频超分` 支持单次 `multipart` 直传最大 `200 MB` 视频文件**。
@@ -64,7 +64,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 | 模型名称 (`model`) | 时长范围 | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K | 参考视频附加 | 详情文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `muse-video` | `4-30s` | - | **`$0.05/秒`** (原生 720P 全 6 画幅) | - | - | 无附加 | [Muse 2.0 详解](/docs/video/muse) |
+| `muse-video` | `4-30s` | - | **`$0.05/秒`** (原生 720P 多画幅) | - | - | 无附加 | [Muse 2.0 详解](/docs/video/muse) |
 | `gemini-omni-1.2-flash` | `3-15s` | `$0.05/秒` (360P) | `$0.09/秒` (720P) | `$0.14/秒` (1080P) | `$0.29/秒` (4K) | 无附加 | [Gemini Omni 详解](/docs/video/gemini) |
 | `grok-imagine-video-1.5` | `1-15s` | `$0.06/秒` | `$0.08/秒` (720P) | `$0.12/秒` (1080P) | - | 无附加 | [Grok 详解](/docs/video/grok) |
 | `minimax-h3` | `2-30s` | `$0.05/秒` | `$0.07/秒` (768P) | `$0.15/秒` (1088P) | - | 无附加 | [MiniMax H3 详解](/docs/video/h3) |
@@ -186,7 +186,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. 首帧与首尾帧过渡控制实例（`first_frame` + `last_frame`）
 
-目前支持独立首尾帧精准过渡的模型共有 **11 款**：`grok-imagine-video-1.5`、`kling-4.5`、`seedance2.0`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash`、`happywan`、`happywan-官方满血`、`happywan-fixed`、`minimax-h3`、`muse-video`（其中 `minimax-h3` 额外支持仅传尾帧及首尾帧与参考素材混用）。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
+目前支持独立首尾帧精准过渡的模型共有 **10 款**：`grok-imagine-video-1.5`、`kling-4.5`、`seedance2.0`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash`、`happywan`、`happywan-官方满血`、`happywan-fixed`、`minimax-h3`（其中 `minimax-h3` 额外支持仅传尾帧及首尾帧与参考素材混用）。字段均支持 **公网 URL**、**Data URL / Base64** 与 **`multipart/form-data` 本地文件上传**：
 
 <Tabs items={['Grok 1.5 首尾帧 (JSON)', 'Seedance 2.0 首尾帧 (需 Auto 比例)', 'Seedance 2.6 首尾帧 (720P-4K)', 'multipart 本地首尾帧直传']}>
 <Tab>
@@ -333,10 +333,10 @@ curl -L https://api.klong.lat/v1/videos/task_uc8Dcce5cboSSBJxQw4XxkCiTvLiTXvg/co
 | `resolution` | string | 可选：输出分辨率档位（如 `360p`、`480p`、`720p`、`768p`、`1080p`、`1088p`、`2k`、`4k`） |
 | `aspect_ratio` / `ratio` | string | 可选：宽高比（如 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`；`seedance2.0` 首尾帧需填 `Auto`） |
 | `first_frame` | string / file | 可选：首帧图片（兼容别名 `start_image_url`；Grok 亦兼容 `image` / `input_reference`） |
-| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`kling-4.5`、`seedance2.0`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash`、`happywan`、`happywan-官方满血`、`happywan-fixed`、`minimax-h3`、`muse-video` 支持） |
+| `last_frame` | string / file | 可选：尾帧图片（兼容别名 `end_image_url`；`grok-imagine-video-1.5`、`kling-4.5`、`seedance2.0`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash`、`happywan`、`happywan-官方满血`、`happywan-fixed`、`minimax-h3` 支持） |
 | `input_reference` / `image` | string / file | 可选：单张参考图或首帧（支持 URL、Data URL、Base64 或 `multipart` 文件） |
 | `reference_images` / `images` | array / files | 可选：多张参考图片数组（各模型张数上限见上方矩阵表） |
 | `reference_videos` / `videos` | array / files | 可选：参考视频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MiniMax H3、Muse 2.0 支持） |
-| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2 支持；`minimax-h3` 另支持 `driving_audio` 驱动音轨） |
+| `reference_audios` / `audios` | array / files | 可选：参考音频数组（Seedance 全系、PixVerse V7、HappyWan 全系、Wan 3.0、MiniMax H3、MAGI-2、Muse 2.0 支持；`minimax-h3` 另支持 `driving_audio` 驱动音轨） |
 | `references` | array | 可选：统一多模态参考数组 `[{ "type": "image" \| "video" \| "audio", "source": "..." }]` |
 | `task_mode` / `omni_reference_task_type` | string | 可选：`generate` / `auto`（默认）、`reference`、`edit`（视频编辑）或 `extend`（视频延长；`happywan-官方满血`、`seedance2.0*`、`seedance2.5`、`seedance2.6`、`seedance2.6-flash` 支持 `edit`/`extend`，`seedance2.5-flash` 支持 `edit`） |
