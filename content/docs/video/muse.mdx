@@ -115,12 +115,12 @@ curl --fail-with-body --connect-timeout 15 --max-time 30 \
 | --- | --- |
 | `status: queued` | 已排队，继续查询同一任务 ID |
 | `status: in_progress` | 视频生成处理中，继续轮询同一任务 ID，切勿重复提交 |
-| `status: completed` | 已完成，响应含网关脱敏 `url`、`video_url` 与最终计费 `usage`（`seconds`），可直接下载 |
+| `status: completed` | 已完成，响应中的 `url` / `video_url` 直接返回免鉴权 Cloudflare R2 `.mp4` 直链（24 小时有效，可直接用于前端 `<video>` 播放或直接传入下一轮 `previous_video` / `reference_videos` 续写编辑），并附带最终计费 `usage`（`seconds`） |
 | `status: failed` | 生成失败（自动全额退费），查看 `error.code` 与 `error.message`（内容审核拒绝返回 `content_policy_violation`） |
 
 ## 3. 下载视频
 
-任务完成后，通过网关统一 `/content` 接口流式下载（客户端全程不会暴露任何上游存储地址）：
+任务完成后，可直接无鉴权下载轮询响应中的 `url`（Cloudflare R2 `.mp4` 直链，24 小时有效），也可通过网关统一 `/content` 接口流式下载（客户端全程不会暴露任何上游存储地址）：
 
 ```bash
 curl --fail-with-body --location --connect-timeout 15 --max-time 300 \

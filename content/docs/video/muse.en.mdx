@@ -106,7 +106,7 @@ export TASK_ID='replace-with-task-id'
 curl --fail-with-body "https://api.klong.lat/v1/videos/$TASK_ID" \
   -H "Authorization: Bearer $NEW_API_KEY"
 
-# Download once status === "completed"
+# Once status === "completed", the response includes a direct auth-free Cloudflare R2 .mp4 `url` / `video_url` (24h TTL, ready for <video> playback or chaining into previous_video / reference_videos), or you can stream via /content:
 curl --fail-with-body --location --max-time 300 \
   "https://api.klong.lat/v1/videos/$TASK_ID/content" \
   -H "Authorization: Bearer $NEW_API_KEY" \
