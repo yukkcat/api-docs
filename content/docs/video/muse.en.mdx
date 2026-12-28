@@ -84,12 +84,14 @@ curl --fail-with-body --max-time 180 \
 
 | Field | Type | Behavior |
 | --- | --- | --- |
-| `model` | string | Required: `muse-video` (Muse 2.0 per-second engine) |
+| `model` | string | Required: `muse-video` (`muse-video-2.0` / `muse-video-2` aliases also accepted) |
 | `prompt` | string | Required prompt (up to 8,000 chars); supports `@Image1`–`@Image16` and `@Video1`–`@Video3` |
 | `seconds` / `duration` | integer | **`4–30` seconds** integer duration (defaults to **`4`s**); must match if both are supplied |
 | `aspect_ratio` / `ratio` | string | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, or `21:9` |
-| `size` | string | `1280x720`, `720x1280`, `960x720`, `720x960`, `720x720`, `1680x720` (`1920x1080` / `1080x1920` size hints compatible) |
+| `size` | string | Ratio strings (`16:9`, `9:16`, `21:9`, etc.) or pixel sizes `1280x720`, `720x1280`, `960x720`, `720x960`, `720x720`, `1680x720` (`1920x1080` / `1080x1920` compatible) |
 | `resolution` | string | Native `720p` HD `24fps` with audio (`1080p` hint compatible; flat `$0.05/s`) |
+| `task_mode` / `mode` | string | Optional task mode: `generate`, `edit` (video editing with `reference_videos`), or `extend` (continuation with `previous_video` or 1 video in `reference_videos`) |
+| `previous_video` | string / file | Optional source video clip for continuation (URL, Data URL, Base64, or multipart upload) |
 | `first_frame` / `last_frame` | string / file | Start / end keyframe images (URL, Data URL, Base64, or multipart upload; cannot be mixed with `reference_images`) |
 | `input_reference` / `image` | string / file | Single reference or first-frame image shorthand |
 | `reference_images` / `images` | array / files | Up to **`16` reference images** (`≤ 30 MB` each; cannot be mixed with keyframes) |

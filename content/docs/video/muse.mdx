@@ -15,7 +15,7 @@ description: 通过标准 OpenAI 视频接口调用 Muse 2.0（muse-video）按�
   - **多参考图片**：支持最多 **`16` 张**参考图（`reference_images` / `images`，单张 `≤ 30 MB`；首尾帧与 `reference_images` 不可同时混传）；
   - **参考视频**：支持最多 **`3` 段**参考视频（`reference_videos` / `videos`，单段 `≤ 100 MB`；支持参考视频画面、动作及原声，暂不支持独立参考音频 `reference_audios`）。
 
-> **统一接口与认证**：本模型复用 `视频分组` 令牌与标准 OpenAI `/v1/videos` 三步异步流程，通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
+> **统一接口与兼容说明**：本模型推荐使用标准 OpenAI `/v1/videos` 三步异步流程（亦兼容 `/v1/video/generations` 提交、查询与 `/content` 下载），通用端点与认证说明详见 [统一视频接口总览](/docs/video/overview)。
 
 ## 1. 提交视频任务
 
@@ -86,12 +86,14 @@ curl --fail-with-body --max-time 180 \
 
 | 参数 | 类型与范围 | 说明 |
 | --- | --- | --- |
-| `model` | string | 必填，填 `muse-video`（Muse 2.0 按秒引擎） |
+| `model` | string | 必填，推荐填 `muse-video`（亦兼容 `muse-video-2.0` / `muse-video-2` 别名） |
 | `prompt` | 非空 string | 必填，视频提示词（最高 8,000 字符），支持 `@Image1`~`@Image16`、`@Video1`~`@Video3` 引用 |
 | `seconds` / `duration` | 正整数 | 单段 **`4–30` 秒**整数时长（未传默认 **`4` 秒**）；同时传入两个字段时值须一致 |
 | `aspect_ratio` / `ratio` | string | 支持 `16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` 六种固定画幅 |
-| `size` | string | 支持 `1280x720`（16:9）、`720x1280`（9:16）、`960x720`（4:3）、`720x960`（3:4）、`720x720`（1:1）、`1680x720`（21:9）；亦兼容 `1920x1080` / `1080x1920` 等标准比例像素值 |
+| `size` | string | 支持直接传比例字符串（如 `16:9`、`9:16`、`21:9`）或分辨率像素值 `1280x720`、`720x1280`、`960x720`、`720x960`、`720x720`、`1680x720`（亦兼容 `1920x1080` / `1080x1920` 等标准比例） |
 | `resolution` | string | 原生输出 `720p` HD 有声直出（`24 fps`），兼容传入 `1080p` 提示（价格统一 `$0.05/秒`） |
+| `task_mode` / `mode` | string | 可选模式标识，兼容 `generate`、`edit`（视频编辑，配合 `reference_videos`）与 `extend`（视频续写，配合 `previous_video` 或单段 `reference_videos`） |
+| `previous_video` | string / file | 可选，单段待续写原视频（支持公开直链、Data URL、Base64 或 Multipart 文件） |
 | `first_frame` / `last_frame` | string / file | 首帧 / 尾帧参考图（支持 URL、Data URL、Base64 或 Multipart 文件；不可与 `reference_images` 同时混传） |
 | `input_reference` / `image` | string / file | 单张首帧或参考图便捷字段 |
 | `reference_images` / `images` | array / files | 多参考图列表，最多 **`16` 张**（单张 `≤ 30 MB`；不可与首尾帧混传） |

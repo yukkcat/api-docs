@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.16.1
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.16.2
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -216,6 +216,8 @@ const MODEL_SPECS = {
 
 const ALL_MODELS = Object.keys(MODEL_SPECS);
 const MODEL_CASES = new Map(ALL_MODELS.map((m) => [m.toLowerCase(), m]));
+MODEL_CASES.set("muse-video-2.0", "muse-video");
+MODEL_CASES.set("muse-video-2", "muse-video");
 
 const ALLOWED_FIELDS = new Set([
   "model", "prompt", "content", "negative_prompt", "seconds", "duration", "size", "resolution", "ratio", "aspect_ratio", "orientation", "width", "height", "n",
@@ -424,7 +426,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 24 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
     zh: "小恐龙 API 官方全系 24 款视频下游插件（含 Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.16.1",
+  version: "1.16.2",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -1546,7 +1548,7 @@ export const protocols = {
       const normalized = sanitizeAndNormalizeRequest(decoded, model);
       return {
         kind: "submit",
-        model: ctx.model,
+        model: ctx.model || model,
         action: inferAction(normalized),
         requestBody: normalized,
       };
