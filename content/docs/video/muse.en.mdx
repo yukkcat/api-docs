@@ -1,25 +1,25 @@
 ---
 title: Muse 2.0 Video API
-description: Generate 4–30s native 720P multimodal audio-video clips with Muse 2.0 (muse-video) at $0.05/s through the OpenAI Video API
+description: Generate 4–30s native-audio multimodal videos with Muse 2.0 (muse-video) at $0.05/s through the OpenAI Video API
 ---
 
-`muse-video` is powered by the **Muse 2.0** multimodal video engine while keeping the standard model ID `muse-video` and OpenAI `/v1/videos` asynchronous workflow (submit -> poll -> `/content` download), supporting `4–30s` single-shot continuous native-audio clips and up to `20` reference images + `5` reference videos + `5` reference audios.
+`muse-video` is powered by the **Muse 2.0** multimodal video engine while keeping the standard model ID `muse-video` and OpenAI `/v1/videos` asynchronous workflow (submit -> poll -> `/content` download), supporting `4–30s` single-shot continuous native-audio clips, first/last frame control, and up to `16` reference images + `3` reference videos.
 
 ### Key Muse 2.0 Capabilities
 
 - **Affordable per-second pricing**: Flat **`$0.05 / s`** for native `720p` HD output with synchronized audio (default `4s` = `$0.20`, `10s` = `$0.50`, `30s` = `$1.50`; no reference-video surcharge, automatic 100% refund on failure).
 - **4–30s single-shot generation**: Any integer duration from `4` to `30` seconds in one continuous shot (defaults to `4` seconds if omitted).
-- **Native `720p` HD with audio & multi-ratio support**: Outputs clean `720p` HD with synchronized audio (`16:9` / `1280x720` and `9:16` / `720x1280` recommended; `4:3`, `3:4`, `1:1`, `21:9`, and `1080p` hints also accepted).
-- **Full multimodal references & direct upload**:
-  - **Images**: Up to **`20` reference images** (`images` / `reference_images`, up to `30 MB` each; `input_reference`, `first_frame`, and `last_frame` are also accepted and merged automatically; supports HTTP(S) URL, Data URL, Base64, or `multipart/form-data` upload);
-  - **Videos**: Up to **`5` reference videos** (`videos` / `reference_videos`, up to `100 MB` each);
-  - **Audios**: Up to **`5` reference audios** (`audios` / `reference_audios`, up to `20 MB` each).
+- **All `6` aspect ratios & native `720p` HD**: Native **`16:9`, `9:16`, `4:3`, `3:4`, `1:1`, and `21:9`** cinema widescreen (`1680x720`) at `720p` HD `24fps` with synchronized audio (`1080p` size hints also accepted).
+- **First/last frame & image/video multimodal references**:
+  - **Keyframes**: Supports `first_frame` and `first_frame` + `last_frame` transitions (HTTP(S) URL, Data URL, Base64, or `multipart/form-data` upload);
+  - **Images**: Up to **`16` reference images** (`reference_images` / `images`, up to `30 MB` each; cannot be mixed with `first_frame` / `last_frame`);
+  - **Videos**: Up to **`3` reference videos** (`reference_videos` / `videos`, up to `100 MB` each) for visual, motion, and original-audio guidance (standalone `reference_audios` is not supported).
 
 > **Shared endpoints & auth**: `muse-video` uses the unified `视频分组` token and standard OpenAI `/v1/videos` endpoints documented in the [Unified Video API Overview](/en/docs/video/overview).
 
 ## 1. Submit a Video Task
 
-### Standard Text-to-Video (4–30s, Native 720P)
+### Standard Text-to-Video (4–30s, 6 Aspect Ratios)
 
 ```bash
 export NEW_API_KEY='replace-with-your-New-API-token'
@@ -31,30 +31,45 @@ curl --fail-with-body --connect-timeout 15 --max-time 60 \
   -d '{
     "model": "muse-video",
     "prompt": "A continuous cinematic shot of a sailboat crossing the bay at sunset",
-    "seconds": 8,
+    "seconds": 10,
     "aspect_ratio": "16:9"
   }'
 ```
 
-### Multimodal References (Image + Video + Audio) & Multipart Upload
+### Multimodal References, First/Last Frame & Multipart Upload
+
+Use `@Image1`–`@Image16` and `@Video1`–`@Video3` tags in `prompt` to bind ordered attachments:
 
 ```bash
-# 1. Multimodal image + video + audio reference (16:9, 15s)
+# 1. Multimodal image + video reference (21:9 widescreen, 15s)
 curl --fail-with-body --max-time 120 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "muse-video",
-    "prompt": "Follow the protagonist styling and smooth tracking camera rhythm along a neon rain-soaked street",
+    "prompt": "Follow the protagonist in @Image1 with the camera motion from @Video1 along a neon rain-soaked street",
     "seconds": 15,
-    "aspect_ratio": "16:9",
+    "aspect_ratio": "21:9",
     "reference_images": ["https://example.com/hero_ref.png"],
-    "reference_videos": ["https://example.com/camera_ref.mp4"],
-    "reference_audios": ["https://example.com/bgm_ref.mp3"]
+    "reference_videos": ["https://example.com/camera_ref.mp4"]
   }'
 
-# 2. Direct multipart file upload
+# 2. First/last frame transition (16:9, 8s)
+curl --fail-with-body --max-time 120 \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer $NEW_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "muse-video",
+    "prompt": "The protagonist slowly turns toward the rainy window with a subtle emotional shift, slow zoom in",
+    "seconds": 8,
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start.png",
+    "last_frame": "https://example.com/end.png"
+  }'
+
+# 3. Direct multipart file upload
 curl --fail-with-body --max-time 180 \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer $NEW_API_KEY" \
@@ -62,7 +77,7 @@ curl --fail-with-body --max-time 180 \
   -F "prompt=Morning mist rises as the camera glides smoothly above the alpine lake" \
   -F "seconds=10" \
   -F "aspect_ratio=16:9" \
-  -F "images=@./start_frame.png"
+  -F "first_frame=@./start_frame.png"
 ```
 
 ### Accepted Parameters
@@ -70,14 +85,15 @@ curl --fail-with-body --max-time 180 \
 | Field | Type | Behavior |
 | --- | --- | --- |
 | `model` | string | Required: `muse-video` (Muse 2.0 per-second engine) |
-| `prompt` | string | Required prompt (up to 32,000 chars) |
+| `prompt` | string | Required prompt (up to 8,000 chars); supports `@Image1`–`@Image16` and `@Video1`–`@Video3` |
 | `seconds` / `duration` | integer | **`4–30` seconds** integer duration (defaults to **`4`s**); must match if both are supplied |
-| `aspect_ratio` / `ratio` | string | `16:9` (default) and `9:16` recommended; also accepts `4:3`, `3:4`, `1:1`, `21:9` |
-| `size` | string | `1280x720`, `720x1280`, etc. (`1920x1080` / `1080x1920` size hints compatible) |
-| `resolution` | string | Native `720p` HD with audio (`1080p` hint compatible; flat `$0.05/s`) |
-| `reference_images` / `images` | array / files | Up to **`20` reference images** (`≤ 30 MB` each; URL, Data URL, Base64, or multipart upload; `input_reference` / `first_frame` / `last_frame` aliases accepted) |
-| `reference_videos` / `videos` | array / files | Up to **`5` reference videos** (`≤ 100 MB` each) |
-| `reference_audios` / `audios` | array / files | Up to **`5` reference audios** (`≤ 20 MB` each) |
+| `aspect_ratio` / `ratio` | string | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, or `21:9` |
+| `size` | string | `1280x720`, `720x1280`, `960x720`, `720x960`, `720x720`, `1680x720` (`1920x1080` / `1080x1920` size hints compatible) |
+| `resolution` | string | Native `720p` HD `24fps` with audio (`1080p` hint compatible; flat `$0.05/s`) |
+| `first_frame` / `last_frame` | string / file | Start / end keyframe images (URL, Data URL, Base64, or multipart upload; cannot be mixed with `reference_images`) |
+| `input_reference` / `image` | string / file | Single reference or first-frame image shorthand |
+| `reference_images` / `images` | array / files | Up to **`16` reference images** (`≤ 30 MB` each; cannot be mixed with keyframes) |
+| `reference_videos` / `videos` | array / files | Up to **`3` reference videos** (`≤ 100 MB` each) for camera/motion/original-audio guidance |
 
 ## 2. Poll & Download
 

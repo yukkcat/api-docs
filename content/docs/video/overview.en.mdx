@@ -51,7 +51,7 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `wan-3.0` | `2-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (≤ 15s total) | **Up to 5** (≤ 15s total) | No separate tail frame (use image refs) | Not supported |
 | `minimax-h3` | `2-30s` | `480p` / `768p` / `1088p` | **Up to 9** | **Up to 3** (**no surcharge**) | **Up to 3** + 1 `driving_audio` | **Supported** (`first_frame` / `last_frame` / **last-frame-only** & **hybrid with refs**; 5 ratios) | Not supported |
 | `magi2` | `4-30s` | Fixed `1080p` | **Up to 10** | 0 (Not supported) | **Up to 5** (≤ 15 total) | No separate tail frame (5 ratios, no `21:9`) | Not supported |
-| `muse-video` | `4-30s` | Native `720p` (`1080p` compat) | **Up to 20** | **Up to 5** | **Up to 5** | `first_frame`/`last_frame` mapped to ref images (multi-ratio) | Not supported |
+| `muse-video` | `4-30s` | Native `720p` (`1080p` compat) | **Up to 16** (no keyframe mix) | **Up to 3** | 0 (video audio only) | **Supported** (`first_frame` / `last_frame`, all `6` ratios incl. `21:9`) | Not supported |
 | `视频超分` | Source video duration | **2× source resolution** | N/A | **1 source video** (≤ 200 MB) | Preserves original audio | N/A (`multipart/form-data` `video` upload) | **2× Super-Resolution** |
 
 > **Upload file size limits**: Generation models support up to `30 MB` per image, `100 MB` per reference video, `20 MB` per reference audio, and `100 MB` total per `multipart` request; **`视频超分` supports direct `multipart` uploads up to `200 MB` per video**.
@@ -62,7 +62,7 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 
 | Model ID (`model`) | Duration | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K | Ref Video Surcharge | Guide |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `muse-video` | `4-30s` | - | **`$0.05/s`** (Native 720P, multi-ratio) | - | - | None | [Muse 2.0 Guide](/en/docs/video/muse) |
+| `muse-video` | `4-30s` | - | **`$0.05/s`** (720P, all 6 ratios) | - | - | None | [Muse 2.0 Guide](/en/docs/video/muse) |
 | `gemini-omni-1.2-flash` | `3-15s` | `$0.05/s` (360P) | `$0.09/s` (720P) | `$0.14/s` (1080P) | `$0.29/s` (4K) | None | [Gemini Omni Guide](/en/docs/video/gemini) |
 | `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | None | [Grok Guide](/en/docs/video/grok) |
 | `minimax-h3` | `2-30s` | `$0.05/s` | `$0.07/s` (768P) | `$0.15/s` (1088P) | - | None | [MiniMax H3 Guide](/en/docs/video/h3) |
@@ -174,7 +174,7 @@ with httpx.Client(timeout=120) as client:
 
 ### 2. First & last frame transition examples (`first_frame` + `last_frame`)
 
-Ten models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `kling-4.5`, `seedance2.0`, `seedance2.5`, `seedance2.6`, `seedance2.6-flash`, `happywan`, `happywan-官方满血`, `happywan-fixed`, and `minimax-h3`; `minimax-h3` additionally allows last-frame-only and mixing keyframes with reference assets) via URL, Data URL / Base64, or `multipart/form-data`:
+Eleven models support dedicated `first_frame` and `last_frame` control (`grok-imagine-video-1.5`, `kling-4.5`, `seedance2.0`, `seedance2.5`, `seedance2.6`, `seedance2.6-flash`, `happywan`, `happywan-官方满血`, `happywan-fixed`, `minimax-h3`, and `muse-video`; `minimax-h3` additionally allows last-frame-only and mixing keyframes with reference assets) via URL, Data URL / Base64, or `multipart/form-data`:
 
 <Tabs items={['Grok 1.5 (JSON)', 'Seedance 2.0 (aspect_ratio: Auto)', 'Seedance 2.6 (720P-4K)', 'multipart Local Upload']}>
 <Tab>
