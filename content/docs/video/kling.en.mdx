@@ -1,15 +1,16 @@
 ---
-title: Kling 4.5 Video API (45s & Draft-to-1080P Upgrade)
-description: Call Kling 4.5 (kling-4.5) through the OpenAI-compatible video task API with 4-45s output, 1080P regular generation, 480P draft preview with one-click 1080P upgrade (draft_task_id), first/last frame control, and native audio toggle
+title: Kling 4.5 Video API (45s, 1–9 Multi-Image Reference & Draft-to-1080P Upgrade)
+description: Call Kling 4.5 (kling-4.5) through the OpenAI-compatible video task API with 4-45s output, 1080P regular generation, 1-9 multi-image reference (no surcharge), 480P draft preview with one-click 1080P upgrade (draft_task_id), first/last frame control, and direct local uploads
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 `kling-4.5` delivers **4–45 second** native **1080P** cinematic video generation through Klong's unified OpenAI-compatible asynchronous `/v1/videos` endpoint, featuring:
 
-- **4–45s long-form generation** with a native audio toggle (`generate_audio`);
-- **480P Draft Preview → One-Click 1080P Final Upgrade** (`draft: true` at `$0.30/s`, then upgrade the exact same composition, motion, duration, and aspect ratio to `1080p` via `draft_task_id` within 7 days);
-- **First frame & first/last frame transitions (`first_frame` / `last_frame`)** plus optional signed **`last_frame_url` (`return_last_frame: true`)**;
+- **4–45s long-form generation** with prompt length up to **22,000 characters**;
+- **1–9 multi-image reference (`reference_image` / `reference_images` / `images`)**: works on both `1080p` regular and `480p` draft modes with **no extra surcharge** — reference each image in order via `@图片1`, `@图片2`, etc. in your prompt;
+- **480P Draft Preview → One-Click 1080P Final Upgrade** (`draft: true` at `$0.30/s`, supporting text, keyframes, and 1–9 reference images; then upgrade the exact same composition, motion, duration, and aspect ratio to `1080p` via `draft_task_id` within 7 days);
+- **First frame & first/last frame transitions (`first_frame` / `last_frame`)** (mutually exclusive with multi-image reference);
 - **Public HTTP(S) URLs, Data URLs / Base64, and `multipart/form-data` direct local uploads** (supporting both flat OpenAI fields and structured `content[]` nodes).
 
 > **Shared endpoints & auth**: Uses the unified `视频分组` token and standard OpenAI `/v1/videos` submit / poll / `/content` flow documented in the [Unified Video API Overview](/en/docs/video/overview).
@@ -18,25 +19,119 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 | Mode | Resolution (`resolution`) | Rate (billed by actual output seconds) | Key Parameter | Notes |
 | --- | --- | --- | --- | --- |
-| **Regular (Default)** | **`1080p`** | **`$0.75 / s`** | `resolution: "1080p"` (default) | Full HD output, `4–45s` |
-| **Draft Preview** | **`480p`** | **`$0.30 / s`** | `draft: true` (or `resolution: "480p"`) | Low-cost fast composition & motion check; returns upgradable `draft_task_id` (`kd_...`) on completion |
+| **Regular (Default)** | **`1080p`** | **`$0.75 / s`** | `resolution: "1080p"` (default) | Full HD output, `4–45s`; supports text, keyframes, and **1–9 multi-image reference (no surcharge)** |
+| **Draft Preview** | **`480p`** | **`$0.30 / s`** | `draft: true` (or `resolution: "480p"`) | Low-cost fast composition & motion check (**also supports 1–9 multi-image reference & keyframes**); returns upgradable `draft_task_id` (`kd_...`) on completion |
 | **One-Click Draft Upgrade** | **`1080p`** | **`$0.75 / s`** | `draft_task_id: "kd_..."` (or `content[].draft_task`) | Upgrades a completed 480P draft into the matching 1080P final video; **valid for 7 days, 1 upgrade per draft** |
 
 - **Duration**: Integer `4–45` seconds (default `5`; supports `seconds` or `duration`; `-1` unsupported).
 - **Aspect Ratios**: `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9` (`adaptive` / `auto` unsupported).
-- **Keyframes**: At most 1 `first_frame` and 1 `last_frame`; `last_frame` requires `first_frame`.
-- **Not Supported**: `720p` / `4k`, multi-reference arrays (`reference_images` / `reference_videos` / `reference_audios`), and `task_mode: "edit" / "extend"`.
-- **Independent Billing & Auto-Refund**: Draft and upgrade are billed independently by actual output seconds; invalid requests incur zero charge, and failed/timed-out tasks automatically refund 100%. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
+- **Prompt Limit**: At least one text prompt, up to **`22,000`** characters.
+- **Multi-Image Reference (`reference_image`)**: **`1–9` images**, available in both `1080p` regular and `480p` draft modes with **no extra charge**; set `"role": "reference_image"` in `content[]` (or use top-level `reference_images` / `images`), cite them in order via `@图片1`, `@图片2`, etc.; **cannot be mixed with `first_frame` / `last_frame`**.
+- **Keyframes**: At most 1 `first_frame` and 1 `last_frame`; `last_frame` requires `first_frame`; every `image_url` item in `content[]` **must explicitly declare `role`** (`first_frame` / `last_frame` / `reference_image`); **cannot be mixed with multi-image reference**.
+- **Image Requirements**: Publicly accessible HTTP(S) URL (`HTTP 200`), Data URL / Base64, or `multipart/form-data` local upload; recommended `jpg` / `jpeg` / `png`, `≤ 30 MB` per image, aspect ratio `2:5`–`5:2` (`0.4–2.5`), width & height `≥ 300px`.
+- **Not Supported**: `720p` / `4k`, reference videos (`reference_videos`), reference audios (`reference_audios`), and video edit/extend (`task_mode: "edit" / "extend"`).
+- **Independent Billing & Auto-Refund**: Multi-image reference incurs no extra surcharge; draft and upgrade are billed independently by actual output seconds; invalid requests incur zero charge, and failed/timed-out tasks automatically refund 100%. Refer to the [Pricing Page](https://api.klong.lat/pricing) for live rates.
 
 ---
 
-## 1. Draft Mode: 480P Preview → One-Click 1080P Final
+## 1. Multi-Image Reference (1–9 Images, Regular & Draft Modes)
+
+Include `1–9` `image_url` entries with `"role": "reference_image"` in `content[]` (or pass top-level `reference_images` / `images`), and reference them in order as `@图片1`, `@图片2`, etc. in your prompt. Supported in both **1080P regular** and **480P draft** modes with **no extra surcharge**.
+
+- **Mutual Exclusion**: Multi-image reference (`reference_image` / `reference_images`) cannot be mixed with `first_frame` or `last_frame` (returns HTTP `400`, zero charge).
+- **Limits & Image Specs**: Up to `9` images; `jpg` / `jpeg` / `png` recommended, `≤ 30 MB` each, aspect ratio `2:5`–`5:2`, width & height `≥ 300px`.
+- **Output Note**: Videos generated with reference images may briefly show a reference-image collage in the opening frames; trim those initial frames in post-production if needed.
+
+<Tabs items={['Structured content[] (Recommended)', 'Top-Level reference_images / images', 'multipart Multi-Image Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "content": [
+      {
+        "type": "text",
+        "text": "The person from @图片1 walks into the room from @图片2, smooth tracking camera, natural lighting"
+      },
+      {
+        "type": "image_url",
+        "role": "reference_image",
+        "image_url": {
+          "url": "https://example.com/role.png"
+        }
+      },
+      {
+        "type": "image_url",
+        "role": "reference_image",
+        "image_url": {
+          "url": "https://example.com/room.png"
+        }
+      }
+    ],
+    "resolution": "1080p",
+    "ratio": "16:9",
+    "duration": 8
+  }'
+```
+
+</Tab>
+<Tab>
+
+Top-level `reference_images` (or `images`) accepts 1–9 image URLs/Base64 strings and maps them in order to `role: "reference_image"` (add `"draft": true, "resolution": "480p"` to preview multi-image references cheaply at 480P):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kling-4.5",
+    "prompt": "The character from @图片1 holding the camera from @图片2 enters the cafe from @图片3, cinematic natural light, slow push-in",
+    "reference_images": [
+      "https://example.com/role.png",
+      "https://example.com/camera.png",
+      "https://example.com/cafe.png"
+    ],
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Upload 1–9 local reference images directly via `multipart/form-data` (≤ 30 MB per image, ≤ 100 MB total):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=kling-4.5" \
+  -F "prompt=The protagonist from @图片1 enters the scene from @图片2, smooth tracking shot" \
+  -F "seconds=8" \
+  -F "resolution=1080p" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./role.png" \
+  -F "reference_images=@./room.png"
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 2. Draft Mode: 480P Preview → One-Click 1080P Final
 
 Before spending on a long 1080P render, generate a low-cost **480P draft** (`$0.30/s`) to validate framing, motion, and pacing. Once satisfied, pass its returned **`draft_task_id`** to upgrade directly to the matching **1080P final video**.
 
 ### Step 1: Generate a 480P draft and obtain `draft_task_id`
 
-Set `"draft": true` and `"resolution": "480p"` (works for text-to-video and first/last frame across `4–45s`; omitting `resolution` with `draft: true` defaults to `480p`, and passing `resolution: "480p"` automatically enables `draft: true`):
+Set `"draft": true` and `"resolution": "480p"` (works for text-to-video, single first frame, first/last frame, and **`1–9` multi-image reference** across `4–45s`; omitting `resolution` with `draft: true` defaults to `480p`, and passing `resolution: "480p"` automatically enables `draft: true`):
 
 ```bash
 curl --fail-with-body \
@@ -49,8 +144,7 @@ curl --fail-with-body \
     "seconds": 10,
     "resolution": "480p",
     "draft": true,
-    "aspect_ratio": "16:9",
-    "generate_audio": true
+    "aspect_ratio": "16:9"
   }'
 ```
 
@@ -66,10 +160,10 @@ Poll `GET /v1/videos/<TASK_ID>` until `status` is `"completed"`. Review the 480P
   "seconds": "10",
   "resolution": "480p",
   "aspect_ratio": "16:9",
-  "draft_task_id": "kd_10_dGFza19leGFtcGxl.9a8f12c4e7b01a2d3c4e5f60",
+  "draft_task_id": "kd_10_task_01abc....9a8f12c4e7b01a2d3c4e5f60",
   "draft": {
     "upgradable": true,
-    "draft_task_id": "kd_10_dGFza19leGFtcGxl.9a8f12c4e7b01a2d3c4e5f60",
+    "draft_task_id": "kd_10_task_01abc....9a8f12c4e7b01a2d3c4e5f60",
     "upgrade_expires_at": "2026-12-22T12:00:00Z"
   },
   "url": "https://api.klong.lat/v1/videos/task_01abc.../content",
@@ -93,7 +187,7 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "kling-4.5",
-    "draft_task_id": "kd_10_dGFza19leGFtcGxl.9a8f12c4e7b01a2d3c4e5f60",
+    "draft_task_id": "kd_10_task_01abc....9a8f12c4e7b01a2d3c4e5f60",
     "resolution": "1080p"
   }'
 ```
@@ -112,7 +206,7 @@ curl --fail-with-body \
       {
         "type": "draft_task",
         "draft_task": {
-          "id": "kd_10_dGFza19leGFtcGxl.9a8f12c4e7b01a2d3c4e5f60"
+          "id": "kd_10_task_01abc....9a8f12c4e7b01a2d3c4e5f60"
         }
       }
     ],
@@ -125,14 +219,14 @@ curl --fail-with-body \
 
 ### Draft Upgrade Rules & Billing
 
-- **7-day window & single upgrade**: Completed drafts remain upgradable for **7 days**, and each draft can be upgraded **at most once** (duplicate or concurrent upgrades are rejected).
+- **7-day window & single upgrade**: Completed drafts remain upgradable for **up to ~7 days** (refer to `draft.upgrade_expires_at`), and each draft can be upgraded **at most once** (duplicate or concurrent upgrades are rejected).
 - **1080P target only**: Draft upgrade supports **`1080p`** exclusively; passing `480p`, `720p`, or `4k` returns HTTP `400` with zero billing.
-- **No mixed generation fields**: The upgrade automatically inherits the original draft's prompt, keyframes, duration, aspect ratio, and audio setting. Do **not** include `draft: true`, `prompt`, other `content` items, `seconds`/`duration`, `aspect_ratio`/`ratio`, `size`, `first_frame`/`last_frame`, or `generate_audio` in the upgrade request. Optional `return_last_frame` and `watermark` are supported.
+- **No mixed generation fields**: The upgrade automatically inherits the original draft's prompt, keyframes/reference images, duration, and aspect ratio. Do **not** include `draft: true`, `prompt`, other `content` items, `seconds`/`duration`, `aspect_ratio`/`ratio`, `size`, `first_frame`/`last_frame`, or `reference_images` in the upgrade request.
 - **Independent billing**: Step 1 bills at `$0.30/s × actual output seconds`; Step 2 bills at `$0.75/s × actual output seconds`.
 
 ---
 
-## 2. Regular 1080P & Keyframe Examples
+## 3. Regular 1080P & Keyframe Examples
 
 <Tabs items={['1080P Text-to-Video', 'First/Last Frame (Flat Fields)', 'First/Last Frame (content[] Nodes)', 'multipart Direct Upload']}>
 <Tab>
@@ -144,18 +238,17 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "kling-4.5",
-    "prompt": "Aerial sunset shot following a coastal highway as golden sunlight glints across the ocean and a sports car sweeps through the curve",
+    "prompt": "Aerial sunset shot following a coastal cliff as waves crash against the rocks in warm golden light, slow push-in camera",
     "seconds": 8,
     "resolution": "1080p",
-    "aspect_ratio": "16:9",
-    "generate_audio": true
+    "aspect_ratio": "16:9"
   }'
 ```
 
 </Tab>
 <Tab>
 
-Pass `first_frame` alone or both `first_frame` + `last_frame` (`last_frame` requires `first_frame`; set `"return_last_frame": true` to also receive a signed `last_frame_url` on completion):
+Pass `first_frame` alone or both `first_frame` + `last_frame` (`last_frame` requires `first_frame`, and cannot be mixed with `reference_images`):
 
 ```bash
 curl --fail-with-body \
@@ -169,8 +262,7 @@ curl --fail-with-body \
     "resolution": "1080p",
     "aspect_ratio": "16:9",
     "first_frame": "https://example.com/dawn_lake.jpg",
-    "last_frame": "https://example.com/aurora_night.jpg",
-    "return_last_frame": true
+    "last_frame": "https://example.com/aurora_night.jpg"
   }'
 ```
 
@@ -204,16 +296,14 @@ curl --fail-with-body \
     ],
     "resolution": "1080p",
     "ratio": "16:9",
-    "duration": 8,
-    "generate_audio": true,
-    "return_last_frame": true
+    "duration": 8
   }'
 ```
 
 </Tab>
 <Tab>
 
-Upload local keyframe images directly without external image hosting (≤ 30 MB per image):
+Upload local keyframe images directly without external image hosting (`≤ 30 MB` per image):
 
 ```bash
 curl --fail-with-body \
@@ -233,27 +323,25 @@ curl --fail-with-body \
 
 ---
 
-## 3. Complete Request Parameters
+## 4. Complete Request Parameters
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `model` | string | Yes | — | `kling-4.5`. |
-| `prompt` | string | Required for regular/draft (unless using `content` or `draft_task_id`) | — | Video description up to `10000` chars; **forbidden on draft upgrade**. |
-| `content` | array | No | — | Structured array supporting `text`, `image_url` (`role`: `first_frame` / `last_frame`), or a single `draft_task` node for upgrade. |
+| `prompt` | string | Required for regular/draft (unless using `content` or `draft_task_id`) | — | Video description up to **`22,000`** chars (use `@图片1`, `@图片2`... to cite multi-reference images in order); **forbidden on draft upgrade**. |
+| `content` | array | No | — | Structured array supporting `text`, `image_url` (`role` required: `first_frame` / `last_frame` / `reference_image`; 1–9 ref images, mutually exclusive with keyframes), or a single `draft_task` node for upgrade. |
+| `reference_images` / `images` | array / file[] | No | — | Top-level multi-image reference array (`1–9` images mapped in order to `role: "reference_image"`; aliases `reference_image` / `reference_image_urls` / `image_urls`, supports `multipart` multi-file upload; mutually exclusive with `first_frame`/`last_frame`); **forbidden on draft upgrade**. |
 | `seconds` / `duration` | integer | No | `5` | Integer `4–45` seconds; **forbidden on draft upgrade**. |
 | `resolution` | string | No | `1080p` (regular/upgrade) / `480p` (draft) | `1080p` for regular & draft upgrade; `480p` for draft mode only (`720p` / `4k` unsupported). |
-| `draft` | boolean | No | `false` | Set `true` for 480P draft mode (auto-defaults resolution to `480p`); **forbidden (`true`) on draft upgrade**. |
+| `draft` | boolean | No | `false` | Set `true` for 480P draft mode (also supports 1–9 ref images & keyframes; auto-defaults resolution to `480p`); **forbidden (`true`) on draft upgrade**. |
 | `draft_task_id` | string | No | — | Shorthand for draft upgrade: pass the `draft_task_id` (`kd_...`) returned by a completed 480P draft task. |
 | `aspect_ratio` / `ratio` | string | No | `16:9` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` (`adaptive` / `auto` unsupported); **forbidden on draft upgrade**. |
-| `first_frame` | string / file | No | — | Start frame image (aliases `input_reference` / `image` / `first_image` / `start_image_url`; URL, Base64, or `multipart`); **forbidden on draft upgrade**. |
-| `last_frame` | string / file | No | — | End frame image (aliases `last_image` / `end_image_url`; requires `first_frame`); **forbidden on draft upgrade**. |
-| `generate_audio` / `enable_audio` | boolean | No | — | Native audio toggle (alias `generateAudio`; `false` outputs silent video); **forbidden on draft upgrade**. |
-| `return_last_frame` | boolean | No | `false` | Set `true` to include signed `last_frame_url` on completion (supported on upgrades too). |
-| `watermark` | boolean | No | `false` | Watermark toggle (supported on upgrades too). |
+| `first_frame` | string / file | No | — | Start frame image (aliases `first_image` / `start_image_url` / single `input_reference` / `image`; URL, Base64, or `multipart`; mutually exclusive with multi-image reference); **forbidden on draft upgrade**. |
+| `last_frame` | string / file | No | — | End frame image (aliases `last_image` / `end_image_url`; requires `first_frame`; mutually exclusive with multi-image reference); **forbidden on draft upgrade**. |
 
 ---
 
-## 4. Poll Status, Response Fields & Download MP4
+## 5. Poll Status, Response Fields & Download MP4
 
 Poll `GET /v1/videos/<TASK_ID>` every `5–10` seconds until `status` becomes `"completed"`, then download via `/content` and persist promptly:
 
@@ -278,25 +366,25 @@ curl --fail-with-body -L \
 | `object` | string | Always `"video"`. |
 | `model` | string | Always `"kling-4.5"`. |
 | `status` | string | `queued`, `in_progress`, `completed`, or `failed`. |
-| `progress` | number | Completion percentage `0–100`. |
+| `progress` | number | Completion percentage `0–100` (`~95%` indicates rendering finished and final billing is completing). |
 | `seconds` | string | Actual output video duration in seconds. |
 | `resolution` | string | `480p` (draft) or `1080p` (regular/upgrade). |
 | `aspect_ratio` | string | Output aspect ratio (e.g. `16:9`). |
 | `draft_task_id` | string | **Returned on completed 480P drafts** (`kd_...`); pass to `POST /v1/videos` for one-click 1080P upgrade. |
 | `draft` | boolean / object | `true` while draft is running; `{ upgradable, draft_task_id, upgrade_expires_at }` once completed. |
-| `last_frame_url` | string | Signed URL of the final frame image (only when `return_last_frame: true`). |
 | `url` / `video_url` | string | Download URL (`/v1/videos/<TASK_ID>/content`, returned when `completed`). |
 | `error` | object | Error details (`code`, `message`) on failure; pre-authorized quota is refunded 100%. |
 
 ---
 
-## 5. Troubleshooting
+## 6. Troubleshooting
 
 | HTTP Status / Error | Common Cause | Resolution |
 | --- | --- | --- |
+| `400` multi-ref conflict or limit | Mixed `reference_images`/`role="reference_image"` with `first_frame`/`last_frame`; more than `9` reference images; missing `role` on `content[].image_url` | Use either multi-image reference (`1–9` images) OR keyframes, never both; explicitly specify `role` (`reference_image` / `first_frame` / `last_frame`) in `content[]` |
 | `400 draft_task_id 无效` | Passed outer task `id` (`task_...`) instead of `draft_task_id` (`kd_...`), or draft not yet completed | Wait until the 480P draft reaches `completed`, then pass the returned `draft_task_id` (`kd_...`) |
-| `400` mixed upgrade params | Sent `prompt`, `duration`, `ratio`, `first_frame`, `last_frame`, `generate_audio`, `draft: true`, or non-`1080p` resolution on an upgrade | Keep only `model`, `draft_task_id` (or `content[].draft_task`), `resolution: "1080p"`, and optional `return_last_frame` / `watermark` |
-| `400` validation error | Invalid resolution (`720p`/`4k`), out-of-range duration (`4–45`), `ratio: "adaptive"`, `last_frame` without `first_frame`, or unsupported multi-ref arrays | Fix request parameters per the spec table (zero charge on 400) |
+| `400` mixed upgrade params | Sent `prompt`, `duration`, `ratio`, `first_frame`, `last_frame`, `reference_images`, `draft: true`, or non-`1080p` resolution on an upgrade | Keep only `model`, `draft_task_id` (or `content[].draft_task`), and `resolution: "1080p"` |
+| `400` validation error | Invalid resolution (`720p`/`4k`), out-of-range duration (`4–45`), `ratio: "adaptive"`, `last_frame` without `first_frame`, unsupported ref video/audio, or prompt over `22,000` chars | Fix request parameters per the spec table (zero charge on 400) |
 | `401` / `403` | Invalid API key or token not assigned to `视频分组` | Verify your token uses the `视频分组` group |
 | `402` | Insufficient balance for pre-authorization (`seconds × tier rate`) | Top up balance, preview at 480P draft first, or shorten duration |
-| `status: failed` | Inaccessible keyframe URL, expired (>7d) or already-upgraded draft, or moderation block | Verify public HTTP 200 image URLs / draft eligibility and retry (100% auto-refunded) |
+| `status: failed` | Inaccessible reference/keyframe URL, invalid image dimensions/format (`≤ 30 MB`, `2:5`–`5:2`, `≥ 300px`), expired (>7d) or already-upgraded draft, or moderation block | Verify public HTTP 200 image URLs / specs / draft eligibility and retry (100% auto-refunded) |
