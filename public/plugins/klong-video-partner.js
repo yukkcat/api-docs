@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.16.3
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.17.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 24 款模型并保存
+//    - 模型：一键填入全部 26 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -121,6 +121,22 @@ const MODEL_SPECS = {
     minSeconds: 4,
     maxSeconds: 30,
     resolutions: ["480p", "720p", "1080p"],
+    defaultResolution: "720p",
+  },
+  "seedance2.5-eco": {
+    billing: "per_second_plus_ref",
+    defaultSeconds: 10,
+    minSeconds: 10,
+    maxSeconds: 30,
+    resolutions: ["480p", "720p", "1080p"],
+    defaultResolution: "480p",
+  },
+  "seedance2.6-eco": {
+    billing: "per_second_plus_ref",
+    defaultSeconds: 10,
+    minSeconds: 10,
+    maxSeconds: 30,
+    resolutions: ["720p", "1080p", "4k"],
     defaultResolution: "720p",
   },
   "muse-video": {
@@ -340,6 +356,20 @@ const EXAMPLES_PIXVERSE_SEC = [
   {label: "720P 生成 10s + 参考视频 5s（叠加收费）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 5}},
 ];
 
+const EXAMPLES_SD25_ECO = [
+  {label: "480P 生成 10s（无参考视频）", facts: {resolution: "480p", seconds: 10, video_ref_seconds: 0}},
+  {label: "720P 生成 10s（无参考视频）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 0}},
+  {label: "720P 生成 10s + 参考视频 10s（叠加收费）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 10}},
+  {label: "1080P 生成 15s（无参考视频）", facts: {resolution: "1080p", seconds: 15, video_ref_seconds: 0}},
+];
+
+const EXAMPLES_SD26_ECO = [
+  {label: "720P 生成 10s（无参考视频）", facts: {resolution: "720p", seconds: 10, video_ref_seconds: 0}},
+  {label: "1080P 生成 10s（无参考视频）", facts: {resolution: "1080p", seconds: 10, video_ref_seconds: 0}},
+  {label: "1080P 生成 10s + 参考视频 10s（叠加收费）", facts: {resolution: "1080p", seconds: 10, video_ref_seconds: 10}},
+  {label: "4K 生成 15s（无参考视频）", facts: {resolution: "4k", seconds: 15, video_ref_seconds: 0}},
+];
+
 function makeResEnum(values) {
   const enumLabels = {};
   for (const v of values) enumLabels[v] = {en: v.toUpperCase(), zh: v.toUpperCase()};
@@ -411,6 +441,11 @@ const SCHEMA_PIXVERSE_SEC_REF = {
   seconds: SECONDS_GEN_FIELD,
   video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
 };
+const SCHEMA_SD26_ECO_REF = {
+  resolution: makeResEnum(["720p", "1080p", "4k"]),
+  seconds: SECONDS_GEN_FIELD,
+  video_ref_seconds: VIDEO_REF_SECONDS_FIELD,
+};
 const SCHEMA_ALL = {
   resolution: makeResEnum(["360p", "480p", "720p", "768p", "1080p", "1088p", "2k", "4k"]),
   requests: REQUESTS_FIELD,
@@ -424,10 +459,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 24 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
-    zh: "小恐龙 API 官方全系 24 款视频下游插件（含 Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
+    en: "Official Klong API downstream video plugin for all 26 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, Seedance 2.5/2.6 Eco 10–30s up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
+    zh: "小恐龙 API 官方全系 26 款视频下游插件（含 Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、Seedance 2.5/2.6 经济版 10–30s 最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.16.3",
+  version: "1.17.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -465,6 +500,8 @@ export const meta = {
     {models: ["seedance2.6-flash-fixed"], schema: SCHEMA_SD_FIXED_720P_REF, examples: EXAMPLES_SD_FIXED_720P},
     {models: ["happywan-fixed"], schema: SCHEMA_HW_FIXED_2, examples: EXAMPLES_HW_FIXED},
     {models: ["happywan", "happywan-官方满血"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_HW_SEC},
+    {models: ["seedance2.5-eco"], schema: SCHEMA_HW_SEC_REF, examples: EXAMPLES_SD25_ECO},
+    {models: ["seedance2.6-eco"], schema: SCHEMA_SD26_ECO_REF, examples: EXAMPLES_SD26_ECO},
     {models: ["pixverse-v7"], schema: SCHEMA_PIXVERSE_SEC_REF, examples: EXAMPLES_PIXVERSE_SEC},
     {models: ["gemini-omni-1.2-flash"], schema: SCHEMA_GEMINI_OMNI_4},
     {models: ["muse-video", "视频超分"], schema: SCHEMA_PER_SEC_ONLY},
@@ -826,6 +863,9 @@ function computeUsageFacts(rawBody, modelValue) {
     : undefined;
   if (resolution === "1440p" && spec.resolutions.includes("2k") && !spec.resolutions.includes("1440p")) {
     resolution = "2k";
+  }
+  if (resolution === "2160p" && spec.resolutions.includes("4k") && !spec.resolutions.includes("2160p")) {
+    resolution = "4k";
   }
   if (!resolution && rawBody && rawBody.size !== undefined) {
     resolution = deriveResolutionFromSize(String(rawBody.size), spec);

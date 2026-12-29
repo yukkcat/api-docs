@@ -1,17 +1,17 @@
 ---
-title: Unified Video API Overview (All 24 Models)
-description: Call all 24 video generation and 2x super-resolution models through one standard OpenAI-compatible video endpoint, including first/last frame control, video edit/extend, and multimodal reference limits
+title: Unified Video API Overview (All 26 Models)
+description: Call all 26 video generation and 2x super-resolution models through one standard OpenAI-compatible video endpoint, including first/last frame control, video edit/extend, and multimodal reference limits
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 12-model lineup incl. 2.0/2.5/2.6 per-second & flat-rate series, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 4-model lineup incl. full-feature `happywan-官方满血`, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, Muse Video, and **2x Video Super-Resolution `视频超分`**) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+Klong API unifies all **26 video models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 14-model lineup incl. 2.0/2.5/2.6 per-second, 2.5/2.6 Eco 10–30s long-clip & flat-rate series, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 4-model lineup incl. full-feature `happywan-官方满血`, xAI Grok Imagine 1.5, MiniMax H3, MAGI-2, Muse Video, and **2x Video Super-Resolution `视频超分`**) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
 - **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"` (`gemini-omni-1.2-flash` also natively accepts Google's official `/v1beta/interactions` and `:predictLongRunning` protocols).
-- **Standardized naming convention**: Across the entire platform, **no suffix = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
+- **Standardized naming convention**: Across the entire platform, **no suffix / `-eco` = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.16.1`, built for latest New API `v1.0.0-rc.52`) to onboard all 24 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.17.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 26 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -25,7 +25,7 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | 2. Poll task status | `GET https://api.klong.lat/v1/videos/{task_id}` |
 | 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` |
 
-## Complete 24-model multimodal reference limits & capability matrix
+## Complete 26-model multimodal reference limits & capability matrix
 
 | Model ID (`model`) | Duration | Resolutions | Max Ref Images | Max Ref Videos | Max Ref Audios | First / Last Frame (`first_frame` / `last_frame`) | Video Edit / Extend (`edit` / `extend`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -40,6 +40,8 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.6` | `4-30s` | `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (all tiers incl. 1080P/4K) | **Up to 10** (≤ 50 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
 | `seedance2.6-flash` | `4-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (all tiers incl. 1080P) | **Up to 5** (≤ 20 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No keyframes (supports `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
+| `seedance2.5-eco` | `10-30s` | `480p` / `720p` / `1080p` | **Up to 30** | **Up to 10** (`1.8-30.2s`) | **Up to 10** (≤ 50 total; audio-only supported) | No keyframes (native face support; single `input_reference` routes to ref image; 7 ratios incl. `adaptive`) | Not supported |
+| `seedance2.6-eco` | `10-30s` | `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (`1.8-30.2s`) | **Up to 10** (≤ 50 total; audio-only supported) | No keyframes (native face support; single `input_reference` routes to ref image; 7 ratios incl. `adaptive`) | Not supported |
 | `seedance2.5-fixed` | `4-30s` | Fixed `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No separate tail frame (pure T2V & all 6 ratios incl. `21:9`) | Not supported |
 | `seedance2.0-fixed` | `4-15s` | `480p` / `720p` / `1080p` / `4k` | **Up to 9** | **Up to 3** (`2-15s`) | **Up to 3** (≤ 12 total; no audio-only) | No keyframes (single `input_reference` routes to ref image; 7 ratios incl. `adaptive`) | Not supported |
 | `seedance2.0-fast-fixed` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** (`2-15s`) | **Up to 3** (≤ 12 total; no audio-only) | No keyframes (single `input_reference` routes to ref image; 7 ratios incl. `adaptive`) | Not supported |
@@ -58,7 +60,7 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 
 ## Pricing summary
 
-### 1. Per-second tiered models (17 models)
+### 1. Per-second tiered models (19 models)
 
 | Model ID (`model`) | Duration | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K | Ref Video Surcharge | Guide |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -77,6 +79,8 @@ Klong API unifies all **24 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.5` | `4-30s` | `$0.30/s` | `$0.47/s` (720P) | `$1.20/s` (1080P) | `$2.87/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.6` | `4-30s` | - | `$0.44/s` (std)<br />`$0.65/s` (w/ ref video) | `$1.61/s` (std)<br />`$3.22/s` (w/ ref video) | `$2.54/s` (4K std)<br />`$5.07/s` (4K w/ ref video) | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
 | `seedance2.6-flash` | `4-30s` | `$0.09/s` (std)<br />`$0.17/s` (w/ ref video) | `$0.18/s` (std)<br />`$0.36/s` (w/ ref video) | `$0.53/s` (std)<br />`$1.04/s` (w/ ref video) | - | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
+| `seedance2.5-eco` | `10-30s` | **`$0.18/s`** | **`$0.33/s`** (720P) | **`$1.04/s`** (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Seedance Guide](/en/docs/video/seedance) |
+| `seedance2.6-eco` | `10-30s` | - | **`$0.33/s`** (720P) | **`$0.98/s`** (1080P) | **`$1.43/s`** (4K) | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Seedance Guide](/en/docs/video/seedance) |
 | `kling-4.5` | `4-45s` | `$0.30/s` (draft) | - | `$0.75/s` (1080P) | - | None | [Kling 4.5 Guide](/en/docs/video/kling) |
 | `视频超分` | Source duration | **`$0.05/s`** (all resolutions, 2× upscale) | Same | Same | Same | None | [Video Upscale Guide](/en/docs/video/upscale) |
 
