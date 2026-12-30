@@ -8,6 +8,7 @@
 - [Drawing group: OpenAI Images calls](/en/docs/image/nano-banana)
 - [Grok Imagine image API](/en/docs/image/grok)
 - [Seedream image API](/en/docs/image/seedream)
+- [FLUX series image API (3 / 2 / 1.1 Pro & Ultra)](/en/docs/image/flux)
 - [Async image tasks (`/v1/images/tasks`)](/en/docs/image/async-tasks)
 - [Image dimensions, delivery, and file encoding](/en/docs/image/openai-parameters)
 - [Chat / Responses image generation](/en/docs/image/openai-chat-responses)

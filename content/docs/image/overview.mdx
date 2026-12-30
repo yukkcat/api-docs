@@ -5,13 +5,13 @@ description: 全站画图模型统一支持 OpenAI 五大协议（Images、Chat�
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-小恐龙 API 已将全站主流画图大模型（**GPT Image 全系**、**Nano Banana 香蕉全系**、**即梦 Seedream 全系**、**xAI Grok Imagine 2.0**、**Midjourney v8.2**）统一到同一套标准接口体系下：
+小恐龙 API 已将全站主流画图大模型（**GPT Image 全系**、**Nano Banana 香蕉全系**、**FLUX 3 / 2 / 1.1 全系**、**即梦 Seedream 全系**、**xAI Grok Imagine 2.0**、**Midjourney v8.2**）统一到同一套标准接口体系下：
 
 - **全系统一 OpenAI 协议与异步任务**：主流画图模型均支持 **`/v1/images/generations`**、**`/v1/images/edits`**（JSON 与 `multipart/form-data` 本地上传）与 **异步任务 `/v1/images/tasks`**；GPT Image、香蕉、Seedream 与 Grok 另支持 **`/v1/chat/completions`** 与 **`/v1/responses`**（含流式 SSE），切换模型只需修改 `"model"` 字段。
 - **香蕉系列额外开放第 6 套 Gemini 原生协议**：`香蕉分组`（`gemini-*`）与 `画图分组`（`nano-banana-*`）在 OpenAI 五协议基础上，均同时原生支持 `:generateContent` 与 `:streamGenerateContent?alt=sse`。
 - **全局批量并发与免公网图床**：全系支持 `n = 1`–`10` 批量生成，参考图兼容公网 URL、Data URL / Base64 及 `multipart/form-data` 本地文件直传；成品默认返回 R2 高速图床临时直链（保留约 24 小时），同步 `/v1/images/*` 亦可传 `response_format: "b64_json"` 获取原始 Base64。
 - **异步防断连 + 失败自动退费**：4K/8K 超清、多图层拆解或 `n > 1` 批量任务推荐使用 `POST /v1/images/tasks`，百毫秒内返回 `task_id`，失败自动按 `0` 张全额退费。
-- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin) 下载最新官方插件（`v1.2.1`，适配最新版 New API `v1.0.0-rc.52`）一键接入。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/image/new-api-plugin) 下载最新官方插件（`v1.3.0`，适配最新版 New API `v1.0.0-rc.52`）一键接入。
 
 ## 统一接口地址与协议矩阵
 
@@ -36,6 +36,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | **Nano Banana 2.1 / Pro / 2**<br />(`nano-banana-2.1` / `-pro` / `-2` 及 `gemini-*`) | `画图分组` / `香蕉分组` | **`$0.05 / 张`** | `4K`（`2` 含 `512`） | 14 种比例（含 `1:4`–`8:1`）、最多 14 张参考图、PDF/视频输入、Thinking 思考与搜索联网 | [OpenAI 写法](/docs/image/nano-banana) / [Gemini 写法](/docs/image/gemini) |
 | **Nano Banana 2 Lite / 1**<br />(`nano-banana-2-lite` / `nano-banana` 及 `gemini-*`) | `画图分组` / `香蕉分组` | **`$0.03 / 张`** | 固定 `1K` | 高性价比低延迟文生图与改图（`2-lite` 另支持 PDF/视频输入） | [OpenAI 写法](/docs/image/nano-banana) / [Gemini 写法](/docs/image/gemini) |
 | **即梦 Seedream 5.5 / 5.0 Pro**<br />(`seedream-5.5` / `seedream-5.5-b` / `seedream-5.0-pro`) | `画图分组` | **`$0.08`–`$0.09 / 张`** | **原生 `3K`**（同价） | 中英文排版文字精准渲染、1K/2K/3K 一口价 | [Seedream 专页](/docs/image/seedream) |
+| **FLUX 3 / 2 / 1.1 全系 4 款**<br />(`flux-3-image` / `flux-2-pro` / `flux-1.1-ultra` / `flux-1.1-pro`) | `画图分组` | **`$0.05`–`$0.15 / 张`** | **原生 `4K`** | `flux-3-image` 0.5K–1.5K `$0.05` / 2K–4K `$0.15` + `ground_search` 联网 + 10 图参考；`2-pro` / `1.1` 系列 `$0.08` 一口价（`1.1-ultra` 含 `raw` 模式） | [FLUX 专页](/docs/image/flux) |
 | **xAI Grok Imagine 2.0**<br />(`grok-imagine-image-2.0`) | `画图分组` | **`$0.03 / 张`** | `4K` / 自定义像素 | 最多 14 张参考图融合、多轮对话修图、全尺寸一口价 | [Grok 专页](/docs/image/grok) |
 | **Midjourney v8.2**<br />(`midjourney-v8.2`) | `画图分组` | **`$0.40 / 次`** | 原生 `HD` / 默认 4 图 | 经济队列按次一口价（默认每次 4 图 / `draft` 每次 24 图），支持 `hd`、`raw`、垫图、`cref`、`sref`、`dref`（推荐异步 `/v1/images/tasks`） | [Midjourney 专页](/docs/image/midjourney) |
 

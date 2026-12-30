@@ -8,6 +8,7 @@
 - [画图分组：OpenAI Images 调用方式](/docs/image/nano-banana)
 - [Grok Imagine 图像接口](/docs/image/grok)
 - [即梦 Seedream 图像接口](/docs/image/seedream)
+- [FLUX 全系图像接口（3 / 2 / 1.1 Pro & Ultra）](/docs/image/flux)
 - [异步生图任务接口（`/v1/images/tasks`）](/docs/image/async-tasks)
 - [图片尺寸、返回方式与文件编码](/docs/image/openai-parameters)
 - [Chat / Responses 生图](/docs/image/openai-chat-responses)

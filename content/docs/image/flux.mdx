@@ -1,0 +1,210 @@
+---
+title: FLUX 全系图像接口（画图分组）
+description: 画图分组中 FLUX 3 Image / FLUX 2 Pro / FLUX 1.1 Ultra / FLUX 1.1 Pro 的 OpenAI Images 同步调用、异步任务、多图参考编辑与分档计费说明
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+本页介绍 `画图分组` 中 **Black Forest Labs FLUX 全系 4 款图像模型**（`flux-3-image`、`flux-2-pro`、`flux-1.1-ultra`、`flux-1.1-pro`）的计费标准、分辨率与画幅矩阵、多参考图编辑及专属参数（`ground_search` 联网增强、`raw` 写实摄影风格）。
+
+4 款模型均直接复用现有 **`画图分组`** 令牌调用，同时打通 **OpenAI Images 同步接口**（`POST /v1/images/generations`、`POST /v1/images/edits`，支持 JSON 与 `multipart/form-data` 本地文件直传）与 **统一异步画图任务接口**（`POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`，高分辨率 `2K` / `4K` 推荐使用异步队列防客户端超时，失败自动全额退费），所有成品图片统一通过自有 R2 高速直链（或 `b64_json`）交付。
+
+## 全系 4 款模型规格与计费总表
+
+每次请求固定生成 **1 张**图片（`n = 1`），任务失败自动按 `0` 张全额退费：
+
+| 模型 ID | 计费标准 | 分辨率档位与尺寸范围 | 支持比例 | 参考图上限（PNG / JPEG） | 专属能力与默认格式 |
+| --- | --- | --- | --- | --- | --- |
+| `flux-3-image` | **`0.5K` / `1K` / `1.5K`：`$0.05 / 张`**<br />**`2K` / `4K`：`$0.15 / 张`** | `0.5K`（`768SQ`）、`1K`（默认）、`1.5K`、`2K`、`4K`（最高 `5888x2560`） | **15 种比例 + `auto`**（默认 `auto`） | **最多 10 张**（图生图参考） | `ground_search: true` 联网搜索增强（不加价），Prompt 最长 `10,000` 字符，默认 **PNG** |
+| `flux-2-pro` | **`$0.08 / 张`**（一口价） | **`1K`（默认）/ `2K` 同价**；或显式像素 `size` 单边 `256`–`1920`（步进 `16`） | **10 种比例**（`1:1`–`21:9`） | **最多 4 张**（图生图编辑） | T2I / 多图融合编辑同价，Prompt 最长 `5,000` 字符，默认 **JPEG** |
+| `flux-1.1-ultra` | **`$0.08 / 张`**（一口价） | 原生约 **4 MP 高清直出**（如 `1:1` `2048x2048`、`16:9` `2752x1536`） | **9 种比例**（含 `21:9`、`9:21`） | **最多 1 张**（风格参考） | `raw: true` 写实纪实摄影模式（不加价），Prompt 最长 `5,000` 字符，默认 **JPEG** |
+| `flux-1.1-pro` | **`$0.08 / 张`**（一口价） | 5 种比例预设（`1:1` `1440x1440` 等）；或显式像素 `size` 单边 `256`–`1440`（步进 `32`） | 5 种预设（亦兼容 `3:2` / `21:9` 自动映射像素） | **最多 1 张**（风格参考） | 经典高质感文生图与风格参考，Prompt 最长 `5,000` 字符，默认 **JPEG** |
+
+## 快速调用示例
+
+<Tabs items={['FLUX 3 文生图 & 联网搜索', 'FLUX 2 Pro 多图编辑（multipart / JSON）', 'FLUX 1.1 Ultra Raw 摄影模式', '异步任务（4K 推荐）', 'Python（OpenAI SDK）']}>
+<Tab>
+
+`flux-3-image` 支持 `0.5K`（`768SQ`）、`1K`、`1.5K`（以上三档均按 `$0.05 / 张` 结算）及 `2K`、`4K`（`$0.15 / 张`），可搭配 `ground_search: true` 开启实时联网增强：
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-3-image",
+    "prompt": "Architectural photography of a modern glass pavilion surrounded by autumn maples in morning mist, crisp reflections.",
+    "image_size": "1.5K",
+    "aspect_ratio": "16:9",
+    "ground_search": true,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`POST /v1/images/edits` 同时支持 **`multipart/form-data` 本地文件直传**（免自建公网图床，单文件上限 `50 MiB`）与 **JSON URL / Data URL**（`flux-2-pro` 最多 `4` 张，`flux-3-image` 最多 `10` 张，仅接受 PNG / JPEG）：
+
+```bash
+# 方式 1：multipart 直接上传本地 PNG / JPEG 参考图
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=flux-2-pro" \
+  -F "image=@ref1.png" \
+  -F "image=@ref2.jpg" \
+  -F "prompt=Combine the color palette and subject into a hand-blown translucent glass sculpture on natural linen" \
+  -F "image_size=2K" \
+  -F "aspect_ratio=1:1" \
+  -F "response_format=url"
+
+# 方式 2：JSON 传入公网 URL 或 Data URI（/v1/images/edits 与 /v1/images/generations 均支持 images 数组）
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-2-pro",
+    "prompt": "Combine the color palette and subject into a hand-blown translucent glass sculpture on natural linen",
+    "images": [
+      "https://example.com/ref1.png",
+      "https://example.com/ref2.jpg"
+    ],
+    "image_size": "2K",
+    "aspect_ratio": "1:1",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`flux-1.1-ultra` 默认输出约 `4 MP` 高清大图，传入 `"raw": true` 可开启自然颗粒与真实抓拍质感的 Raw 摄影风格：
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-1.1-ultra",
+    "prompt": "Candid 35mm street portrait in Tokyo rain at dusk, natural film grain, shallow depth of field.",
+    "aspect_ratio": "3:4",
+    "raw": true,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+生成 `flux-3-image` 的 `2K` / `4K` 超清大图或业务后台批量队列调用时，推荐使用异步接口 `POST /v1/images/tasks`：
+
+```bash
+# 1. 提交异步任务（百毫秒返回 task_id，同样支持 multipart 上传本地参考图）
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-3-image",
+    "prompt": "Aerial twilight panorama of an alpine railway viaduct winding through snow-dusted pine valleys",
+    "image_size": "4K",
+    "aspect_ratio": "21:9",
+    "ground_search": true
+  }'
+
+# 2. 轮询任务状态（建议间隔 2~3 秒，status 为 completed 时读取 data[0].url）
+curl https://api.klong.lat/v1/images/tasks/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+</Tab>
+<Tab>
+
+安装官方 `openai` Python SDK 后可直接调用，扩展字段通过 `extra_body` 传入：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+result = client.images.generate(
+    model="flux-3-image",
+    prompt="A red origami crane on a clean oak desk, soft morning daylight.",
+    n=1,
+    response_format="url",
+    extra_body={
+        "image_size": "1.5K",
+        "aspect_ratio": "16:9",
+    },
+)
+
+print(result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## 请求参数说明
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `model` | string | 是 | 无 | `flux-3-image`、`flux-2-pro`、`flux-1.1-ultra` 或 `flux-1.1-pro`（亦兼容常用别名如 `flux-3`、`flux2-pro`、`flux-ultra`、`fluxPro` 及后缀简写如 `flux-3-image-2k`） |
+| `prompt` | string | 是 | 无 | 画面描述。`flux-3-image` 最长 `10,000` 字符，其余 3 款最长 `5,000` 字符 |
+| `image_size` | string | 否 | `1K` | 分辨率档位（兼容别名 `resolution`、`imageSize`、`output_resolution`）：<br />• `flux-3-image`：`0.5K`（同 `768SQ`）、`1K`、`1.5K`、`2K`、`4K`<br />• `flux-2-pro`：`1K`、`2K` |
+| `aspect_ratio` | string | 否 | 见下表 | 画幅宽高比（兼容别名 `aspectRatio`）。`flux-3-image` 省略时默认 `auto`，其余模型默认 `1:1` |
+| `size` | string | 否 | 按比例预设 | 显式像素 `宽x高`（如 `1024x1024`、`1920x1088`）、档位（如 `1.5K`、`2K`）或比例（如 `16:9`） |
+| `images` / `image` | array / string / file | 否 | 无 | 参考图（兼容 `image_url`、`image_urls`、`reference_images`）；JSON 支持公网 HTTPS URL 或 Data URI，`multipart/form-data` 支持上传本地文件（**仅接受 PNG / JPEG**，单文件 `≤ 50 MiB`） |
+| `raw` | boolean | 否 | `false` | **仅 `flux-1.1-ultra`**：设为 `true` 开启 Raw 自然纪实摄影质感 |
+| `ground_search` | boolean | 否 | `false` | **仅 `flux-3-image`**：设为 `true` 开启联网搜索增强（兼容 `groundSearch`） |
+| `response_format` | string | 否 | `url` | 同步接口支持 `"url"`（返回 R2 高速临时直链）或 `"b64_json"`（返回原始 Base64） |
+| `n` | integer | 否 | `1` | 固定为 `1`（单次请求固定生成 1 张图；如需多张请并发调用） |
+
+## 各模型尺寸、分辨率与画幅对照
+
+### 1. `flux-3-image`（5 档分辨率 × 15 种比例 + `auto`）
+
+- **支持比例**：`auto`（默认）、`21:9`、`2:1`、`16:9`、`3:2`、`7:5`、`4:3`、`5:4`、`1:1`、`4:5`、`3:4`、`5:7`、`2:3`、`9:16`、`1:2`、`9:21`
+- **分辨率档位与计费对照**：
+
+| 档位 | `image_size` 写法 | 计费档位 | 目标总像素 | `1:1` 参考像素 | `4:3` 参考像素 | `16:9` 参考像素 | `21:9` 参考像素 |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| **0.5K** | `0.5K` / `768SQ` / `768` / `512` | **`$0.05 / 张`** | 约 `0.59 MP` | `768x768` | `896x672` | `1024x576` | `1152x512` |
+| **1K（默认）** | `1K` / `1024` / 省略 | **`$0.05 / 张`** | 约 `1.05 MP` | `1024x1024` | `1152x864` | `1360x768` | `1568x672` |
+| **1.5K** | `1.5K` / `1536` | **`$0.05 / 张`** | 约 `2.36 MP` | `1536x1536` | `1792x1344` | `2048x1152` | `2304x1008` |
+| **2K** | `2K` / `2048` | **`$0.15 / 张`** | 约 `4.19 MP` | `2048x2048` | `2368x1792` | `2752x1536` | `3072x1344` |
+| **4K** | `4K` / `4096` | **`$0.15 / 张`** | 约 `16.8 MP` | `4096x4096` | `4608x3456` | `5120x2880` | `5888x2560` |
+
+> 若在 `flux-3-image` 中直接传像素 `size`（如 `size: "2048x1152"`），网关会按像素总面积自动映射至对应档位（`≤ 0.75 MP → 0.5K`，`≤ 1.45 MP → 1K`，`≤ 2.90 MP → 1.5K` 基础档 `$0.05`；`≤ 6.50 MP → 2K`，`> 6.50 MP → 4K` 超清档 `$0.15`）并匹配最接近的画幅比例。
+
+### 2. `flux-2-pro`（`1K` / `2K` 同价预设或自定义像素）
+
+- **支持比例（10 种）**：`1:1`、`4:3`、`3:4`、`16:9`、`9:16`、`3:2`、`2:3`、`5:4`、`4:5`、`21:9`
+- **自定义像素 `size`**：单边范围 `256`–`1920`（步进 `16`），超限自动按比例缩放钳位至 `1920` 以内。
+
+| 比例 | `1K`（默认，`$0.08/张`） | `2K`（同价，`$0.08/张`） |
+| --- | ---: | ---: |
+| `1:1` | `1024x1024` | `1920x1920` |
+| `4:3` / `3:4` | `1200x896` / `896x1200` | `1920x1440` / `1440x1920` |
+| `16:9` / `9:16` | `1376x768` / `768x1376` | `1920x1088` / `1088x1920` |
+| `3:2` / `2:3` | `1264x848` / `848x1264` | `1920x1280` / `1280x1920` |
+| `5:4` / `4:5` | `1152x928` / `928x1152` | `1920x1536` / `1536x1920` |
+| `21:9` | `1584x672` | `1920x816` |
+
+### 3. `flux-1.1-ultra`（约 4 MP 高清比例出图）
+
+- **支持比例（9 种）**：`1:1`、`4:3`、`3:4`、`16:9`、`9:16`、`3:2`、`2:3`、`21:9`、`9:21`
+- **典型输出尺寸**：`1:1 → 2048x2048`、`3:4 → 1792x2368`、`16:9 → 2752x1536`，可搭配 `"raw": true` 开启写实摄影质感。
+
+### 4. `flux-1.1-pro`
+
+- **比例预设**：`1:1`（`1440x1440`）、`4:3`（`1024x768`）、`3:4`（`768x1024`）、`16:9`（`1024x576`）、`9:16`（`576x1024`）。
+- **自定义像素 `size`**：单边范围 `256`–`1440`（步进 `32`），超限自动等比钳位。
+
+## 注意事项与限制速查
+
+- **单次生成张数**：FLUX 全系单次请求固定生成 `1` 张图片（支持传 `n: 1` 或省略 `n`，传入 `n > 1` 会返回 `HTTP 400`）。
+- **参考图格式限制**：参考图**仅支持 PNG 与 JPEG**（不支持 WebP、GIF、SVG、PDF 或视频输入），并请遵守各模型参考图上限（`1.1` 系列 1 张、`2-pro` 4 张、`3-image` 10 张）。
+- **不支持参数**：FLUX 系列不支持 `mask` 局部蒙版重绘（请改用 `gpt-image-2.6` 或 `nano-banana-3`），也不支持 `background: "transparent"` 透明背景直出（请改用 `nano-banana-3`）。
+- **协议范围**：开放同步 `/v1/images/generations`、`/v1/images/edits` 与异步 `/v1/images/tasks`；图片 R2 临时直链保留约 24 小时，请获取后及时下载转存。

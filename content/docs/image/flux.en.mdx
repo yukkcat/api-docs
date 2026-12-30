@@ -1,0 +1,210 @@
+---
+title: FLUX Image Series (Draw Group)
+description: OpenAI Images generation, multi-image reference editing, async tasks, and pricing tiers for FLUX 3 Image, FLUX 2 Pro, FLUX 1.1 Ultra, and FLUX 1.1 Pro
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+This guide covers the **4 Black Forest Labs FLUX image models** in `画图分组` (**`flux-3-image`**, **`flux-2-pro`**, **`flux-1.1-ultra`**, and **`flux-1.1-pro`**), including pricing, resolution and aspect-ratio tables, multi-image reference editing, and model-specific options (`ground_search` web grounding and `raw` photography mode).
+
+All 4 models work with your existing **`画图分组`** API key across **synchronous OpenAI Images endpoints** (`POST /v1/images/generations` and `POST /v1/images/edits`, supporting JSON and `multipart/form-data` local uploads) and **unified asynchronous image tasks** (`POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`, recommended for `2K` / `4K` renders to avoid client HTTP timeouts, with automatic 100% refund on failure). Outputs are delivered via fast 24h R2 CDN URLs (or `b64_json`).
+
+## Lineup & Pricing Summary
+
+Each call generates **1 image** (`n = 1`); failed tasks settle at `0` images for an automatic full refund:
+
+| Model ID | Price | Resolution Tiers & Dimensions | Supported Aspect Ratios | Max Reference Images (PNG / JPEG) | Highlights & Default Format |
+| --- | --- | --- | --- | --- | --- |
+| `flux-3-image` | **`0.5K` / `1K` / `1.5K`: `$0.05 / img`**<br />**`2K` / `4K`: `$0.15 / img`** | `0.5K` (`768SQ`), `1K` (default), `1.5K`, `2K`, `4K` (up to `5888x2560`) | **15 ratios + `auto`** (default `auto`) | **Up to 10** (I2I reference) | `ground_search: true` web search grounding (no extra fee), up to `10,000`-char prompt, **PNG** |
+| `flux-2-pro` | **`$0.08 / img`** (flat rate) | **`1K` (default) / `2K` flat rate**; or explicit `size` `256`–`1920` per side (step `16`) | **10 ratios** (`1:1`–`21:9`) | **Up to 4** (I2I editing) | Flat rate across 1K/2K and multi-image editing, up to `5,000`-char prompt, **JPEG** |
+| `flux-1.1-ultra` | **`$0.08 / img`** (flat rate) | Native **~4 MP high-res** (`1:1` `2048x2048`, `16:9` `2752x1536`) | **9 ratios** (incl. `21:9`, `9:21`) | **Up to 1** (style reference) | `raw: true` candid photography aesthetic (no extra fee), up to `5,000`-char prompt, **JPEG** |
+| `flux-1.1-pro` | **`$0.08 / img`** (flat rate) | 5 ratio presets (`1:1` `1440x1440`, etc.); or explicit `size` `256`–`1440` per side (step `32`) | 5 presets (common ratios like `3:2` / `21:9` auto-mapped) | **Up to 1** (style reference) | Fast studio text-to-image & style reference, up to `5,000`-char prompt, **JPEG** |
+
+## Quick Start Examples
+
+<Tabs items={['FLUX 3 Generate & Ground Search', 'FLUX 2 Pro Reference Edit (multipart / JSON)', 'FLUX 1.1 Ultra Raw Mode', 'Async Tasks (Recommended for 4K)', 'Python (OpenAI SDK)']}>
+<Tab>
+
+`flux-3-image` bills `0.5K` (`768SQ`), `1K`, and `1.5K` at **`$0.05 / img`**, and `2K` / `4K` at **`$0.15 / img`**, with optional `ground_search: true`:
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-3-image",
+    "prompt": "Architectural photography of a modern glass pavilion surrounded by autumn maples in morning mist, crisp reflections.",
+    "image_size": "1.5K",
+    "aspect_ratio": "16:9",
+    "ground_search": true,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`POST /v1/images/edits` accepts both **`multipart/form-data` local file uploads** (up to `50 MiB` per image, no external hosting needed) and **JSON URLs / Data URIs** (PNG or JPEG only; up to `4` images on `flux-2-pro`, up to `10` on `flux-3-image`):
+
+```bash
+# Option 1: Direct multipart upload of local PNG / JPEG reference images
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=flux-2-pro" \
+  -F "image=@ref1.png" \
+  -F "image=@ref2.jpg" \
+  -F "prompt=Combine the color palette and subject into a hand-blown translucent glass sculpture on natural linen" \
+  -F "image_size=2K" \
+  -F "aspect_ratio=1:1" \
+  -F "response_format=url"
+
+# Option 2: JSON with public URLs or Data URIs (supported on both /v1/images/edits and /v1/images/generations)
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-2-pro",
+    "prompt": "Combine the color palette and subject into a hand-blown translucent glass sculpture on natural linen",
+    "images": [
+      "https://example.com/ref1.png",
+      "https://example.com/ref2.jpg"
+    ],
+    "image_size": "2K",
+    "aspect_ratio": "1:1",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`flux-1.1-ultra` outputs ~4 MP images natively; set `"raw": true` for candid 35mm photography texture:
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-1.1-ultra",
+    "prompt": "Candid 35mm street portrait in Tokyo rain at dusk, natural film grain, shallow depth of field.",
+    "aspect_ratio": "3:4",
+    "raw": true,
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+For `2K` / `4K` high-resolution generation or queued production workers, submit via `POST /v1/images/tasks`:
+
+```bash
+# 1. Submit async task (returns task_id within milliseconds; also accepts multipart uploads)
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "flux-3-image",
+    "prompt": "Aerial twilight panorama of an alpine railway viaduct winding through snow-dusted pine valleys",
+    "image_size": "4K",
+    "aspect_ratio": "21:9",
+    "ground_search": true
+  }'
+
+# 2. Poll task status every 2-3 seconds until status === "completed" and read data[0].url
+curl https://api.klong.lat/v1/images/tasks/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+</Tab>
+<Tab>
+
+With the official `openai` Python SDK, pass FLUX extension fields inside `extra_body`:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+)
+
+result = client.images.generate(
+    model="flux-3-image",
+    prompt="A red origami crane on a clean oak desk, soft morning daylight.",
+    n=1,
+    response_format="url",
+    extra_body={
+        "image_size": "1.5K",
+        "aspect_ratio": "16:9",
+    },
+)
+
+print(result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## Request Parameters
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `model` | string | Yes | None | `flux-3-image`, `flux-2-pro`, `flux-1.1-ultra`, or `flux-1.1-pro` (common aliases such as `flux-3`, `flux2-pro`, `flux-ultra`, `fluxPro` and tier suffixes like `flux-3-image-2k` are also accepted) |
+| `prompt` | string | Yes | None | Text description (`≤ 10,000` chars on `flux-3-image`; `≤ 5,000` chars on the other 3 models) |
+| `image_size` | string | No | `1K` | Resolution tier (aliases: `resolution`, `imageSize`, `output_resolution`):<br />• `flux-3-image`: `0.5K` (`768SQ`), `1K`, `1.5K`, `2K`, `4K`<br />• `flux-2-pro`: `1K`, `2K` |
+| `aspect_ratio` | string | No | See below | Aspect ratio (alias: `aspectRatio`). Defaults to `auto` on `flux-3-image` and `1:1` on other models |
+| `size` | string | No | Ratio preset | Explicit `WxH` pixels (e.g. `1024x1024`, `1920x1088`), tier literal (`1.5K`, `2K`), or ratio (`16:9`) |
+| `images` / `image` | array / string / file | No | None | Reference images (aliases: `image_url`, `image_urls`, `reference_images`); JSON accepts HTTPS URLs or Data URIs, `multipart/form-data` accepts local file uploads (**PNG / JPEG only**, `≤ 50 MiB` per file) |
+| `raw` | boolean | No | `false` | **`flux-1.1-ultra` only**: `true` enables candid Raw photography mode |
+| `ground_search` | boolean | No | `false` | **`flux-3-image` only**: `true` enables web search grounding (alias: `groundSearch`) |
+| `response_format` | string | No | `url` | `"url"` (returns temporary R2 direct link) or `"b64_json"` (raw Base64 on sync endpoints) |
+| `n` | integer | No | `1` | Fixed to `1` image per request; run concurrent requests when multiple images are needed |
+
+## Resolution & Aspect Ratio Reference
+
+### 1. `flux-3-image` (5 Resolution Tiers × 15 Ratios + `auto`)
+
+- **Supported ratios**: `auto` (default), `21:9`, `2:1`, `16:9`, `3:2`, `7:5`, `4:3`, `5:4`, `1:1`, `4:5`, `3:4`, `5:7`, `2:3`, `9:16`, `1:2`, `9:21`
+- **Resolution tiers & billing**:
+
+| Tier | `image_size` Values | Price | Target Area | `1:1` Pixels | `4:3` Pixels | `16:9` Pixels | `21:9` Pixels |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| **0.5K** | `0.5K` / `768SQ` / `768` / `512` | **`$0.05 / img`** | ~`0.59 MP` | `768x768` | `896x672` | `1024x576` | `1152x512` |
+| **1K (default)** | `1K` / `1024` / omitted | **`$0.05 / img`** | ~`1.05 MP` | `1024x1024` | `1152x864` | `1360x768` | `1568x672` |
+| **1.5K** | `1.5K` / `1536` | **`$0.05 / img`** | ~`2.36 MP` | `1536x1536` | `1792x1344` | `2048x1152` | `2304x1008` |
+| **2K** | `2K` / `2048` | **`$0.15 / img`** | ~`4.19 MP` | `2048x2048` | `2368x1792` | `2752x1536` | `3072x1344` |
+| **4K** | `4K` / `4096` | **`$0.15 / img`** | ~`16.8 MP` | `4096x4096` | `4608x3456` | `5120x2880` | `5888x2560` |
+
+> When an explicit pixel `size` (such as `size: "2048x1152"`) is passed to `flux-3-image`, the gateway maps pixel area to the matching tier (`≤ 0.75 MP → 0.5K`, `≤ 1.45 MP → 1K`, `≤ 2.90 MP → 1.5K` standard tier `$0.05`; `≤ 6.50 MP → 2K`, `> 6.50 MP → 4K` HD tier `$0.15`) and snaps to the closest supported aspect ratio.
+
+### 2. `flux-2-pro` (`1K` / `2K` Flat Rate or Custom Pixels)
+
+- **Supported ratios (10)**: `1:1`, `4:3`, `3:4`, `16:9`, `9:16`, `3:2`, `2:3`, `5:4`, `4:5`, `21:9`
+- **Custom pixel `size`**: `256`–`1920` per side (step `16`); larger values clamp proportionally to `1920`.
+
+| Aspect Ratio | `1K` (Default, `$0.08/img`) | `2K` (Same Price, `$0.08/img`) |
+| --- | ---: | ---: |
+| `1:1` | `1024x1024` | `1920x1920` |
+| `4:3` / `3:4` | `1200x896` / `896x1200` | `1920x1440` / `1440x1920` |
+| `16:9` / `9:16` | `1376x768` / `768x1376` | `1920x1088` / `1088x1920` |
+| `3:2` / `2:3` | `1264x848` / `848x1264` | `1920x1280` / `1280x1920` |
+| `5:4` / `4:5` | `1152x928` / `928x1152` | `1920x1536` / `1536x1920` |
+| `21:9` | `1584x672` | `1920x816` |
+
+### 3. `flux-1.1-ultra` (~4 MP High-Res Aspect Ratio Presets)
+
+- **Supported ratios (9)**: `1:1`, `4:3`, `3:4`, `16:9`, `9:16`, `3:2`, `2:3`, `21:9`, `9:21`
+- **Typical dimensions**: `1:1 → 2048x2048`, `3:4 → 1792x2368`, `16:9 → 2752x1536`; supports `"raw": true`.
+
+### 4. `flux-1.1-pro`
+
+- **Ratio presets**: `1:1` (`1440x1440`), `4:3` (`1024x768`), `3:4` (`768x1024`), `16:9` (`1024x576`), `9:16` (`576x1024`).
+- **Custom pixel `size`**: `256`–`1440` per side (step `32`).
+
+## Limits & Notes
+
+- **Single-image output**: FLUX models generate `1` image per request (`n: 1` or omitted; `n > 1` returns `HTTP 400`).
+- **Reference image formats**: Only **PNG and JPEG** reference images are accepted (WebP, GIF, SVG, PDF, and video inputs are rejected). Respect each model's reference limit (`1` on `1.1` models, `4` on `2-pro`, `10` on `3-image`).
+- **Unsupported parameters**: `mask` inpainting (use `gpt-image-2.6` or `nano-banana-3`) and `background: "transparent"` (use `nano-banana-3`) are not supported on FLUX.
+- **Supported endpoints**: `/v1/images/generations`, `/v1/images/edits`, and `/v1/images/tasks`. Returned R2 URLs remain valid for ~24 hours; download and persist important assets promptly.
