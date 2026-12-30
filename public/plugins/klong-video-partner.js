@@ -1,12 +1,12 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.17.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.19.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
 // 2. 在「渠道」新建渠道 -> 类型选「任务插件」，绑定「小恐龙视频官方插件」：
 //    - 接口地址（Base URL）：https://api.klong.lat
 //    - 密钥（API Key）：填入你在 https://api.klong.lat 创建的「视频分组」令牌
-//    - 模型：一键填入全部 26 款模型并保存
+//    - 模型：一键填入全部 27 款模型并保存
 // 3. 在「模型定价」中为各模型设置你的对外售价即可开卖（自动支持本地文件直传、Base64、按秒/一口价/参考视频实测补差计费、失败自动退费与后台制品预览）。
 
 const DEFAULT_BASE_URL = "https://api.klong.lat";
@@ -100,7 +100,7 @@ const MODEL_SPECS = {
     defaultResolution: "480p",
   },
   "seedance2.5": {
-    billing: "per_second",
+    billing: "per_second_video_ref",
     defaultSeconds: 4,
     minSeconds: 4,
     maxSeconds: 30,
@@ -188,6 +188,14 @@ const MODEL_SPECS = {
     defaultResolution: "720p",
   },
   "magi2": {
+    billing: "per_request",
+    defaultSeconds: 5,
+    minSeconds: 4,
+    maxSeconds: 30,
+    resolutions: ["1080p"],
+    defaultResolution: "1080p",
+  },
+  "magi2.5": {
     billing: "per_request",
     defaultSeconds: 5,
     minSeconds: 4,
@@ -383,6 +391,18 @@ function makeResEnum(values) {
 const SCHEMA_SD_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p"])};
 const SCHEMA_KLING_2 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "1080p"])};
 const SCHEMA_SD_4 = {seconds: SECONDS_FIELD, resolution: makeResEnum(["480p", "720p", "1080p", "4k"])};
+const SCHEMA_SD25_8 = {
+  seconds: SECONDS_FIELD,
+  resolution: makeResEnum(["480p", "720p", "1080p", "4k"]),
+  video_ref: {
+    enum: ["none", "with_video"],
+    description: {en: "Whether reference video assets are included", zh: "是否携带参考视频素材"},
+    enumLabels: {
+      none: {en: "Standard (No Ref Video)", zh: "普通（无参考视频）"},
+      with_video: {en: "With Ref Video", zh: "含参考视频"},
+    },
+  },
+};
 const SCHEMA_SD26_6 = {
   seconds: SECONDS_FIELD,
   resolution: makeResEnum(["720p", "1080p", "4k"]),
@@ -459,10 +479,10 @@ export const meta = {
   name: {en: "Klong Video Official", zh: "小恐龙视频官方插件"},
   icon: "Sora.Color",
   description: {
-    en: "Official Klong API downstream video plugin for all 26 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, Seedance 2.5/2.6 Eco 10–30s up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
-    zh: "小恐龙 API 官方全系 26 款视频下游插件（含 Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、Seedance 2.5/2.6 经济版 10–30s 最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
+    en: "Official Klong API downstream video plugin for all 27 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, MAGI 2.5 1080P full-multimodal flat-rate, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, Seedance 2.5/2.6 Eco 10–30s up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
+    zh: "小恐龙 API 官方全系 27 款视频下游插件（含 MAGI 2.5 1080P 全模态按条一口价、Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、Seedance 2.5/2.6 经济版 10–30s 最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.17.0",
+  version: "1.19.0",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -489,12 +509,13 @@ export const meta = {
   usageProfiles: [
     {models: ["seedance2.0-mini", "seedance2.0-fast", "seedance2.5-flash"], schema: SCHEMA_SD_2},
     {models: ["kling-4.5"], schema: SCHEMA_KLING_2},
-    {models: ["seedance2.0", "seedance2.5"], schema: SCHEMA_SD_4},
+    {models: ["seedance2.0"], schema: SCHEMA_SD_4},
+    {models: ["seedance2.5"], schema: SCHEMA_SD25_8},
     {models: ["seedance2.6"], schema: SCHEMA_SD26_6},
     {models: ["seedance2.6-flash"], schema: SCHEMA_SD26_FLASH_6},
     {models: ["grok-imagine-video-1.5", "wan-3.0"], schema: SCHEMA_STD_3},
     {models: ["minimax-h3"], schema: SCHEMA_H3_3},
-    {models: ["seedance2.5-fixed", "magi2"], schema: SCHEMA_PER_REQ},
+    {models: ["seedance2.5-fixed", "magi2", "magi2.5"], schema: SCHEMA_PER_REQ},
     {models: ["seedance2.0-fixed"], schema: SCHEMA_SD_FIXED_4_REF, examples: EXAMPLES_SD_FIXED_4},
     {models: ["seedance2.0-fast-fixed", "seedance2.5-flash-fixed"], schema: SCHEMA_SD_FIXED_REF, examples: EXAMPLES_SD_FIXED_2},
     {models: ["seedance2.6-flash-fixed"], schema: SCHEMA_SD_FIXED_720P_REF, examples: EXAMPLES_SD_FIXED_720P},
@@ -787,6 +808,11 @@ function countRefVideos(rawBody) {
   if (!isObject(rawBody)) return 0;
   let count = 0;
   if (rawBody.video !== undefined && rawBody.video !== null && rawBody.video !== "") count += 1;
+  if (isObject(rawBody.input_reference) && typeof rawBody.input_reference.mimeType === "string" && rawBody.input_reference.mimeType.toLowerCase().startsWith("video/")) {
+    count += 1;
+  } else if (typeof rawBody.input_reference === "string" && /^data:video\//i.test(rawBody.input_reference.trim())) {
+    count += 1;
+  }
   for (const k of ["reference_videos", "referenceVideos", "videos", "video_urls"]) {
     if (Array.isArray(rawBody[k])) count += rawBody[k].length;
     else if (typeof rawBody[k] === "string" && rawBody[k].trim()) count += 1;

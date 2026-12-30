@@ -44,7 +44,7 @@ const tabs: DocsSection[] = [
   },
   {
     title: { 'zh-CN': '视频接口', en: 'Video API' },
-    description: { 'zh-CN': '全系 18 款总览、Seedance、Wan、Grok、MAGI-2、H3 与 Muse', en: '18-model overview, Seedance, Wan, Grok, MAGI-2, H3, and Muse' },
+    description: { 'zh-CN': '全系 27 款总览、Seedance、Wan、Grok、MAGI 2.5、H3 与 Muse', en: '27-model overview, Seedance, Wan, Grok, MAGI 2.5, H3, and Muse' },
     href: '/docs/video/overview',
     prefix: '/docs/video',
     paths: [
