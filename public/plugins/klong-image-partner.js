@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Async Image Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.3.0
+// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.4.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「系统设置 -> 任务插件」上传本文件并确认状态为「已启用」。
@@ -33,6 +33,7 @@ const SUPPORTED_MODELS = [
   "seedream-5.5-b",
   "seedream-5.0-pro",
   "grok-imagine-image-2.0",
+  "midjourney-v9",
   "midjourney-v8.2",
   "flux-1.1-pro",
   "flux-1.1-ultra",
@@ -97,6 +98,13 @@ const REQUEST_COUNT_FIELD = {
   description: {en: "Billable generation requests (4 images / 24 in draft)", zh: "按次计费（默认每次 4 图，draft 草图 24 图）"},
 };
 
+const REQUEST_COUNT_V9_FIELD = {
+  type: "number",
+  unit: "count",
+  unitLabel: {en: "gen", zh: "次"},
+  description: {en: "Billable generation requests (fast queue, 4 images per run)", zh: "按次计费（快速队列，每次固定 4 图）"},
+};
+
 function makeTierEnum(values) {
   const enumLabels = {};
   for (const v of values) {
@@ -139,16 +147,20 @@ const SCHEMA_REQUEST_ONLY = {
   requests: REQUEST_COUNT_FIELD,
 };
 
+const SCHEMA_MJ_V9 = {
+  requests: REQUEST_COUNT_V9_FIELD,
+};
+
 export const meta = {
   apiVersion: 1,
   key: "klong-image-partner",
   name: {en: "Klong Image Official", zh: "小恐龙画图官方插件"},
   icon: "Dalle.Color",
   description: {
-    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, FLUX 3/2/1.1, Midjourney v8.2, GPT-Image, Seedream & Grok.",
-    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、FLUX 3/2/1.1 全系、Midjourney v8.2、Seedream、Grok 与 GPT-Image。",
+    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, FLUX 3/2/1.1, Midjourney V9 / v8.2, GPT-Image, Seedream & Grok.",
+    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、FLUX 3/2/1.1 全系、Midjourney V9 / v8.2、Seedream、Grok 与 GPT-Image。",
   },
-  version: "1.3.0",
+  version: "1.4.0",
   website: "https://docs.klong.lat/docs/image/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -162,6 +174,13 @@ export const meta = {
     {
       models: ["nano-banana-3", "gemini-nano-banana-3"],
       schema: SCHEMA_ALL_4,
+    },
+    {
+      models: ["midjourney-v9"],
+      schema: SCHEMA_MJ_V9,
+      examples: [
+        {label: "1x Imagine (4 images)", facts: {requests: 1}},
+      ],
     },
     {
       models: ["midjourney-v8.2"],
@@ -266,6 +285,10 @@ function isCountOnlyModel(lowerModel) {
   );
 }
 
+function isMidjourneyModel(lowerModel) {
+  return lowerModel === "midjourney-v8.2" || lowerModel === "midjourney-v9";
+}
+
 function isFluxModel(lowerModel) {
   return (
     lowerModel === "flux-1.1-pro" ||
@@ -348,6 +371,9 @@ function normalizeImageRequestBody(rawBody, fallbackModel) {
   const n = parseCountN(rawBody.n);
   if (isFluxModel(model.toLowerCase()) && n !== 1) {
     throw new Error("Flux 系列单次请求固定生成 1 张图片（n=1）；如需多张请发起并发请求");
+  }
+  if (isMidjourneyModel(model.toLowerCase()) && n !== 1) {
+    throw new Error("Midjourney 单次请求固定按次出图，仅支持 n=1");
   }
 
   const out = promptOptional && !prompt ? {model, n} : {model, prompt, n};
@@ -768,7 +794,10 @@ export function extractUsage(ctx) {
   if (isFluxModel(lowerModel) && n !== 1) {
     throw new Error("Flux 系列单次请求固定生成 1 张图片（n=1）；如需多张请发起并发请求");
   }
-  if (lowerModel === "midjourney-v8.2") {
+  if (isMidjourneyModel(lowerModel)) {
+    if (n !== 1) {
+      throw new Error("Midjourney 单次请求固定按次出图，仅支持 n=1");
+    }
     return {requests: 1};
   }
   if (isCountOnlyModel(lowerModel)) {
@@ -786,7 +815,7 @@ export function extractUsageOnSubmit(ctx) {
 
 export function extractUsageOnComplete(task, result, data) {
   const modelName = canonicalModel(((task && task.model) || "nano-banana-2")).toLowerCase();
-  if (modelName === "midjourney-v8.2") {
+  if (isMidjourneyModel(modelName)) {
     return result && result.status === "FAILURE" ? {requests: 0} : {requests: 1};
   }
   const stored =
