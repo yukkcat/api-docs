@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.19.0
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.19.2
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -482,7 +482,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 27 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, MAGI 2.5 1080P full-multimodal flat-rate, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, Seedance 2.5/2.6 Eco 10–30s up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
     zh: "小恐龙 API 官方全系 27 款视频下游插件（含 MAGI 2.5 1080P 全模态按条一口价、Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、Seedance 2.5/2.6 经济版 10–30s 最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.19.1",
+  version: "1.19.2",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -491,6 +491,7 @@ export const meta = {
     "api.klong-ai.com",
     "pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat",
     "pub-13fd1d3607a441b4a9d232b3a223f5f6.r2.lat",
+    "pub-183fdb233e324f7e90061b8392756e46.r2.lat",
   ],
   upstreams: ["vendor", "new_api"],
   models: ALL_MODELS,
@@ -590,7 +591,8 @@ function extractNeutralR2VideoURL(rawBody) {
     const hostname = authority.toLowerCase().replace(/\.$/, "");
     if (
       hostname === "pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat" ||
-      hostname === "pub-13fd1d3607a441b4a9d232b3a223f5f6.r2.lat"
+      hostname === "pub-13fd1d3607a441b4a9d232b3a223f5f6.r2.lat" ||
+      hostname === "pub-183fdb233e324f7e90061b8392756e46.r2.lat"
     ) {
       return trimmed;
     }
@@ -1348,8 +1350,8 @@ export function extractUsageOnComplete(task, result, data) {
     let sec = saved && Number.isFinite(Number(saved.seconds)) ? Number(saved.seconds) : 1;
     if (isObject(body)) {
       const repSec = pickPositiveSeconds([
-        body.duration_seconds,
         isObject(body.usage) ? body.usage.seconds : undefined,
+        body.duration_seconds,
         body.seconds,
         isObject(body.result) ? body.result.duration_s : undefined,
       ], 7200);
