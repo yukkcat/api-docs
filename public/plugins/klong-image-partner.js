@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Async Image Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.4.0
+// 小恐龙 API（https://api.klong.lat）官方全系画图异步任务下游对接插件 v1.5.0
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「系统设置 -> 任务插件」上传本文件并确认状态为「已启用」。
@@ -39,6 +39,7 @@ const SUPPORTED_MODELS = [
   "flux-1.1-ultra",
   "flux-2-pro",
   "flux-3-image",
+  "muse-image",
   "gpt-image-2",
   "gpt-image-2-1k",
   "gpt-image-2-2k",
@@ -80,6 +81,9 @@ const MODEL_ALIASES = new Map([
   ["flux-3", "flux-3-image"],
   ["flux3", "flux-3-image"],
   ["flux-3-pro", "flux-3-image"],
+  ["muse-image-2", "muse-image"],
+  ["muse-image-2.0", "muse-image"],
+  ["muse2-image", "muse-image"],
 ]);
 
 const MODEL_CASES = new Map(SUPPORTED_MODELS.map((m) => [m.toLowerCase(), m]));
@@ -157,10 +161,10 @@ export const meta = {
   name: {en: "Klong Image Official", zh: "小恐龙画图官方插件"},
   icon: "Dalle.Color",
   description: {
-    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, FLUX 3/2/1.1, Midjourney V9 / v8.2, GPT-Image, Seedream & Grok.",
-    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、FLUX 3/2/1.1 全系、Midjourney V9 / v8.2、Seedream、Grok 与 GPT-Image。",
+    en: "Official Klong API async image plugin (/v1/images/tasks) for Nano Banana 3 8K, FLUX 3/2/1.1, Muse 2.0, Midjourney V9 / v8.2, GPT-Image, Seedream & Grok.",
+    zh: "小恐龙 API 官方全系异步画图插件（/v1/images/tasks），支持香蕉 3 8K/多图层/超分、FLUX 3/2/1.1 全系、Muse 2.0、Midjourney V9 / v8.2、Seedream、Grok 与 GPT-Image。",
   },
-  version: "1.4.0",
+  version: "1.5.0",
   website: "https://docs.klong.lat/docs/image/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -214,7 +218,7 @@ export const meta = {
       schema: SCHEMA_STD_3,
     },
     {
-      models: SUPPORTED_MODELS.filter((m) => m.startsWith("gpt-image-") || m === "flux-1.1-pro" || m === "flux-1.1-ultra" || m === "flux-2-pro"),
+      models: SUPPORTED_MODELS.filter((m) => m.startsWith("gpt-image-") || m === "flux-1.1-pro" || m === "flux-1.1-ultra" || m === "flux-2-pro" || m === "muse-image"),
       schema: SCHEMA_COUNT_ONLY,
     },
   ],
@@ -281,7 +285,8 @@ function isCountOnlyModel(lowerModel) {
     lowerModel.startsWith("gpt-image-") ||
     lowerModel === "flux-1.1-pro" ||
     lowerModel === "flux-1.1-ultra" ||
-    lowerModel === "flux-2-pro"
+    lowerModel === "flux-2-pro" ||
+    lowerModel === "muse-image"
   );
 }
 
@@ -371,6 +376,9 @@ function normalizeImageRequestBody(rawBody, fallbackModel) {
   const n = parseCountN(rawBody.n);
   if (isFluxModel(model.toLowerCase()) && n !== 1) {
     throw new Error("Flux 系列单次请求固定生成 1 张图片（n=1）；如需多张请发起并发请求");
+  }
+  if (model.toLowerCase() === "muse-image" && n !== 1) {
+    throw new Error("muse-image 单次请求固定生成 1 张图片（n=1）；如需多张请发起并发请求");
   }
   if (isMidjourneyModel(model.toLowerCase()) && n !== 1) {
     throw new Error("Midjourney 单次请求固定按次出图，仅支持 n=1");
@@ -793,6 +801,9 @@ export function extractUsage(ctx) {
   const n = parseCountN(body.n);
   if (isFluxModel(lowerModel) && n !== 1) {
     throw new Error("Flux 系列单次请求固定生成 1 张图片（n=1）；如需多张请发起并发请求");
+  }
+  if (lowerModel === "muse-image" && n !== 1) {
+    throw new Error("muse-image 单次请求固定生成 1 张图片（n=1）；如需多张请发起并发请求");
   }
   if (isMidjourneyModel(lowerModel)) {
     if (n !== 1) {

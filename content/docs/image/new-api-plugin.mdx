@@ -3,9 +3,9 @@ title: 下游 New API 站长一键对接插件
 description: 面向下游 New API 站点管理员的官方异步画图任务插件与同步透传渠道配置指南
 ---
 
-如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的二级或企业内部 API 站点，可以通过以下两种方式在 **2 分钟内**完整接入小恐龙全系画图模型（含 **`nano-banana-3` 8K / 真透明背景 / 无损直超分 / 多图层拆解 / PDF 与视频多模态生图**、**FLUX 全系 4 款（`flux-3-image` 4K / `flux-2-pro` / `flux-1.1-ultra` / `flux-1.1-pro`）**、**`midjourney-v9` / `midjourney-v8.2`**、**`seedream-5.5`**、**`grok-imagine-image-2.0`** 与 **`gpt-image-2.6`** 全系列）：
+如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的二级或企业内部 API 站点，可以通过以下两种方式在 **2 分钟内**完整接入小恐龙全系画图模型（含 **`nano-banana-3` 8K / 真透明背景 / 无损直超分 / 多图层拆解 / PDF 与视频多模态生图**、**FLUX 全系 4 款（`flux-3-image` 4K / `flux-2-pro` / `flux-1.1-ultra` / `flux-1.1-pro`）**、**`muse-image`**、**`midjourney-v9` / `midjourney-v8.2`**、**`seedream-5.5`**、**`grok-imagine-image-2.0`** 与 **`gpt-image-2.6`** 全系列）：
 
-1. **异步画图任务插件 `klong-image-partner.js`（`v1.4.0`，强烈推荐）**：一键开通 `POST /v1/images/tasks` 与 `GET /v1/images/tasks/{task_id}` 异步队列接口，**完美规避 Midjourney V9 / v8.2、FLUX 4K、香蕉 4K / 8K、多图层拆解与 PDF / 视频生图的长连接超时问题**；免对象存储支持本地图片 / PDF / MP4 直传，支持按张、按分辨率档位（`flux-3-image`）与按次（`midjourney-v9` / `midjourney-v8.2`）精准结算，失败自动全额退费。
+1. **异步画图任务插件 `klong-image-partner.js`（`v1.5.0`，强烈推荐）**：一键开通 `POST /v1/images/tasks` 与 `GET /v1/images/tasks/{task_id}` 异步队列接口，**完美规避 Midjourney V9 / v8.2、Muse 2.0、FLUX 4K、香蕉 4K / 8K、多图层拆解与 PDF / 视频生图的长连接超时问题**；免对象存储支持本地图片 / PDF / MP4 直传，支持按张、按分辨率档位（`flux-3-image`）与按次（`midjourney-v9` / `midjourney-v8.2`）精准结算，失败自动全额退费。
 2. **同步 OpenAI / Gemini 透传渠道（免插件可并行开启）**：新建标准 `OpenAI` 或 `Google Gemini` 渠道并开启「透传请求体」，即可同步对外提供 `/v1/images/generations`、`/v1/images/edits`、`/v1/chat/completions`、`/v1/responses` 与香蕉系列 Gemini 原生 `:generateContent`。
 
 > **提示**：如果你是普通业务开发者、脚本调用或 AI 客户端用户（非搭建 New API 中转站），**无需下载此插件**，直接阅读 [异步任务生图接口](/docs/image/async-tasks) 或 [香蕉 3 专篇](/docs/image/nano-banana-3) 调用接口即可。
@@ -18,7 +18,7 @@ description: 面向下游 New API 站点管理员的官方异步画图任务插�
 
 点击下方链接直接下载插件文件（或通过服务器命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">点击下载 klong-image-partner.js（v1.4.0，全参数动态透传版，含 Midjourney V9 / v8.2 与 FLUX 全系）</a>
+- **直接下载**：<a href="/plugins/klong-image-partner.js" download="klong-image-partner.js">点击下载 klong-image-partner.js（v1.5.0，全参数动态透传版，含 Muse 2.0、Midjourney V9 / v8.2 与 FLUX 全系）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
@@ -26,7 +26,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择 `klong-image-partner.js` 上传。
-3. 上传后在列表中确认 **「小恐龙画图官方插件」**（标识 `klong-image-partner`，版本 `1.4.0`）状态为 **已启用**。`v1.4.0` 新增 `midjourney-v9` 快速队列按次计费，并保留 `midjourney-v8.2`、`flux-3-image`（`base` / `hd` 两档分辨率计费）及 FLUX 2 / 1.1 全系与全参数动态透传引擎。
+3. 上传后在列表中确认 **「小恐龙画图官方插件」**（标识 `klong-image-partner`，版本 `1.5.0`）状态为 **已启用**。`v1.5.0` 新增 `muse-image`（按张一口价）支持，并包含 `midjourney-v9` / `midjourney-v8.2`、`flux-3-image`（`base` / `hd` 两档分辨率计费）及 FLUX 2 / 1.1 全系与全参数动态透传引擎。
 
 ---
 
@@ -40,9 +40,9 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-image-partner.js
    - **接口地址（Base URL）**：填 `https://api.klong.lat`（末尾**不要**加 `/v1`）
    - **密钥（Key）**：粘贴第 1 步在小恐龙创建的对应分组 `sk-...` 令牌
    - **模型**：
-     - **`画图分组` 渠道推荐填入（16 款）**：
+     - **`画图分组` 渠道推荐填入（17 款）**：
        ```text
-       nano-banana-3,nano-banana-2.1,nano-banana-pro,nano-banana-2,nano-banana-2-lite,nano-banana,seedream-5.5,seedream-5.5-b,seedream-5.0-pro,flux-3-image,flux-2-pro,flux-1.1-ultra,flux-1.1-pro,grok-imagine-image-2.0,midjourney-v9,midjourney-v8.2
+       nano-banana-3,nano-banana-2.1,nano-banana-pro,nano-banana-2,nano-banana-2-lite,nano-banana,seedream-5.5,seedream-5.5-b,seedream-5.0-pro,flux-3-image,flux-2-pro,flux-1.1-ultra,flux-1.1-pro,muse-image,grok-imagine-image-2.0,midjourney-v9,midjourney-v8.2
        ```
      - **`香蕉分组` 渠道可填入（6 款）**：
        ```text
@@ -75,6 +75,9 @@ tier("image", u("image_count") * 0.05)
 tier("image", u("image_count") * 0.03)
 
 // grok-imagine-image-2.0（基准价：$0.03 / 张，以实时定价页为准）
+tier("image", u("image_count") * 0.03)
+
+// muse-image（基准价：$0.03 / 张，支持最多 10 张参考图编辑）
 tier("image", u("image_count") * 0.03)
 
 // midjourney-v9（基准价：$0.50 / 次，快速队列按次计费，每次固定出 4 图 + 四宫格拼图）

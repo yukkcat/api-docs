@@ -1,0 +1,164 @@
+---
+title: Muse 2.0 Image API (Draw Group)
+description: OpenAI Images sync calls, async tasks, up to 10-image reference editing, and R2 direct URL delivery for Muse 2.0 (muse-image) in Draw Group
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+This guide covers **Muse 2.0 Image** (**`muse-image`**, flat **`$0.03 / image`**) in **`画图分组` (Draw Group)**, including supported aspect ratios, multi-image reference editing & character consistency (up to `10` images), and direct local file uploads.
+
+`muse-image` works with your existing **`画图分组`** API key across both the **Unified Async Image Task API** (`POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`, recommended for production and concurrent batches since typical generation takes `20`–`45` seconds, with automatic 100% refund on failure) and **OpenAI Images synchronous endpoints** (`POST /v1/images/generations` and `POST /v1/images/edits`). Every generated image is automatically persisted to an auth-free **Cloudflare R2 direct URL** (`https://pub-*.r2.lat/...`), and synchronous endpoints also support `response_format: "b64_json"`.
+
+## Specifications & Pricing Summary
+
+Each request generates **`1` image** (`n = 1`), and failed tasks settle at `0` images for an automatic full refund:
+
+| Item | Specification |
+| --- | --- |
+| **Canonical Model ID** | `muse-image` (aliases `muse-image-2`, `muse-image-2.0`, and ratio shorthands like `muse-image-16x9` also accepted) |
+| **Token Group** | `画图分组` (Draw Group) |
+| **Pricing** | **`$0.03 / image`** flat rate across text-to-image, reference editing, and all aspect ratios; auto-refund on failure |
+| **Supported Endpoints** | Async `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}` (recommended)<br />Sync `POST /v1/images/generations`, `POST /v1/images/edits` |
+| **Aspect Ratios (6 modes)** | `auto` (default — smart framing e.g. `1408x1760` for T2I / preserves input framing on edits), `1:1` (`1600x1600`), `16:9` (`2048x1152`), `9:16` (`1152x2048`), `4:3` (`1792x1344`), `3:4` (`1344x1792`) |
+| **Reference Images** | **Up to `10` images** (PNG / JPEG / WebP, `≤ 40 MiB` per file, `≤ 100 MiB` total upload) |
+| **Reference Input Formats** | Public `http(s)` URL, `data:image/...;base64,...`, raw Base64, or `multipart/form-data` direct file upload |
+| **Output Format & Delivery** | Native ~`2.4`–`2.6 MP` (`2K`-class) HD output (`image/webp` by default) delivered via auth-free Cloudflare R2 URLs (~24h retention) |
+
+## Quick Start Examples
+
+<Tabs items={['Async Tasks (Recommended)', 'OpenAI Sync Generate', 'Multi-Image Edit (multipart / JSON)', 'Python (OpenAI SDK)']}>
+<Tab>
+
+Because typical generation takes `20`–`45` seconds, `POST /v1/images/tasks` is recommended for backend queues and parallel batching — returning a `task_id` in milliseconds and delivering an auth-free R2 URL in `data[0].url` once `completed`:
+
+```bash
+# 1. Submit async image task
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "muse-image",
+    "prompt": "Minimalist studio photography of a handcrafted ceramic matcha cup on raw oak wood, soft morning window light",
+    "aspect_ratio": "1:1"
+  }'
+
+# 2. Poll every 2-3 seconds until status === "completed" and read data[0].url
+curl https://api.klong.lat/v1/images/tasks/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+Completed response example:
+
+```json
+{
+  "id": "task_Ze4aykzYRwVSs3JzadK1ykyJITRUGGk9",
+  "object": "image.task",
+  "model": "muse-image",
+  "status": "completed",
+  "progress": "100%",
+  "created_at": 1798433113,
+  "completed_at": 1798433145,
+  "data": [
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/muse/2026-12-31/9f8c2a1d4b7e4c5a8f12e3d4c5b6a701.webp"
+    }
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+Standard OpenAI Images synchronous generation (set your HTTP client timeout to `120`–`180` seconds):
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "muse-image",
+    "prompt": "Cyberpunk rainy Tokyo street at dusk, a cute dinosaur wearing vintage aviator goggles outside a neon bookstore, wide cinematic lens",
+    "aspect_ratio": "16:9",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass up to **`10` reference images** for character consistency, background replacement, or multi-subject fusion via either **`multipart/form-data` local uploads** or **JSON URLs / Data URLs**:
+
+```bash
+# Option 1: Async task with direct multipart upload of local PNG / JPEG / WebP files
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=muse-image" \
+  -F "image=@character.png" \
+  -F "image=@outfit.webp" \
+  -F "prompt=Keep the character identity from image 1, dress them in the outfit from image 2 at a cozy Parisian sidewalk cafe at golden hour" \
+  -F "aspect_ratio=16:9"
+
+# Option 2: Synchronous /v1/images/edits with JSON reference URLs
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "muse-image",
+    "prompt": "Preserve the subject design and color palette, restyle as a warm afternoon watercolor storybook illustration",
+    "images": [
+      "https://example.com/subject1.png",
+      "https://example.com/style_ref.webp"
+    ],
+    "aspect_ratio": "3:4",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Call `muse-image` directly with the official `openai` Python SDK:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+    timeout=180.0,
+)
+
+result = client.images.generate(
+    model="muse-image",
+    prompt="Minimalist studio product shot of a ceramic coffee mug on raw oak wood, soft morning light",
+    n=1,
+    response_format="url",
+    extra_body={
+        "aspect_ratio": "1:1",
+    },
+)
+
+print("R2 URL:", result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## Request Parameters
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `model` | string | Yes | — | `muse-image` (aliases `muse-image-2`, `muse-image-2.0`, and ratio suffixes like `muse-image-16x9` also accepted) |
+| `prompt` | string | Yes | — | Generation prompt or reference editing instruction (up to `10,000` characters) |
+| `aspect_ratio` | string | No | `auto` | Aspect ratio (aliases `aspectRatio`, `ratio`): `auto`, `1:1`, `16:9`, `9:16`, `4:3`, or `3:4` |
+| `size` | string | No | `auto` | Accepts ratio strings (`16:9`) or standard pixel dimensions (`1024x1024`, `1792x1024`, `1024x1792`, `1536x1024`); pixel dimensions automatically snap to the nearest supported ratio when `aspect_ratio` is omitted |
+| `images` / `image` | array / string / file | No | — | Reference image(s) (aliases `image_url`, `image_urls`, `reference_images`, `input_reference`); up to **`10` images** in **PNG / JPEG / WebP** (`≤ 40 MiB` each) |
+| `response_format` | string | No | `url` | On sync endpoints: `"url"` (auth-free R2 URL) or `"b64_json"` (raw Base64) |
+| `n` | integer | No | `1` | Fixed at `1` (`n > 1` returns `HTTP 400`; issue parallel requests for multiple images) |
+
+## Limits & Best Practices
+
+- **Parallel batching**: Each request produces `1` image (`n = 1`); run concurrent `POST /v1/images/tasks` requests and poll every `2`–`3` seconds when generating multiple candidates.
+- **Supported ratios**: `auto`, `1:1`, `16:9`, `9:16`, `4:3`, and `3:4` (`21:9` or extreme panoramic ratios are not supported — use [FLUX 3 Image](/en/docs/image/flux) or [Nano Banana 3](/en/docs/image/nano-banana-3) for `21:9`).
+- **Reference formats & unsupported fields**: Reference images accept PNG, JPEG, and WebP (GIF, SVG, PDF, and video inputs are rejected). `mask` localized inpainting and `background: "transparent"` are not supported (use `nano-banana-3` or `gpt-image-2.6`).
+- **R2 URL persistence**: Returned `https://pub-*.r2.lat/...` links require no `Authorization` header and remain valid for ~24 hours; download and store them in your own object storage for permanent archival.

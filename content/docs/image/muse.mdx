@@ -1,0 +1,164 @@
+---
+title: Muse 2.0 图像接口（画图分组）
+description: 画图分组中 Muse 2.0（muse-image）的 OpenAI Images 同步调用、异步任务、多图参考编辑与 R2 直链交付说明
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+本页介绍 `画图分组` 中 **Muse 2.0 高清图像生成与多图编辑模型**（**`muse-image`**，一口价 **`$0.03 / 张`**）的接口协议、支持画幅、最多 `10` 张参考图编辑（角色一致性保持与多图元素融合）及本地文件直传用法。
+
+`muse-image` 直接复用现有 **`画图分组`** 令牌调用，同时打通 **统一异步画图任务接口**（`POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`，典型耗时约 `20`–`45` 秒，生产环境与批量并发推荐优先使用异步队列防长连接断连，失败自动全额退费）与 **OpenAI Images 同步接口**（`POST /v1/images/generations`、`POST /v1/images/edits`）。所有生成图片均自动固化转存至平台免鉴权 **Cloudflare R2 高速直链**（`https://pub-*.r2.lat/...`）交付，同步接口亦支持 `response_format: "b64_json"` 获取原始 Base64。
+
+## 模型规格与计费速览
+
+单次请求固定生成 **`1` 张**图片（`n = 1`），生成失败自动按 `0` 张全额退回预扣额度：
+
+| 项目 | 规格说明 |
+| --- | --- |
+| **标准模型 ID** | `muse-image`（亦兼容 `muse-image-2`、`muse-image-2.0` 别名及比例后缀如 `muse-image-16x9`） |
+| **所属分组** | `画图分组` |
+| **计费标准** | **`$0.03 / 张`**（文生图、多图参考编辑、全部画幅统一一口价；失败自动全额退费） |
+| **支持协议** | 异步 `POST /v1/images/tasks` + `GET /v1/images/tasks/{task_id}`（推荐）<br />同步 `POST /v1/images/generations`、`POST /v1/images/edits` |
+| **支持画幅（6 种）** | `auto`（默认，文生图智能构图如 `1408x1760` / 改图自动匹配参考图比例）、`1:1`（`1600x1600`）、`16:9`（`2048x1152`）、`9:16`（`1152x2048`）、`4:3`（`1792x1344`）、`3:4`（`1344x1792`） |
+| **参考图上限与格式** | **最多 `10` 张**（支持 PNG / JPEG / WebP，单文件 `≤ 40 MiB`，单次总上传 `≤ 100 MiB`） |
+| **参考图传入方式** | 公网 `http(s)` URL、`data:image/...;base64,...`、裸 Base64 或 `multipart/form-data` 本地文件直传 |
+| **产物格式与交付** | 原生约 `2.4`–`2.6 MP`（`2K` 级）高清直出（默认 `image/webp`），统一返回免鉴权 Cloudflare R2 直链（有效期约 24 小时） |
+
+## 快速调用示例
+
+<Tabs items={['异步任务（推荐）', 'OpenAI 同步文生图', '多图参考编辑（multipart / JSON）', 'Python（OpenAI SDK & 异步轮询）']}>
+<Tab>
+
+`muse-image` 单张典型生成耗时约 `20`–`45` 秒，业务后台或并发批量抽卡推荐使用异步接口 `POST /v1/images/tasks`，百毫秒内返回 `task_id`，完成后从 `data[0].url` 直接获取免鉴权 R2 直链：
+
+```bash
+# 1. 提交异步生图任务
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "muse-image",
+    "prompt": "晨光洒在橡木桌面上的手工粗陶抹茶杯，柔和窗边漫射光，极简商业静物摄影",
+    "aspect_ratio": "1:1"
+  }'
+
+# 2. 轮询任务状态（建议间隔 2~3 秒，status 为 completed 时读取 data[0].url R2 直链）
+curl https://api.klong.lat/v1/images/tasks/<TASK_ID> \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+完成态响应示例：
+
+```json
+{
+  "id": "task_Ze4aykzYRwVSs3JzadK1ykyJITRUGGk9",
+  "object": "image.task",
+  "model": "muse-image",
+  "status": "completed",
+  "progress": "100%",
+  "created_at": 1798433113,
+  "completed_at": 1798433145,
+  "data": [
+    {
+      "url": "https://pub-76fdb439b5fb4ae39c19aade0291a9d7.r2.lat/muse/2026-12-31/9f8c2a1d4b7e4c5a8f12e3d4c5b6a701.webp"
+    }
+  ]
+}
+```
+
+</Tab>
+<Tab>
+
+使用标准 OpenAI Images 同步文生图接口（客户端请将 HTTP 超时设为 `120`–`180` 秒）：
+
+```bash
+curl https://api.klong.lat/v1/images/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "muse-image",
+    "prompt": "赛博朋克雨夜东京街头，一只戴着复古飞行护目镜的小恐龙站在霓虹书店门前，电影感广角",
+    "aspect_ratio": "16:9",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+支持传入最多 **`10` 张**参考图进行角色一致性保持、换背景或多元素融合编辑。同步 `/v1/images/edits` 与异步 `/v1/images/tasks` 均支持 **`multipart/form-data` 本地文件直传**（免自建公网图床）与 **JSON URL / Data URL**：
+
+```bash
+# 方式 1：异步任务 multipart 直接上传本地 PNG / JPEG / WebP 参考图
+curl https://api.klong.lat/v1/images/tasks \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=muse-image" \
+  -F "image=@character.png" \
+  -F "image=@outfit.webp" \
+  -F "prompt=保持图1主角五官与发型一致，换上图2的服装，背景改为黄昏时分的巴黎露天咖啡馆" \
+  -F "aspect_ratio=16:9"
+
+# 方式 2：同步 /v1/images/edits JSON 传入多张公网参考图 URL
+curl https://api.klong.lat/v1/images/edits \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "muse-image",
+    "prompt": "保持参考图中的角色形象与配色，改为水彩绘本插画质感，温暖午后阳光",
+    "images": [
+      "https://example.com/subject1.png",
+      "https://example.com/style_ref.webp"
+    ],
+    "aspect_ratio": "3:4",
+    "response_format": "url"
+  }'
+```
+
+</Tab>
+<Tab>
+
+既可以使用官方 `openai` Python SDK 同步调用，也可以用 `requests` 跑异步队列：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="<API_KEY>",
+    base_url="https://api.klong.lat/v1",
+    timeout=180.0,
+)
+
+result = client.images.generate(
+    model="muse-image",
+    prompt="Minimalist studio product shot of a ceramic coffee mug on raw oak wood, soft morning light",
+    n=1,
+    response_format="url",
+    extra_body={
+        "aspect_ratio": "1:1",
+    },
+)
+
+print("R2 URL:", result.data[0].url)
+```
+
+</Tab>
+</Tabs>
+
+## 请求参数说明
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `model` | string | 是 | 无 | 固定填 `muse-image`（兼容别名 `muse-image-2`、`muse-image-2.0` 及画幅后缀如 `muse-image-16x9`） |
+| `prompt` | string | 是 | 无 | 生图描述或参考图编辑指令，最长 `10,000` 字符 |
+| `aspect_ratio` | string | 否 | `auto` | 画幅宽高比（兼容别名 `aspectRatio`、`ratio`）：支持 `auto`、`1:1`、`16:9`、`9:16`、`4:3`、`3:4` |
+| `size` | string | 否 | `auto` | 兼容传入比例字符串（如 `16:9`）或标准像素尺寸（如 `1024x1024`、`1792x1024`、`1024x1792`、`1536x1024`），传入像素尺寸且未显式指定 `aspect_ratio` 时自动吸附至最接近的合法比例 |
+| `images` / `image` | array / string / file | 否 | 无 | 参考图（兼容 `image_url`、`image_urls`、`reference_images`、`input_reference`）；最多 **`10` 张**，支持 **PNG / JPEG / WebP**，单文件 `≤ 40 MiB` |
+| `response_format` | string | 否 | `url` | 同步接口支持 `"url"`（返回免鉴权 R2 直链）或 `"b64_json"`（返回原始 Base64） |
+| `n` | integer | 否 | `1` | 固定为 `1`（单次请求固定输出 `1` 张图片；如需批量生成多张请并发发起请求） |
+
+## 注意事项与限制速查
+
+- **批量并发建议**：`muse-image` 单次请求固定产出 `1` 张图（传 `n > 1` 会返回 `HTTP 400`）；需要一次生成多张候选图时，请并发调用 `POST /v1/images/tasks` 并按 `2`–`3` 秒间隔轮询。
+- **画幅边界**：原生支持 `auto`、`1:1`、`16:9`、`9:16`、`4:3`、`3:4` 六种比例模式；不支持 `21:9` 或 `1:8` 等超宽画幅（超宽画幅请使用 [FLUX 3 Image](/docs/image/flux) 或 [香蕉 3](/docs/image/nano-banana-3)）。
+- **参考图与不支持参数**：参考图支持 PNG、JPEG 与 WebP（不支持 GIF、SVG、PDF 或视频文件）；不支持 `mask` 局部蒙版重绘与 `background: "transparent"` 透明背景直出（请改用 `nano-banana-3` 或 `gpt-image-2.6`）。
+- **R2 直链保存提醒**：完成态返回的 `data[0].url` 为免鉴权 Cloudflare R2 高速直链（通常为 `.webp` 高清原图），保留约 24 小时，业务如需长期归档请及时下载转存至自有存储。
