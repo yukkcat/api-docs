@@ -1,17 +1,17 @@
 ---
-title: Unified Video API Overview (All 27 Models)
+title: API Overview
 description: Call all 27 video generation and 2x super-resolution models through one standard OpenAI-compatible video endpoint, including first/last frame control, video edit/extend, and multimodal reference limits
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-Klong API unifies all **27 video models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 14-model lineup incl. 2.0/2.5/2.6 per-second, 2.5/2.6 Eco 10–30s long-clip & flat-rate series, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 4-model lineup incl. full-feature `happywan-官方满血`, xAI Grok Imagine 1.5, MiniMax H3, MAGI 2.5 & MAGI-2, Muse Video, and **2x Video Super-Resolution `视频超分`**) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
+Klong API unifies all **27 video models** (Google Gemini Omni 1.2 Flash, ByteDance Seedance 14-model lineup incl. 2.0/2.5/2.6 per-second, 2.5/2.6 Promo 10–30s & flat-rate series, Kuaishou Kling 4.5, PixVerse V7 60s 2K, Wan 3.0 & HappyWan 45s 4-model lineup incl. full-feature `happywan-官方满血`, xAI Grok Imagine 1.5, MiniMax H3, MAGI 2.5 & MAGI-2, Muse Video, and **2x Video Super-Resolution `视频超分`**) behind a single **OpenAI-compatible Video API (`/v1/videos`)** and one **`视频分组` (Video group)** token:
 
 - **One key for every model**: Create one API key in `视频分组` and switch models simply by changing `"model"` (`gemini-omni-1.2-flash` also natively accepts Google's official `/v1beta/interactions` and `:predictLongRunning` protocols).
 - **Standardized naming convention**: Across the entire platform, **no suffix / `-eco` = per-second billing**, and **`-fixed` suffix = flat-rate per-clip billing**.
 - **No public URL hosting required**: Every model natively accepts **`multipart/form-data` direct local file uploads** (images, `.mp4`/`.mov` videos, `.mp3`/`.wav` audio), **`Data URL` / raw `Base64`**, and public `https://` URLs.
 - **100% automatic refund on failure**: Failed or moderated tasks automatically refund pre-authorized quota.
-- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.19.0`, built for latest New API `v1.0.0-rc.52`) to onboard all 27 models in 2 minutes.
+- **Turnkey plugin for downstream New API gateways**: Running your own New API gateway? Grab our latest [Official New API Downstream Plugin](/en/docs/video/new-api-plugin) (`v1.19.3`, built for latest New API `v1.0.0-rc.52`) to onboard all 27 models in 2 minutes.
 
 ## Unified endpoints and authentication
 
@@ -36,7 +36,7 @@ Klong API unifies all **27 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 | `seedance2.0` | `4-15s` | `480p` / `720p` / `1080p` / `4k` | **Up to 9** | **Up to 3** (`480p/720p`) | **Up to 3** (≤ 12 total) | **Supported** (`Auto` or `adaptive`) | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.0-fast` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | Tail frame not enabled on current endpoint | **Supported** (`480p/720p`, 1 source video) |
 | `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **Up to 9** | **Up to 3** | **Up to 3** (≤ 12 total) | Tail frame not enabled on current endpoint | **Supported** (`480p/720p`, 1 source video) |
-| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (all tiers incl. 1080P/4K) | **Up to 10** (≤ 50 total) | **Supported** (native face support; `first_frame` / `last_frame`, up to `4k`) | **Supported** (all tiers incl. 1080P/4K, 1 source video) |
+| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (all tiers incl. 1080P/4K) | **Up to 10** (≤ 50 total) | **Supported** (native face support; keyframes up to `4k`; **exclusive 480P Draft → 1080P/4K Upgrade `draft_task_id`**) | **Supported** (all tiers incl. 1080P/4K, 1 source video) |
 | `seedance2.6` | `4-30s` | `720p` / `1080p` / `4k` | **Up to 30** | **Up to 10** (all tiers incl. 1080P/4K) | **Up to 10** (≤ 50 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
 | `seedance2.6-flash` | `4-30s` | `480p` / `720p` / `1080p` | **Up to 10** | **Up to 5** (all tiers incl. 1080P) | **Up to 5** (≤ 20 total) | **Supported** (`first_frame` / `last_frame`; 6 fixed ratios, no `adaptive`) | **Supported** (all tiers `edit` / `extend`, w/ optional img/audio) |
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **Up to 30** | **Up to 10** | **Up to 10** (≤ 50 total) | No keyframes (supports `@图1/@视频1` refs) | **Supported** (`480p/720p`, 1 source video) |
@@ -65,38 +65,38 @@ Klong API unifies all **27 video models** (Google Gemini Omni 1.2 Flash, ByteDan
 
 | Model ID (`model`) | Duration | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K | Ref Video Surcharge | Guide |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `muse-video` | `4-30s` | - | **`$0.05/s`** (720P, all 6 ratios) | - | - | None | [Muse 2.0 Guide](/en/docs/video/muse) |
-| `gemini-omni-1.2-flash` | `3-15s` | `$0.05/s` (360P) | `$0.09/s` (720P) | `$0.14/s` (1080P) | `$0.29/s` (4K) | None | [Gemini Omni Guide](/en/docs/video/gemini) |
-| `grok-imagine-video-1.5` | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | None | [Grok Guide](/en/docs/video/grok) |
-| `minimax-h3` | `2-30s` | `$0.05/s` | `$0.07/s` (768P) | `$0.15/s` (1088P) | - | None | [MiniMax H3 Guide](/en/docs/video/h3) |
-| `seedance2.0-mini` | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
-| `pixverse-v7` | `4-60s` | `$0.14/s` | `$0.20/s` (720P) | `$0.33/s` (1080P) | `$0.57/s` (2K) | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [PixVerse V7 Guide](/en/docs/video/pixverse) |
-| `happywan` | `4-45s` | `$0.11/s` | `$0.20/s` (720P) | `$0.40/s` (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Wan & HappyWan Guide](/en/docs/video/wan) |
-| `happywan-官方满血` | `4-45s` / `-1` | `$0.16/s` | `$0.30/s` (720P) | `$0.60/s` (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted; `edit`/`extend` enabled) | [Wan & HappyWan Guide](/en/docs/video/wan) |
-| `seedance2.0-fast` | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
-| `wan-3.0` | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Wan & HappyWan Guide](/en/docs/video/wan) |
-| `seedance2.0` | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | None | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.5-flash` | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | None | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.5` | `4-30s` | `$0.30/s` (std)<br />`$0.37/s` (w/ ref video) | `$0.47/s` (std)<br />`$0.66/s` (w/ ref video) | `$1.20/s` (std)<br />`$1.74/s` (w/ ref video) | `$2.87/s` (4K std)<br />`$4.24/s` (4K w/ ref video) | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.6` | `4-30s` | - | `$0.44/s` (std)<br />`$0.77/s` (w/ ref video) | `$1.61/s` (std)<br />`$2.72/s` (w/ ref video) | `$2.54/s` (4K std)<br />`$4.29/s` (4K w/ ref video) | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.6-flash` | `4-30s` | `$0.09/s` (std)<br />`$0.13/s` (w/ ref video) | `$0.18/s` (std)<br />`$0.27/s` (w/ ref video) | `$0.53/s` (std)<br />`$0.76/s` (w/ ref video) | - | Output sec × ref-video rate (ref-video duration not added) | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.5-eco` | `10-30s` | **`$0.18/s`** | **`$0.33/s`** (720P) | **`$1.04/s`** (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Seedance Guide](/en/docs/video/seedance) |
-| `seedance2.6-eco` | `10-30s` | - | **`$0.33/s`** (720P) | **`$0.98/s`** (1080P) | **`$1.43/s`** (4K) | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Seedance Guide](/en/docs/video/seedance) |
-| `kling-4.5` | `4-45s` | `$0.30/s` (draft) | - | `$0.75/s` (1080P) | - | None | [Kling 4.5 Guide](/en/docs/video/kling) |
-| `视频超分` | Source duration | **`$0.05/s`** (all resolutions, 2× upscale) | Same | Same | Same | None | [Video Upscale Guide](/en/docs/video/upscale) |
+| [`muse-video`](/en/docs/video/muse) | `4-30s` | - | **`$0.05/s`** (720P, all 6 ratios) | - | - | None | [Guide](/en/docs/video/muse) |
+| [`gemini-omni-1.2-flash`](/en/docs/video/gemini) | `3-15s` | `$0.05/s` (360P) | `$0.09/s` (720P) | `$0.14/s` (1080P) | `$0.29/s` (4K) | None | [Guide](/en/docs/video/gemini) |
+| [`grok-imagine-video-1.5`](/en/docs/video/grok) | `1-15s` | `$0.06/s` | `$0.08/s` (720P) | `$0.12/s` (1080P) | - | None | [Guide](/en/docs/video/grok) |
+| [`minimax-h3`](/en/docs/video/h3) | `2-30s` | `$0.05/s` | `$0.07/s` (768P) | `$0.15/s` (1088P) | - | None | [Guide](/en/docs/video/h3) |
+| [`seedance2.0-mini`](/en/docs/video/seedance/per-second/seedance2-0-mini) | `4-15s` | `$0.08/s` | `$0.15/s` (720P) | - | - | None | [Guide](/en/docs/video/seedance/per-second/seedance2-0-mini) |
+| [`pixverse-v7`](/en/docs/video/pixverse) | `4-60s` | `$0.14/s` | `$0.20/s` (720P) | `$0.33/s` (1080P) | `$0.57/s` (2K) | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Guide](/en/docs/video/pixverse) |
+| [`happywan`](/en/docs/video/wan-series/happywan) | `4-45s` | `$0.11/s` | `$0.20/s` (720P) | `$0.40/s` (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Guide](/en/docs/video/wan-series/happywan) |
+| [`happywan-官方满血`](/en/docs/video/wan-series/happywan-full) | `4-45s` / `-1` | `$0.16/s` | `$0.30/s` (720P) | `$0.60/s` (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted; `edit`/`extend` enabled) | [Guide](/en/docs/video/wan-series/happywan-full) |
+| [`seedance2.0-fast`](/en/docs/video/seedance/per-second/seedance2-0-fast) | `4-15s` | `$0.15/s` | `$0.20/s` (720P) | - | - | None | [Guide](/en/docs/video/seedance/per-second/seedance2-0-fast) |
+| [`wan-3.0`](/en/docs/video/wan-series/wan-3-0) | `2-30s` | `$0.17/s` | `$0.38/s` (720P) | `$0.62/s` (1080P) | - | None | [Guide](/en/docs/video/wan-series/wan-3-0) |
+| [`seedance2.0`](/en/docs/video/seedance/per-second/seedance2-0) | `4-15s` | `$0.20/s` | `$0.30/s` (720P) | `$0.95/s` (1080P) | `$2.21/s` (4K) | None | [Guide](/en/docs/video/seedance/per-second/seedance2-0) |
+| [`seedance2.5-flash`](/en/docs/video/seedance/per-second/seedance2-5-flash) | `4-30s` | `$0.20/s` | `$0.30/s` (720P) | - | - | None | [Guide](/en/docs/video/seedance/per-second/seedance2-5-flash) |
+| [`seedance2.5`](/en/docs/video/seedance/per-second/seedance2-5) | `4-30s` | `$0.30/s` (std)<br />`$0.37/s` (w/ ref video) | `$0.47/s` (std)<br />`$0.66/s` (w/ ref video) | `$1.20/s` (std)<br />`$1.74/s` (w/ ref video) | `$2.87/s` (4K std)<br />`$4.24/s` (4K w/ ref video) | Output sec × ref-video rate (supports 480P Draft → 1080P/4K Upgrade) | [Guide](/en/docs/video/seedance/per-second/seedance2-5) |
+| [`seedance2.6`](/en/docs/video/seedance/per-second/seedance2-6) | `4-30s` | - | `$0.44/s` (std)<br />`$0.77/s` (w/ ref video) | `$1.61/s` (std)<br />`$2.72/s` (w/ ref video) | `$2.54/s` (4K std)<br />`$4.29/s` (4K w/ ref video) | Output sec × ref-video rate (ref-video duration not added) | [Guide](/en/docs/video/seedance/per-second/seedance2-6) |
+| [`seedance2.6-flash`](/en/docs/video/seedance/per-second/seedance2-6-flash) | `4-30s` | `$0.09/s` (std)<br />`$0.13/s` (w/ ref video) | `$0.18/s` (std)<br />`$0.27/s` (w/ ref video) | `$0.53/s` (std)<br />`$0.76/s` (w/ ref video) | - | Output sec × ref-video rate (ref-video duration not added) | [Guide](/en/docs/video/seedance/per-second/seedance2-6-flash) |
+| [`seedance2.5-eco`](/en/docs/video/seedance/eco/seedance2-5-eco) | `10-30s` | **`$0.18/s`** | **`$0.33/s`** (720P) | **`$1.04/s`** (1080P) | - | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Guide](/en/docs/video/seedance/eco/seedance2-5-eco) |
+| [`seedance2.6-eco`](/en/docs/video/seedance/eco/seedance2-6-eco) | `10-30s` | - | **`$0.33/s`** (720P) | **`$0.98/s`** (1080P) | **`$1.43/s`** (4K) | **Extra charge (additive)**: `+ref_sec × tier_rate` (`$0` if omitted) | [Guide](/en/docs/video/seedance/eco/seedance2-6-eco) |
+| [`kling-4.5`](/en/docs/video/kling) | `4-45s` | `$0.30/s` (draft) | - | `$0.75/s` (1080P) | - | None | [Guide](/en/docs/video/kling) |
+| [`视频超分`](/en/docs/video/upscale) | Source duration | **`$0.05/s`** (all resolutions, 2× upscale) | Same | Same | Same | None | [Guide](/en/docs/video/upscale) |
 
 ### 2. Flat-rate per-clip models (8 models)
 
 | Model ID (`model`) | Duration | Resolution | Flat price | Ref Video Surcharge (`$0` if omitted) | Highlights |
 | --- | --- | --- | --- | --- | --- |
-| `seedance2.0-fast-fixed` | `4-15s` flat | `480p` / `720p` | 480P **`$0.75 / clip`**<br />720P **`$1.05 / clip`** | 480P `+$0.05/s`<br />720P `+$0.08/s` | `$0.07/s` at 15s 720P; fast flat-rate multimodal clips (no keyframes; [Guide](/en/docs/video/seedance)) |
-| `seedance2.0-fixed` | `4-15s` flat | `480p` / `720p` / `1080p` / `4k` | 480P **`$1.50 / clip`**<br />720P **`$2.85 / clip`**<br />1080P **`$5.70 / clip`**<br />4K **`$13.50 / clip`** | 480P `+$0.09/s`<br />720P `+$0.18/s`<br />1080P `+$0.38/s`<br />4K `+$0.90/s` | Up to **4K** 15s flat rate (`$0.38/s` 1080P, `$0.90/s` 4K at 15s); ref videos on all tiers (no keyframes; [Guide](/en/docs/video/seedance)) |
-| `seedance2.5-flash-fixed` | `4-30s` flat | `480p` / `720p` | 480P **`$2.70 / clip`**<br />720P **`$4.95 / clip`** | 480P `+$0.09/s`<br />720P `+$0.18/s` | 4–30s 2.5 Flash flat-rate; up to 10 img / 5 vid / 5 aud & audio-only refs (no keyframes; [Guide](/en/docs/video/seedance)) |
-| `seedance2.6-flash-fixed` | `4-30s` flat | Fixed `720p` | 720P **`$3.45 / clip`** | 720P `+$0.12/s` | **`$0.115/s`** at 30s 720P; next-gen 2.6-Flash flat rate for 20–30s long clips & ref-video workflows (no keyframes; [Guide](/en/docs/video/seedance)) |
-| `seedance2.5-fixed` | `4-30s` flat | Fixed `720p` | **`$5.50 / clip`** | None | `$0.18/s` at 30s; flagship 720P flat rate, pure T2V + all ratios (incl. `21:9`) + 30 images / 10 videos / 10 audios ([Guide](/en/docs/video/seedance)) |
-| `happywan-fixed` | `5-45s` flat | `480p` / `720p` | 480P **`$3.50 / clip`**<br />720P **`$6.50 / clip`** | None (ref videos included free) | `$0.078/s` at 45s 480P / `$0.144/s` at 45s 720P, **no ref-video surcharge**; first/last frame + 50 img / 10 vid / 10 aud ([Guide](/en/docs/video/wan)) |
-| `magi2.5` | `4-30s` flat | Native `1080p` | **`$4.50 / clip`** | None (ref videos included free) | **`$0.15/s`** at 30s 1080P; high-bitrate native stereo, first/last frame + all 7 ratios (incl. `auto` / `21:9`) + 50 img / 10 vid / 10 aud ([Guide](/en/docs/video/magi)) |
-| `magi2` | `4-30s` flat | Fixed `1080p` | **`$4.50 / clip`** | None | 1080P long-form flat rate; 5 ratios + 10 images + 5 audios ([Guide](/en/docs/video/magi)) |
+| [`seedance2.0-fast-fixed`](/en/docs/video/seedance/fixed/seedance2-0-fast-fixed) | `4-15s` flat | `480p` / `720p` | 480P **`$0.75 / clip`**<br />720P **`$1.05 / clip`** | 480P `+$0.05/s`<br />720P `+$0.08/s` | `$0.07/s` at 15s 720P; fast flat-rate multimodal clips (no keyframes; [Guide](/en/docs/video/seedance/fixed/seedance2-0-fast-fixed)) |
+| [`seedance2.0-fixed`](/en/docs/video/seedance/fixed/seedance2-0-fixed) | `4-15s` flat | `480p` / `720p` / `1080p` / `4k` | 480P **`$1.50 / clip`**<br />720P **`$2.85 / clip`**<br />1080P **`$5.70 / clip`**<br />4K **`$13.50 / clip`** | 480P `+$0.09/s`<br />720P `+$0.18/s`<br />1080P `+$0.38/s`<br />4K `+$0.90/s` | Up to **4K** 15s flat rate (`$0.38/s` 1080P, `$0.90/s` 4K at 15s); ref videos on all tiers (no keyframes; [Guide](/en/docs/video/seedance/fixed/seedance2-0-fixed)) |
+| [`seedance2.5-flash-fixed`](/en/docs/video/seedance/fixed/seedance2-5-flash-fixed) | `4-30s` flat | `480p` / `720p` | 480P **`$2.70 / clip`**<br />720P **`$4.95 / clip`** | 480P `+$0.09/s`<br />720P `+$0.18/s` | 4–30s 2.5 Flash flat-rate; up to 10 img / 5 vid / 5 aud & audio-only refs (no keyframes; [Guide](/en/docs/video/seedance/fixed/seedance2-5-flash-fixed)) |
+| [`seedance2.6-flash-fixed`](/en/docs/video/seedance/fixed/seedance2-6-flash-fixed) | `4-30s` flat | Fixed `720p` | 720P **`$3.45 / clip`** | 720P `+$0.12/s` | **`$0.115/s`** at 30s 720P; next-gen 2.6-Flash flat rate for 20–30s long clips & ref-video workflows (no keyframes; [Guide](/en/docs/video/seedance/fixed/seedance2-6-flash-fixed)) |
+| [`seedance2.5-fixed`](/en/docs/video/seedance/fixed/seedance2-5-fixed) | `4-30s` flat | Fixed `720p` | **`$5.50 / clip`** | None | `$0.18/s` at 30s; flagship 720P flat rate, pure T2V + all ratios (incl. `21:9`) + 30 images / 10 videos / 10 audios ([Guide](/en/docs/video/seedance/fixed/seedance2-5-fixed)) |
+| [`happywan-fixed`](/en/docs/video/wan-series/happywan-fixed) | `5-45s` flat | `480p` / `720p` | 480P **`$3.50 / clip`**<br />720P **`$6.50 / clip`** | None (ref videos included free) | `$0.078/s` at 45s 480P / `$0.144/s` at 45s 720P, **no ref-video surcharge**; first/last frame + 50 img / 10 vid / 10 aud ([Guide](/en/docs/video/wan-series/happywan-fixed)) |
+| [`magi2.5`](/en/docs/video/magi-series/magi2-5) | `4-30s` flat | Native `1080p` | **`$4.50 / clip`** | None (ref videos included free) | **`$0.15/s`** at 30s 1080P; high-bitrate native stereo, first/last frame + all 7 ratios (incl. `auto` / `21:9`) + 50 img / 10 vid / 10 aud ([Guide](/en/docs/video/magi-series/magi2-5)) |
+| [`magi2`](/en/docs/video/magi-series/magi2) | `4-30s` flat | Fixed `1080p` | **`$4.50 / clip`** | None | 1080P long-form flat rate; 5 ratios + 10 images + 5 audios ([Guide](/en/docs/video/magi-series/magi2)) |
 
 ## Quick-start & first/last frame examples
 

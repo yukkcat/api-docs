@@ -1,0 +1,155 @@
+---
+title: "seedance2.5-flash"
+description: "Seedance 2.5-Flash value 30s per-second model: 480P $0.20/s, 720P $0.30/s with no ref-video surcharge, up to 50 references, and edit/extend."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seedance2.5-flash` delivers 4–30s multimodal generation and video editing at `$0.20/s` (480P) and `$0.30/s` (720P) with **zero reference-video surcharge**.
+
+- **Zero ref-video surcharge**: 480P `$0.20/s`, 720P `$0.30/s` even when reference videos are attached.
+- **30s clips + up to 50 references**: Up to `30` images + `10` videos + `10` audios (total ≤ `50`) across 7 ratios incl. `Auto` / `adaptive`.
+- **Video edit & extend**: Single-source video `edit` / `extend` at `480p` / `720p`.
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Seedance Series Guide](/en/docs/video/seedance) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `seedance2.5-flash` |
+| Billing | Per output second (no reference-video surcharge) |
+| Duration | `4–30` integer seconds (default `4s`) |
+| Resolutions | `480p` (default), `720p` |
+| Aspect Ratios | 7 ratios: `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` / `adaptive` |
+| Reference Limits | Up to `30` images + `10` videos + `10` audios (total ≤ `50`) |
+| First / Last Frame | Not supported (use `reference_images` / `@图1`, or use `seedance2.5` for keyframes) |
+| Video Edit / Extend | **Supported** (`480p`/`720p`, 1 source video only) |
+| Draft Mode (`draft`) | Not supported |
+| Max Prompt Length | `10,000` characters |
+
+### Pricing
+
+| Resolution | Rate (Per Second) | Ref Video Surcharge | Best For |
+| --- | --- | --- | --- |
+| `480P` (default) | **`$0.20 / s`** | None | Fast long-clip multimodal previews |
+| `720P` | **`$0.30 / s`** | None | 720P long-clip multimodal generation and video editing |
+
+- No extra surcharge for reference images, videos, or audios. Failed tasks 100% auto-refund. Live rates on [Pricing Page](https://api.klong.lat/pricing).
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['Multimodal Generation', 'Video Edit', 'multipart Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-flash",
+    "prompt": "Have @图1 character walk down a rainy street matching @视频1 camera motion and @音频1 beat",
+    "seconds": 10,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_images": ["https://example.com/character.png"],
+    "reference_videos": ["https://example.com/camera.mp4"],
+    "reference_audios": ["https://example.com/bgm.mp3"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-flash",
+    "task_mode": "edit",
+    "prompt": "Change the sunny backdrop to a snowy neon night street while preserving character motion",
+    "seconds": 8,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_videos": ["https://example.com/source.mp4"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.5-flash" \
+  -F "prompt=Keep the character appearance, turn around and wave with natural lighting" \
+  -F "seconds=6" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "input_reference=@./character.jpg"
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `seedance2.5-flash` |
+| `prompt` | string | Yes | Up to `10000` chars |
+| `seconds` / `duration` | integer | Conditional | `4–30` integer seconds (default `4`); required for `edit`/`extend` |
+| `resolution` | string | No | `480p` (default) or `720p` |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` / `adaptive` |
+| `task_mode` / `omni_reference_task_type` | string | No | `generate` / `reference` (default), `edit`, or `extend` (1 source video) |
+| `reference_images` / `images` / `input_reference` | array / file | No | Up to `30` reference images |
+| `reference_videos` / `videos` / `video` | array / file | No | Up to `10` reference videos (no surcharge) |
+| `reference_audios` / `audios` / `audio` | array / file | No | Up to `10` reference audios (total ≤ `50`) |
+| `references` / `content` | array | No | Unified reference array or `content[]` array |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 first_frame and last_frame are only supported by...`: Use `reference_images` or switch to `seedance2.5` for keyframes.
+- `400 Unsupported resolution`: Only `480p` and `720p` are supported.

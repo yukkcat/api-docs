@@ -7,6 +7,7 @@ import {
   MessageSquareText,
   ShoppingBag,
   Video,
+  Volume2,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -20,6 +21,7 @@ const copy = {
     sections: [
       ['图像接口', 'GPT Image、香蕉 3（8K / 透明 / 超分 / 分层）、即梦 Seedream 与 Grok Imagine'],
       ['视频接口', '全系 27 款模型总览：Seedance、Wan / HappyWan、Grok、MiniMax H3、MAGI 2.5 与 Muse'],
+      ['音频接口', 'Seed Audio 1.5 文本朗读与视频/音频/图像全模态配音（音频分组，按实际输出整秒结算）'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
     ],
   },
@@ -31,6 +33,7 @@ const copy = {
     sections: [
       ['Image API', 'GPT Image, Nano Banana 3 (8K / Alpha / Upscale / Layers), Seedream, and Grok Imagine'],
       ['Video API', '27 video models: Seedance, Wan / HappyWan, Grok, MiniMax H3, MAGI 2.5, and Muse'],
+      ['Audio API', 'Seed Audio 1.5 text reading and multimodal video/audio/image dubbing (billed per output second)'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
     ],
   },
@@ -45,6 +48,7 @@ const copy = {
 const sections = [
   { href: '/docs/image/overview', icon: ImageIcon },
   { href: '/docs/video/overview', icon: Video },
+  { href: '/docs/audio/seed-audio', icon: Volume2 },
   { href: '/docs/chat/chat-completions', icon: MessageSquareText },
 ] as const;
 
@@ -88,7 +92,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
         </div>
       </section>
 
-      <section className="grid gap-3 pt-8 sm:grid-cols-2 lg:grid-cols-3" aria-label={locale === 'zh-CN' ? '文档分类' : 'Documentation sections'}>
+      <section className="grid gap-3 pt-8 sm:grid-cols-2" aria-label={locale === 'zh-CN' ? '文档分类' : 'Documentation sections'}>
         {sections.map((section, index) => {
           const Icon = section.icon;
           const [title, description] = text.sections[index];

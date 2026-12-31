@@ -1,0 +1,286 @@
+---
+title: "seedance2.5"
+description: "Seedance 2.5 full-capability flagship: 4–30s, 480P–4K with all-tier ref videos, edit/extend, native face support, keyframes, and exclusive 480P Draft Mode upgrading to 1080P/4K."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seedance2.5` is the full-capability Seedance 2.5 flagship covering `480p` / `720p` / `1080p` / `4k` with native face support, and is the **only Seedance model supporting 480P Draft Preview → 1080P / 4K Upgrade (`draft` / `draft_task_id`)**.
+
+- **Full 480P–4K capability**: `4–30s`, all 7 aspect ratios incl. `Auto` / `adaptive`, with reference videos, keyframes, and single-source `edit` / `extend` on every tier.
+- **Exclusive Draft Mode**: Preview composition cheaply at `480p` (`draft: true`), then upgrade the exact clip to `1080p` or `4k` within ~7 days via `draft_task_id` (`sd25d_...`).
+- **Native face support + up to 50 references**: Up to `30` images + `10` videos + `10` audios (total ≤ `50`).
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Seedance Series Guide](/en/docs/video/seedance) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `seedance2.5` |
+| Billing | Per output second (dedicated ref-video tier; ref-video duration not added) |
+| Duration | `4–30` integer seconds (default `4s`; `-1` not supported) |
+| Resolutions | `480p` (default / draft), `720p`, `1080p`, `4k` |
+| Aspect Ratios | 7 ratios: `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` / `adaptive` |
+| Reference Limits | Up to `30` images + `10` videos + `10` audios (total ≤ `50`); ref videos enabled on all tiers incl. `1080p`/`4k` |
+| First / Last Frame | **Supported** (native face support, up to `4k`, all ratios; cannot mix with references) |
+| Video Edit / Extend | **Supported** on all tiers (`480p`/`720p`/`1080p`/`4k`), requires **exactly 1 source video** (no mixing with images/audios/keyframes) |
+| Draft Mode (`draft`) | **Supported**: `draft: true` (480P draft) → `draft_task_id` upgrade to `1080p` or `4k` (~7 days validity, 1 upgrade per draft) |
+| Max Prompt Length | `10,000` characters (use `@图1`, `@视频1`, `@音频1` for asset mentions) |
+
+### Pricing
+
+| Resolution | Standard (No Ref Video) | With Ref Video / Edit / Extend | Notes |
+| --- | --- | --- | --- |
+| `480P` (default / draft) | **`$0.30 / s`** | **`$0.37 / s`** | Standard 480P & `draft: true` preview |
+| `720P` | **`$0.47 / s`** | **`$0.66 / s`** | Standard HD delivery |
+| `1080P` | **`$1.20 / s`** | **`$1.74 / s`** | Full-HD delivery & 1080P draft upgrade |
+| `4K` | **`$2.87 / s`** | **`$4.24 / s`** | 4K delivery & 4K draft upgrade |
+
+- Requests without reference videos (T2V, keyframes, image/audio refs) bill at standard rate. Requests with reference videos or `edit`/`extend` bill output seconds × ref-video rate (ref-video length not added).
+- Draft preview and draft upgrade are billed as two separate tasks by output seconds. Failed tasks 100% auto-refund. Live rates on [Pricing Page](https://api.klong.lat/pricing).
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['Multimodal References', 'First / Last Frame (4K)', 'Video Edit / Extend', 'multipart Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "Have the character in @图1 walk through the courtyard in @图2 matching @视频1 camera motion and @音频1 beat",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "references": [
+      { "type": "image", "role": "reference", "source": "https://example.com/character.png" },
+      { "type": "image", "role": "reference", "source": "https://example.com/courtyard.png" },
+      { "type": "video", "role": "reference", "source": "https://example.com/camera-motion.mp4" },
+      { "type": "audio", "role": "reference", "source": "https://example.com/beat.mp3" }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "Slow push-in as the subject turns from the window and smiles warmly",
+    "seconds": 6,
+    "resolution": "4k",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start.png",
+    "last_frame": "https://example.com/end.png"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Supports `480p` / `720p` / `1080p` / `4k` with **exactly 1 source video** (no mixing with images/audio/keyframes); `seconds` is required:
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "task_mode": "extend",
+    "prompt": "Continue naturally for 6 seconds preserving lighting and camera motion",
+    "seconds": 6,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_videos": [
+      "https://example.com/source.mp4"
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.5" \
+  -F "prompt=Keep @图1 character consistent walking along a rain-lit street" \
+  -F "seconds=6" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./character.png"
+```
+
+</Tab>
+</Tabs>
+
+## 4. Draft Mode (Exclusive to `seedance2.5`)
+
+Preview framing, motion, and timing cheaply at **480P**, then upgrade approved drafts directly into matching **1080P or 4K** final renders using the returned `draft_task_id`.
+
+### Step 1: Generate a 480P Draft (`draft: true`)
+
+Set `"draft": true` (omit `resolution` or set `"480p"`; supports T2V, keyframes, and multimodal references; `edit` / `extend` cannot be used with `draft: true`):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "A misty bamboo forest path at dawn, steady tracking shot with natural wind sound",
+    "seconds": 8,
+    "resolution": "480p",
+    "aspect_ratio": "16:9",
+    "draft": true
+  }'
+```
+
+Once `GET /v1/videos/{task_id}` reaches `completed`, the response includes a signed `draft_task_id` (prefixed with `sd25d_`) and expiration timestamp:
+
+```json
+{
+  "id": "task_01JExampleDraftId",
+  "object": "video",
+  "model": "seedance2.5",
+  "status": "completed",
+  "progress": 100,
+  "seconds": "8",
+  "resolution": "480p",
+  "draft_task_id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c",
+  "draft": {
+    "upgradable": true,
+    "draft_task_id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c",
+    "upgrade_expires_at": "2027-01-07T12:00:00Z"
+  },
+  "url": "https://api.klong.lat/v1/videos/task_01JExampleDraftId/content",
+  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleDraftId/content"
+}
+```
+
+### Step 2: Upgrade Draft to 1080P or 4K
+
+Submit only `model`, `draft_task_id` (the `sd25d_...` token), and target `resolution` (`"1080p"` default or `"4k"`):
+
+<Tabs items={['Top-level draft_task_id (Recommended)', 'content[] draft_task']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "draft_task_id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c",
+    "resolution": "4k"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "content": [
+      {
+        "type": "draft_task",
+        "draft_task": {
+          "id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c"
+        }
+      }
+    ],
+    "resolution": "1080p"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### Draft Upgrade Rules & Billing
+
+- **Single upgrade within ~7 days**: Each 480P draft can be upgraded once before `draft.upgrade_expires_at`.
+- **Same account & token group**: Upgrade must use the same account, `视频分组` key, and `model: "seedance2.5"`. Pass the `sd25d_...` `draft_task_id` rather than the outer `id`.
+- **Inherited settings**: Prompt, references, keyframes, duration, and aspect ratio are inherited automatically — do **not** pass `prompt`, `seconds`, `aspect_ratio`, `references`, `first_frame`, or `task_mode` on upgrade requests (returns HTTP `400` with zero charge).
+- **Independent billing**: Step 1 bills at `480p` rate; Step 2 bills independently at `1080p` or `4k` rate × output seconds (if the draft carried reference videos, the ref-video tier applies). Failed tasks 100% auto-refund.
+
+## 5. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `seedance2.5` |
+| `prompt` | string | Conditional | Up to `10000` chars; **must be omitted** when upgrading via `draft_task_id` |
+| `seconds` / `duration` | integer | Conditional | `4–30` integer seconds (default `4`); required for `edit`/`extend`; omit on draft upgrade |
+| `resolution` | string | No | `480p` (default/draft), `720p`, `1080p`, `4k`; draft upgrade supports `1080p` (default) or `4k` |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `Auto` / `adaptive` |
+| `draft` | boolean | No | Set `true` to generate a 480P preview draft (cannot mix with non-480p, `edit`/`extend`, or `draft_task_id`) |
+| `draft_task_id` | string | No | Signed `sd25d_...` token from a completed 480P draft to upgrade to `1080p`/`4k` (also via `content[].draft_task`) |
+| `task_mode` / `omni_reference_task_type` | string | No | `generate` / `reference` (default), `edit`, or `extend` (1 source video only) |
+| `first_frame` / `last_frame` | string / file | No | Keyframes up to `4k` with native face support; cannot mix with references |
+| `reference_images` / `images` / `input_reference` | array / file | No | Up to `30` reference images |
+| `reference_videos` / `videos` / `video` | array / file | No | Up to `10` reference videos (all tiers incl. 1080P/4K) |
+| `reference_audios` / `audios` / `audio` | array / file | No | Up to `10` reference audios (total ≤ `50`) |
+| `references` / `content` | array | No | Unified reference array or `content[]` array (supports `draft_task`) |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 6. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 Draft mode only supports 480p`: Omit `resolution` or pass `"480p"` when `draft: true`.
+- `400 Draft upgrade only supports 1080p or 4k`: Specify `"1080p"` or `"4k"` with `draft_task_id`.
+- `400 Invalid draft_task_id`: Use the `sd25d_...` token returned by the completed 480P draft task, not the outer `id`.
+- `400 Draft upgrade inherits original parameters`: Pass only `model`, `draft_task_id`, and `resolution` on upgrade requests.
+- `400 Video edit/extend requires exactly one video reference`: Do not mix images/audios/keyframes when using `edit` or `extend`.

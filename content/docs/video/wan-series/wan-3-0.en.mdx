@@ -1,0 +1,131 @@
+---
+title: "wan-3.0"
+description: "Wan 3.0 per-second model: supports 2–30s (incl. ultra-short 2–3s clips), 480P/720P/1080P, with zero ref-video surcharge."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`wan-3.0` is the Wan 3.0 per-second video model supporting clips as short as **2 seconds** (`2–30s`) across `480p` / `720p` / `1080p` with **zero reference-video surcharge**.
+
+- **Supports 2–3s ultra-short shots**: Flexible `2–30s` integer duration.
+- **No ref-video surcharge**: 480P `$0.17/s`, 720P `$0.38/s`, 1080P `$0.62/s`.
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Wan / HappyWan Series Guide](/en/docs/video/wan) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `wan-3.0` |
+| Billing | Per output second (no ref-video surcharge) |
+| Duration | `2–30` integer seconds (default `5s`) |
+| Resolutions | `480p` (default), `720p`, `1080p` |
+| Aspect Ratios | 6 fixed ratios: `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| Reference Limits | Up to `10` images + `5` videos (≤ `15s` total) + `5` audios (≤ `15s` total) |
+| First / Last Frame | No separate `last_frame` (use `input_reference` / `reference_images`) |
+| Max Prompt Length | `5,000` characters |
+
+### Pricing
+
+| Resolution | Rate (Per Second) | Ref Video Surcharge |
+| --- | --- | --- |
+| `480P` (default) | **`$0.17 / s`** | None |
+| `720P` | **`$0.38 / s`** | None |
+| `1080P` | **`$0.62 / s`** | None |
+
+- No reference-video surcharge; 100% auto-refund on failure. Live rates on [Pricing Page](https://api.klong.lat/pricing).
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['Text-to-Video (JSON)', 'Multimodal References']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "Misty alpine lake at sunrise with sunbeams breaking through clouds, slow aerial push-in",
+    "seconds": 5,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "wan-3.0",
+    "prompt": "Combine reference character look, reference camera pacing, and background music atmosphere",
+    "seconds": 10,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_images": ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+    "reference_videos": ["https://example.com/motion_ref.mp4"],
+    "reference_audios": ["https://example.com/bgm_clip.mp3"]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `wan-3.0` |
+| `prompt` | string | Yes | Up to `5000` chars |
+| `seconds` / `duration` | integer | No | `2–30` integer seconds (default `5`) |
+| `resolution` | string | No | `480p` (default), `720p`, `1080p` |
+| `aspect_ratio` / `ratio` | string | No | 6 fixed ratios (`16:9` default) |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `10` images + `5` videos (≤ 15s) + `5` audios (≤ 15s) |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 Unsupported field: last_frame`: Use `happywan` or `happywan-fixed` for first/last frame transitions.

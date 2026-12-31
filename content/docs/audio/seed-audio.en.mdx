@@ -1,0 +1,400 @@
+---
+title: seed-audio-1.5
+description: Call seed-audio-1.5 via unified async audio endpoints for text reading, multimodal video/audio/image dubbing, and direct file uploads, billed by actual output seconds
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seed-audio-1.5` is ByteDance's full-scene multimodal audio generation and dubbing model. It covers both high-naturalness text reading (`text-reading`) and multimodal video/audio/image dubbing (`omni-dubbing`), producing expressive dialogue, narration, ambience, and sound effects in a single pass.
+
+This model belongs to the **`音频分组`** group and uses a **three-step async task workflow** (submit → poll → direct download or `/content`), supporting public HTTP(S) URLs, Base64 / Data URLs, and direct `multipart/form-data` local uploads.
+
+## Endpoint & Billing Overview
+
+| Item | Details |
+| --- | --- |
+| Group | **`音频分组`** (your API key must include `音频分组`) |
+| Model ID | `seed-audio-1.5` |
+| Create async task | `POST https://api.klong.lat/v1/audio/generations` (`application/json` or `multipart/form-data`) |
+| Poll task status | `GET https://api.klong.lat/v1/audio/tasks/{task_id}` (also compatible with `GET /v1/tasks/{task_id}`) |
+| Download audio | `GET https://api.klong.lat/v1/audio/tasks/{task_id}/content` (returns a `302` redirect to the signed gateway audio stream with `Range` seek support) |
+| Auth header | `Authorization: Bearer <API_KEY>` |
+| Typical latency & polling | **30–120 seconds**; poll every **3–5 seconds** |
+
+### Pricing (`$1.00 = ¥1.00`)
+
+Billed strictly by the **ceiling of the actual output audio duration in whole seconds** (`billing_seconds = ceil(output_audio_duration)`, e.g. `13.06s` → `14s`). An estimated deposit is pre-deducted upon submission based on prompt length, then reconciled on completion (**refund excess or charge delta**). Failed or timed-out tasks are **100% automatically refunded**.
+
+| Billing Tier | Applicable Scenarios | Rate (per billed second) | Equivalent per minute |
+| --- | --- | --- | --- |
+| **Standard (No Video Ref)** | `text-reading`, or `omni-dubbing` without `video_urls` | **`$0.0125 / s`** | `$0.75 / min` |
+| **With Video Ref** | `omni-dubbing` with `video_urls` (video dubbing / scoring) | **`$0.075 / s`** | `$4.50 / min` |
+
+## 1. Submit an Audio Task
+
+`POST https://api.klong.lat/v1/audio/generations`
+
+### Request Parameters
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Fixed value: `seed-audio-1.5` |
+| `scenario` | string | **Yes** | `text-reading` (speech synthesis) or `omni-dubbing` (multimodal dubbing) |
+| `prompt` | string | **Yes** | Reading text or dubbing script/instructions. Max **300 chars** for `text-reading`, **10,000 chars** for `omni-dubbing` |
+| `voice_id` | string | Scenario-dependent | **Required** for `text-reading`; optional for `omni-dubbing`. Must be passed as a **string** to preserve 64-bit precision (see the 143-voice reference table below) |
+| `image_urls` | string[] / file | `omni-dubbing` only | Reference image (max **1**, ≤ 30 MB; aliases `image_url` / `image` / `images`). **Mutually exclusive** with `audio_urls` and `video_urls` |
+| `audio_urls` | string[] / file | `omni-dubbing` only | Reference audio clips (max **6**, ≤ 20 MB each; aliases `audio_url` / `audio` / `audios`). **Mutually exclusive** with `image_urls` |
+| `video_urls` | string[] / file | `omni-dubbing` only | Reference video (max **1**, ≤ 100 MB; aliases `video_url` / `video` / `videos`). **Mutually exclusive** with `image_urls`; switches billing to the **With Video Ref** tier |
+
+### Scenario Constraints
+
+| `scenario` | `voice_id` | Max `prompt` Length | Reference Media Rules |
+| --- | --- | --- | --- |
+| `text-reading` | **Required** | ≤ 300 chars | `image_urls`, `audio_urls`, and `video_urls` are not allowed |
+| `omni-dubbing` | Optional | ≤ 10,000 chars | `image_urls` ≤ 1, `audio_urls` ≤ 6, `video_urls` ≤ 1; `image_urls` cannot be combined with `audio_urls` or `video_urls` |
+
+> **Direct Local Uploads**: Beyond public HTTP(S) URLs, you may pass Base64 / Data URLs or upload local files directly via `multipart/form-data` (up to **100 MB** total per request). The gateway handles media staging automatically.
+
+### Examples
+
+<Tabs items={['Text Reading (JSON)', 'Video Dubbing (JSON)', 'Direct Upload (Multipart)', 'Python End-to-End']}>
+<Tab>
+
+```bash
+curl -X POST "https://api.klong.lat/v1/audio/generations" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seed-audio-1.5",
+    "scenario": "text-reading",
+    "voice_id": "6954271730848240136",
+    "prompt": "大家好，欢迎体验 Seed Audio 1.5 高自然度语音合成服务。"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl -X POST "https://api.klong.lat/v1/audio/generations" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seed-audio-1.5",
+    "scenario": "omni-dubbing",
+    "prompt": "Add a tense suspenseful narration matching the pacing of the scene, with deep ambient sound effects on transitions.",
+    "video_urls": ["https://example.com/scene.mp4"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl -X POST "https://api.klong.lat/v1/audio/generations" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seed-audio-1.5" \
+  -F "scenario=omni-dubbing" \
+  -F "prompt=Use the reference voice to narrate this clip warmly with subtle ambient audio." \
+  -F "video=@./scene.mp4" \
+  -F "audio=@./voice_sample.mp3"
+```
+
+</Tab>
+<Tab>
+
+```python
+import time
+import requests
+
+API_BASE = "https://api.klong.lat"
+API_KEY = "<API_KEY>"
+HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+# 1. Submit audio task
+submit_resp = requests.post(
+    f"{API_BASE}/v1/audio/generations",
+    headers=HEADERS,
+    json={
+        "model": "seed-audio-1.5",
+        "scenario": "text-reading",
+        "voice_id": "7595864320450236969",
+        "prompt": "清晨的阳光洒进窗台，今天我们将一起探索多模态音频创作的新可能。",
+    },
+    timeout=30,
+)
+submit_resp.raise_for_status()
+task_id = submit_resp.json()["data"][0]["task_id"]
+print("Submitted task:", task_id)
+
+# 2. Poll task status (recommended: every 3-5s)
+while True:
+    time.sleep(4)
+    poll_resp = requests.get(
+        f"{API_BASE}/v1/audio/tasks/{task_id}",
+        headers=HEADERS,
+        timeout=30,
+    )
+    poll_resp.raise_for_status()
+    task = poll_resp.json()["data"]
+    print(f"Status: {task['status']} ({task.get('progress', 0)}%)")
+
+    if task["status"] == "completed":
+        audio_info = task["result"]["audios"][0]
+        print("Audio URL:", audio_info["url"])
+        print("Billing seconds:", task["usage"]["billing_seconds"])
+        audio_bytes = requests.get(audio_info["url"], timeout=60).content
+        with open("output.mp3", "wb") as f:
+            f.write(audio_bytes)
+        break
+    if task["status"] == "failed":
+        raise RuntimeError(f"Task failed: {task.get('error')}")
+```
+
+</Tab>
+</Tabs>
+
+### Submission Response
+
+```json
+{
+  "code": 200,
+  "data": [
+    {
+      "status": "submitted",
+      "task_id": "task_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ]
+}
+```
+
+## 2. Poll Task Status
+
+```bash
+curl "https://api.klong.lat/v1/audio/tasks/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+```
+
+### Status Values
+
+| `data.status` | Meaning |
+| --- | --- |
+| `pending` | Queued |
+| `processing` | Generating or staging audio output (progress holds at `95` during staging) |
+| `completed` | Generation and billing settlement finished; download from `data.result.audios[0].url` |
+| `failed` | Generation failed or timed out; see `data.error.message` (pre-deducted quota is refunded automatically) |
+
+### Completed Response Example
+
+```json
+{
+  "code": 200,
+  "data": {
+    "id": "task_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "task_id": "task_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "model": "seed-audio-1.5",
+    "scenario": "text-reading",
+    "status": "completed",
+    "progress": 100,
+    "created": 1796291637,
+    "completed_at": 1796291732,
+    "result": {
+      "audios": [
+        {
+          "url": "https://api.klong.lat/v1/tasks/task_xxx/artifacts/audio/content?...",
+          "duration": 13.06
+        }
+      ]
+    },
+    "usage": {
+      "output_audio_duration": 13.06,
+      "billing_seconds": 14,
+      "seconds": 14,
+      "audio_count": 1
+    }
+  }
+}
+```
+
+### Failed Response Example
+
+```json
+{
+  "code": 200,
+  "data": {
+    "id": "task_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "task_id": "task_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "model": "seed-audio-1.5",
+    "scenario": "text-reading",
+    "status": "failed",
+    "progress": 100,
+    "error": {
+      "code": "task_failed",
+      "type": "task_failed",
+      "message": "Audio generation failed"
+    }
+  }
+}
+```
+
+## 3. Download Audio Content
+
+You can either download directly from the pre-signed `data.result.audios[0].url` returned in the polling response (no auth header needed), or call `/content` with your Bearer token:
+
+```bash
+curl -L "https://api.klong.lat/v1/audio/tasks/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp3
+```
+
+Once completed, `/content` responds with HTTP `302` redirecting to the gateway audio stream and supports `Range` requests for seeking.
+
+## 4. Available Voices (143 Total)
+
+Always pass `voice_id` as a string. Required for `text-reading`; optional for `omni-dubbing`.
+
+| # | Voice Name | `voice_id` | Gender | Age | Language | Style |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | 动漫海绵 | `6954271730848240136` | — | — | — | — |
+| 2 | 天津小哥 | `7023305056589976095` | — | — | — | — |
+| 3 | 黛玉 | `7203252693555483196` | — | — | — | — |
+| 4 | 台湾男生 | `7200262470802346557` | — | — | — | — |
+| 5 | 懒小羊 | `7236944067072889405` | — | — | — | — |
+| 6 | 猴哥 | `7236944659547689531` | — | — | — | — |
+| 7 | 活泼女声 | `7366933865698431515` | — | — | — | — |
+| 8 | 开朗学长 | `7382879228393427493` | — | — | — | — |
+| 9 | 紫薇 | `7281175385486660155` | — | — | — | — |
+| 10 | 华妃 | `7360900412167164470` | — | — | — | — |
+| 11 | 妩媚女声 | `7459778019725414962` | — | — | — | — |
+| 12 | 活泼女孩 | `7462472428438950452` | — | — | — | — |
+| 13 | 生动解说 | `7592679314714268186` | — | — | — | — |
+| 14 | 精品有声书 | `7592679474223649318` | — | — | — | — |
+| 15 | 桃花庵主 | `7595496872207192627` | 男 | 中年 | 中文方言 | 情景演绎 |
+| 16 | 猪猪侠 | `7595864865109971499` | 男 | 少年 | 普通话 | 知名 IP |
+| 17 | 灵动女声 | `7595874585833116170` | 女 | 青年 | 普通话 | 广告口播 |
+| 18 | 苏感低音 | `7595864590013960747` | 男 | 中年 | 普通话 | 情景演绎 |
+| 19 | 乌萨七 | `7595864815097090566` | 男 | 少年 | 普通话 | 知名 IP |
+| 20 | 唐僧 | `7595864466315547142` | 男 | 中年 | 普通话 | 知名 IP |
+| 21 | 厚实男声 | `7595864918235025961` | 男 | 中年 | 普通话 | 适合旁白 |
+| 22 | 阳光美眉 | `7595864529204941348` | 女 | 青年 | 普通话 | 适合旁白 |
+| 23 | 和蔼奶奶 | `7595874438051009050` | 女 | 老年 | 普通话 | 情景演绎 |
+| 24 | 派星星 | `7595861679376699931` | 男 | 少年 | 普通话 | 知名 IP |
+| 25 | 佩奇猪 | `7595861557599277618` | 女 | 少年 | 普通话 | 知名 IP |
+| 26 | 萌娃百科 | `7595860804197421594` | 男 | 幼儿 | 普通话 | 适合旁白 |
+| 27 | 磁性男主播 | `7595862660667675178` | 男 | 青年 | 中文方言 | 广告口播 |
+| 28 | 清醒语录 | `7595863083214443014` | 女 | 青年 | 普通话 | 广告口播 |
+| 29 | 甜美软妹 | `7595864041617101353` | 女 | 青年 | 普通话 | 情景演绎 |
+| 30 | 小八酱 | `7595864734746808895` | 男 | 少年 | 普通话 | 知名 IP |
+| 31 | 如来 | `7595860952910664219` | 男 | 中年 | 普通话 | 知名 IP |
+| 32 | 天津小哥 | `7595861929160086062` | 男 | 青年 | 中文方言 | 情景演绎 |
+| 33 | 沉稳解说Pro | `7595864320450236969` | 男 | 中年 | 普通话 | 适合旁白 |
+| 34 | 文静学姐 | `7595864392411910710` | 女 | 青年 | 普通话 | 适合旁白 |
+| 35 | 做作夹子音 | `7595860655865860658` | 女 | 青年 | 普通话 | 情景演绎 |
+| 36 | 暖心学姐 | `7595863981525307945` | 女 | 青年 | 普通话 | 情景演绎 |
+| 37 | 雄厚配音 | `7595863434084749830` | 男 | 中年 | 普通话 | 适合旁白 |
+| 38 | 猴哥 | `7595861617552658970` | 男 | 青年 | 普通话 | 情景演绎 |
+| 39 | 端庄女声 | `7595863846460330550` | 女 | 青年 | 普通话 | 适合旁白 |
+| 40 | 开朗学长 | `7595864247540650539` | 男 | 青年 | 普通话 | 情景演绎 |
+| 41 | 熊爸爸讲故事 | `7595862889072693802` | 男 | 中年 | 普通话 | 适合旁白 |
+| 42 | 皇上 | `7595861870636962350` | 男 | 中年 | 普通话 | 知名 IP |
+| 43 | 奶萌男宝 | `7595863496596656659` | 男 | 少年 | 普通话 | 情景演绎 |
+| 44 | 调皮公主 | `7595864107316679222` | 女 | 少年 | 普通话 | 情景演绎 |
+| 45 | 温柔女声 | `7595874500562915867` | 女 | 青年 | 普通话 | 广告口播 |
+| 46 | 流畅女声 | `7595863207604916772` | 女 | 青年 | 普通话 | 适合旁白 |
+| 47 | 活泼女孩 | `7595874379712434715` | 女 | 青年 | 普通话 | 情景演绎 |
+| 48 | 春日部姐姐 | `7595860875005661747` | 女 | 青年 | 中文方言 | 情景演绎 |
+| 49 | 台湾腔甜妹 | `7595862579407229467` | 女 | 青年 | 中文方言 | 情景演绎 |
+| 50 | 知性熟女 | `7595863924013011498` | 女 | 中年 | 普通话 | 广告口播 |
+| 51 | 超萌小奶音 | `7595863683868135999` | 女 | 幼儿 | 普通话 | 情景演绎 |
+| 52 | 华妃 | `7595859597395497523` | 女 | 青年 | 普通话 | 知名 IP |
+| 53 | 正义勇士 | `7595859507083743771` | 男 | 青年 | 普通话 | 情景演绎 |
+| 54 | 真人播客男 | `7595863320662381099` | 男 | 少年 | 中文方言 | 情景演绎 |
+| 55 | 儿童绘本 | `7595862828058153514` | 女 | 青年 | 普通话 | 适合旁白 |
+| 56 | 活泼女声 | `7595863379848204806` | 女 | 青年 | 普通话 | 广告口播 |
+| 57 | 搞怪鸭子嗓 | `7595864981745177142` | 男 | 少年 | 普通话 | 情景演绎 |
+| 58 | 少女心事 | `7595864679474270774` | 女 | 青年 | 普通话 | 适合旁白 |
+| 59 | 软萌童声 | `7595863749165060649` | 女 | 幼儿 | 普通话 | 情景演绎 |
+| 60 | 真人播客女 | `7595863017200292406` | — | — | — | — |
+| 61 | 慵懒男声 | `7595865041291711018` | 男 | 青年 | 普通话 | 情景演绎 |
+| 62 | 黛玉 | `7595861737924989478` | 女 | 青年 | 普通话 | 知名 IP |
+| 63 | 神厨老佛爷 | `7595859998249325102` | 女 | 中年 | 普通话 | 知名 IP |
+| 64 | 蜡笔小妮 | `7595860372582568486` | 女 | 少年 | 中文方言 | 知名 IP |
+| 65 | 九小月 | `7595861420424565257` | 女 | 青年 | 普通话 | 情景演绎 |
+| 66 | 懒小羊 | `7595861498145018394` | 男 | 少年 | 普通话 | 知名 IP |
+| 67 | 情感语录 | `7595860717295637001` | 女 | 青年 | 普通话 | 适合旁白 |
+| 68 | 台湾男生 | `7595861814085161523` | 男 | 青年 | 中文方言 | 情景演绎 |
+| 69 | 娇弱女 | `7596773300513018395` | 女 | 青年 | 普通话 | 多情感 |
+| 70 | 温柔软妹 | `7597330727050416666` | 女 | 青年 | 普通话 | 多情感 |
+| 71 | 含蓄女声 | `7597330555054592521` | 女 | 青年 | 普通话 | 多情感 |
+| 72 | TVB女声Pro | `7597329815800123954` | 女 | 青年 | 普通话 | 多情感 |
+| 73 | 低沉大叔 | `7597329680416379419` | 男 | 中年 | 普通话 | 多情感 |
+| 74 | 憨萌福娃 | `7597330126698713609` | 男 | 少年 | 普通话 | 多情感 |
+| 75 | 聪慧胖仔 | `7597330240997691950` | 男 | 青年 | 普通话 | 多情感 |
+| 76 | 爽快小哥 | `7597329730446037550` | 男 | 青年 | 普通话 | 多情感 |
+| 77 | 飒爽少侠 | `7597329616751039026` | 男 | 青年 | 普通话 | 多情感 |
+| 78 | 明媚女声 | `7597330622431892014` | 女 | 青年 | 普通话 | 多情感 |
+| 79 | 孤傲公子 | `7597005810589241865` | 男 | 青年 | 普通话 | 多情感 |
+| 80 | 猴哥 | `7597330443867787822` | 男 | 中年 | 普通话 | 多情感 |
+| 81 | 冷酷女生 | `7597006330401919515` | 女 | 青年 | 普通话 | 多情感 |
+| 82 | 温婉女生 | `7597005988335456818` | 女 | 青年 | 普通话 | 多情感 |
+| 83 | 狐媚姐姐 | `7597329385917518345` | 女 | 青年 | 普通话 | 多情感 |
+| 84 | 皇上 | `7597006062675300874` | 男 | 中年 | 普通话 | 多情感 |
+| 85 | 优雅女声 | `7597329485985223214` | 女 | 青年 | 普通话 | 多情感 |
+| 86 | 纯净女声 | `7597329938055696906` | 女 | 青年 | 普通话 | 多情感 |
+| 87 | 成熟御姐 | `7597329155633451558` | 女 | 中年 | 普通话 | 多情感 |
+| 88 | 老实小哥 | `7597005874686595594` | 男 | 青年 | 普通话 | 多情感 |
+| 89 | 暖心哥哥 | `7597005607765283378` | 男 | 青年 | 普通话 | 多情感 |
+| 90 | 阳光小男孩 | `7597330049687097866` | 男 | 少年 | 普通话 | 多情感 |
+| 91 | 将门女将 | `7597329213435154971` | 女 | 青年 | 普通话 | 多情感 |
+| 92 | 邻居阿姨 | `7597004797014708745` | 女 | 中年 | 普通话 | 多情感 |
+| 93 | 成熟总裁 | `7597006244389327411` | 男 | 中年 | 普通话 | 多情感 |
+| 94 | 稳重男声 | `7597005026761904690` | 男 | 中年 | 普通话 | 多情感 |
+| 95 | 开朗男大 | `7597005676115661321` | 男 | 青年 | 普通话 | 多情感 |
+| 96 | 八戒Pro | `7597330350674547251` | 男 | 中年 | 普通话 | 多情感 |
+| 97 | 清润女声 | `7597004927570809390` | 女 | 青年 | 普通话 | 多情感 |
+| 98 | 低音炮 | `7597329882745410057` | 男 | 青年 | 普通话 | 多情感 |
+| 99 | 甜软萌妹 | `7597005101122720306` | 女 | 青年 | 普通话 | 多情感 |
+| 100 | 正气女声 | `7597009953852756490` | 女 | 青年 | 普通话 | 多情感 |
+| 101 | 气质阿姨 | `7597006172771586569` | 女 | 中年 | 普通话 | 多情感 |
+| 102 | 清甜女声 | `7597004609592234522` | 女 | 青年 | 普通话 | 多情感 |
+| 103 | 深夜博客 | `7597328904042320394` | 男 | 青年 | 普通话 | 多情感 |
+| 104 | 蜡笔小新 | `7597330401786335790` | 男 | 少年 | 普通话 | 多情感 |
+| 105 | 严厉大叔 | `7597004543045407241` | 男 | 中年 | 普通话 | 多情感 |
+| 106 | 紫薇 | `7597330495910711854` | 女 | 青年 | 普通话 | 多情感 |
+| 107 | 豪放男子 | `7597004865990038067` | 男 | 中年 | 普通话 | 多情感 |
+| 108 | 黛玉 | `7597330678136443418` | 女 | 青年 | 普通话 | 多情感 |
+| 109 | 傲娇霸总 | `7597005746466722330` | 男 | 中年 | 普通话 | 多情感 |
+| 110 | 英气飒姐 | `7597328708042494473` | 女 | 青年 | 普通话 | 多情感 |
+| 111 | 随性男声 | `7597003746723238426` | 男 | 青年 | 普通话 | 多情感 |
+| 112 | 糯音女孩 | `7597330191790117427` | 女 | 少年 | 普通话 | 多情感 |
+| 113 | 清冷女主 | `7597006397452063270` | 女 | 青年 | 普通话 | 多情感 |
+| 114 | 冷酷哥哥 | `7597004070573838875` | 男 | 青年 | 普通话 | 多情感 |
+| 115 | 妩媚熟女 | `7597328596478202419` | 女 | 青年 | 普通话 | 多情感 |
+| 116 | 权威精英男 | `7597329550942409254` | 男 | 青年 | 普通话 | 多情感 |
+| 117 | 严肃大叔 | `7597004144729133614` | 男 | 中年 | 普通话 | 多情感 |
+| 118 | 呆萌小男孩 | `7597329321715307035` | 男 | 少年 | 普通话 | 多情感 |
+| 119 | 威严老爷子 | `7597328986699469338` | 男 | 老年 | 普通话 | 多情感 |
+| 120 | 软糯少女音 | `7597005358120309275` | 女 | 少年 | 普通话 | 多情感 |
+| 121 | 妩媚女声 | `7597005254638440987` | 女 | 青年 | 普通话 | 多情感 |
+| 122 | 磁性嗓音 | `7597004217466753545` | 男 | 中年 | 普通话 | 多情感 |
+| 123 | 温和女声 | `7597004476456636938` | 女 | 青年 | 普通话 | 多情感 |
+| 124 | 硬朗大爷 | `7597003695544341019` | 男 | 中年 | 普通话 | 多情感 |
+| 125 | 霸气帝王 | `7597003643388170762` | 男 | 中年 | 普通话 | 多情感 |
+| 126 | 慈祥奶奶 | `7597328834844693001` | 女 | 老年 | 普通话 | 多情感 |
+| 127 | 清亮男声Pro | `7597005173025673755` | 男 | 青年 | 普通话 | 多情感 |
+| 128 | 乖巧男孩 | `7597004393837236774` | 男 | 少年 | 普通话 | 多情感 |
+| 129 | 乖巧萌妹 | `7597003375837712942` | 女 | 青年 | 普通话 | 多情感 |
+| 130 | 爽朗学长 | `7597004281639604774` | 男 | 青年 | 普通话 | 多情感 |
+| 131 | 亲切伯伯 | `7597004714751824422` | 男 | 中年 | 普通话 | 多情感 |
+| 132 | 正直哥哥 | `7597002981493445170` | 男 | 青年 | 普通话 | 多情感 |
+| 133 | 动漫海绵 | `7597330306718241290` | 男 | 少年 | 普通话 | 多情感 |
+| 134 | 沉稳大叔 | `7597003587289354761` | 男 | 中年 | 普通话 | 多情感 |
+| 135 | 直爽女大 | `7597003459665072686` | 女 | 青年 | 普通话 | 多情感 |
+| 136 | 逗趣男声 | `7597002881593512458` | 男 | 青年 | 普通话 | 多情感 |
+| 137 | 慈祥爷爷 | `7597005479771902515` | 男 | 老年 | 普通话 | 多情感 |
+| 138 | 温柔叔叔 | `7597005419134849587` | 男 | 中年 | 普通话 | 多情感 |
+| 139 | 优柔公子 | `7597003296930271790` | 男 | 青年 | 普通话 | 多情感 |
+| 140 | 自信男声 | `7597003523200389670` | 男 | 青年 | 普通话 | 多情感 |
+| 141 | 灵动甜妹 | `7597329046812234250` | 女 | 青年 | 普通话 | 多情感 |
+| 142 | 奶萌少女 | `7597004340745736750` | 女 | 青年 | 普通话 | 多情感 |
+| 143 | 天真妹妹 | `7597003244434362926` | 女 | 青年 | 普通话 | 多情感 |

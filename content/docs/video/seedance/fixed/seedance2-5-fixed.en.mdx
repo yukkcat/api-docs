@@ -1,0 +1,134 @@
+---
+title: "seedance2.5-fixed"
+description: "Seedance 2.5 flagship pure flat-rate model: 4–30s fixed 720P at $5.50/clip with zero ref-video surcharge, 50 multimodal refs, 21:9, generate_audio, and seed."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seedance2.5-fixed` is the flagship **pure flat-rate** Seedance 2.5 model: **`$5.50 / clip`** for `4–30s` at `720p` with **zero reference-video surcharge**, supporting 50 multimodal references, `21:9`, `generate_audio`, and `seed`.
+
+- **True `$5.50 / clip` flat rate**: Same price for `4–30s`, with **zero reference-video surcharge**.
+- **Full 50 multimodal references**: Up to `30` images + `10` videos + `10` audios (total ≤ `50`) and `15,000`-char prompts.
+- **Supports `generate_audio` & `seed`**: Includes audio toggle, deterministic seed, and all 6 ratios incl. `21:9`.
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Seedance Series Guide](/en/docs/video/seedance) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `seedance2.5-fixed` |
+| Billing | **Pure flat rate per clip (no ref-video surcharge)** |
+| Duration | `4–30` integer seconds flat rate (default `5s`) |
+| Resolution | Fixed `720p` (`480p` auto-upgrades to `720p`) |
+| Aspect Ratios | 6 fixed ratios: `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| Reference Limits | Up to `30` images + `10` videos + `10` audios (total ≤ `50`) |
+| Extra Parameters | Supports `generate_audio` and `seed` |
+| Keyframes / Edit / Extend | Not supported (`generate` only) |
+| Max Prompt Length | `15,000` characters |
+
+### Pricing
+
+| Resolution | Flat Price (4–30s) | Ref Video Surcharge | Effective 30s Rate |
+| --- | --- | --- | --- |
+| `720P` | **`$5.50 / clip`** | **None (Free)** | `$0.18 / s` |
+
+- Fixed `$5.50 / clip` regardless of reference video usage; 100% auto-refund on failure.
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['21:9 Widescreen Long Clip', 'Multimodal (Zero Ref Surcharge)']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-fixed",
+    "prompt": "Have @图片1 character turn and smile on a rainy neon street, cinematic tracking shot",
+    "seconds": 25,
+    "aspect_ratio": "21:9",
+    "reference_images": ["https://example.com/character.jpg"],
+    "seed": 42
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5-fixed",
+    "prompt": "Keep @图1 character consistent, mirror @视频1 camera track with @音频1 soundtrack",
+    "seconds": 30,
+    "aspect_ratio": "16:9",
+    "reference_images": ["https://example.com/character.png"],
+    "reference_videos": ["https://example.com/camera_ref.mp4"],
+    "reference_audios": ["https://example.com/score.mp3"]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `seedance2.5-fixed` |
+| `prompt` | string | Yes | Up to `15000` chars |
+| `seconds` / `duration` | integer | No | `4–30` integer seconds flat rate (default `5`) |
+| `resolution` | string | No | Fixed `720p` |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| `generate_audio` | boolean | No | Optional native audio toggle |
+| `seed` | integer | No | Optional seed |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `30` images + `10` videos + `10` audios (total ≤ `50`, ref videos free) |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 keyframes / edit / extend not supported`: Standard generation only.
+- `401` / `403`: Verify your `视频分组` API key.

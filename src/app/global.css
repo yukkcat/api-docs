@@ -78,3 +78,61 @@ html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
 }
+
+/* Fix Fumadocs table clipping: move border/radius/scroll to outer wrapper and keep columns readable */
+.fd-table-scroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-fd-muted-foreground) 38%, transparent) transparent;
+}
+
+.fd-table-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.fd-table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fd-table-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-fd-muted-foreground) 35%, transparent);
+  border-radius: 9999px;
+}
+
+.fd-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--color-fd-muted-foreground) 55%, transparent);
+}
+
+.fd-table-scroll > table {
+  width: max-content !important;
+  min-width: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.fd-table-scroll > table th {
+  white-space: nowrap;
+  word-break: keep-all;
+  padding: 0.625rem 0.875rem !important;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+.fd-table-scroll > table td {
+  padding: 0.625rem 0.875rem !important;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  vertical-align: top;
+  max-width: 26rem;
+  overflow-wrap: break-word;
+}
+
+.fd-table-scroll > table code {
+  white-space: nowrap;
+}

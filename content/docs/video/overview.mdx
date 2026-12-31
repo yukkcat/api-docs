@@ -1,17 +1,17 @@
 ---
-title: 统一视频接口总览（一文通调全系 27 款）
+title: 接口总览
 description: 使用一套标准 OpenAI 异步视频接口与单个「视频分组」令牌，无缝调用全站全部 27 款主流视频生成与超分模型（含首尾帧控制、视频编辑延长、多参考图、参考视频与 2 倍超分完整实例）
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-小恐龙 API 已将全站 **27 款视频大模型**（Google Gemini Omni 1.2 Flash、即梦 Seedance 全系 14 款含 2.0/2.5/2.6 按秒、2.5/2.6 经济长片与按条一口价系列、快手可灵 Kling 4.5、PixVerse V7 60s 2K、通义万相 Wan 3.0 & HappyWan 45s 全系 4 款含满血编辑延长版、xAI Grok Imagine 1.5、MiniMax H3、MAGI 2.5 & MAGI-2、Muse Video 以及 **2 倍视频超分**）完全统一到同一套标准 **OpenAI 视频接口（`/v1/videos`）** 与同一个 **`视频分组`** 下：
+小恐龙 API 已将全站 **27 款视频大模型**（Google Gemini Omni 1.2 Flash、即梦 Seedance 全系 14 款含 2.0/2.5/2.6 按秒、2.5/2.6 特惠与按条一口价系列、快手可灵 Kling 4.5、PixVerse V7 60s 2K、通义万相 Wan 3.0 & HappyWan 45s 全系 4 款含满血编辑延长版、xAI Grok Imagine 1.5、MiniMax H3、MAGI 2.5 & MAGI-2、Muse Video 以及 **2 倍视频超分**）完全统一到同一套标准 **OpenAI 视频接口（`/v1/videos`）** 与同一个 **`视频分组`** 下：
 
 - **单令牌通调**：创建一个 `视频分组` 的 API Key，即可调用全站所有视频模型，切换模型只需修改请求中的 `"model"` 字段（`gemini-omni-1.2-flash` 同时额外兼容 Google 官方 `/v1beta/interactions` 与 `:predictLongRunning` 协议）。
-- **统一命名规范**：全站遵循**「无后缀 / `-eco` = 按秒计费，`-fixed` 后缀 = 按条一口价」**标准，语义清晰、永不混淆。
+- **统一命名规范**：全站遵循 **无后缀 / `-eco` = 按秒计费，`-fixed` 后缀 = 按条一口价** 标准，语义清晰、永不混淆。
 - **免公网图床**：全系 27 款模型均支持 **`multipart/form-data` 本地文件直传**（图片、`.mp4`/`.mov` 视频、`.mp3`/`.wav` 音频）；视频生成模型另支持 **`Data URL` / 原始 `Base64`** 与 `https://` 公网链接。
 - **失败 100% 自动退费**：参数校验不通过不扣费；生成失败或触发审核拦截系统自动全额退回预扣额度。
-- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载最新官方插件（`v1.19.0`，适配最新版 New API `v1.0.0-rc.52`），2 分钟接入全系 27 款模型。
+- **下游同业分销友好**：如果你是下游 **New API 站长**，可直接前往 [下游 New API 站长一键对接插件](/docs/video/new-api-plugin) 下载最新官方插件（`v1.19.3`，适配最新版 New API `v1.0.0-rc.52`），2 分钟接入全系 27 款模型。
 
 ## 统一接口地址与认证
 
@@ -38,7 +38,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | `seedance2.0` | `4-15s` | `480p` / `720p` / `1080p` / `4k` | **最多 9 张** | **最多 3 段** (`480p/720p`) | **最多 3 段** (总计 ≤ 12) | **支持**（需传 `Auto` 或 `adaptive`） | **支持**（`480p/720p`，1 段源视频） |
 | `seedance2.0-fast` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** | **最多 3 段** (总计 ≤ 12) | 当前接口暂未开放尾帧（支持单/多图引导） | **支持**（`480p/720p`，1 段源视频） |
 | `seedance2.0-mini` | `4-15s` | `480p` / `720p` | **最多 9 张** | **最多 3 段** | **最多 3 段** (总计 ≤ 12) | 当前接口暂未开放尾帧（支持单/多图引导） | **支持**（`480p/720p`，1 段源视频） |
-| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **最多 30 张** | **最多 10 段**（全档位含 1080P/4K） | **最多 10 段** (总计 ≤ 50) | **支持**（原生过人脸；首帧或首尾帧过渡，最高 `4k`） | **支持**（全档位含 1080P/4K，1 段源视频） |
+| `seedance2.5` | `4-30s` | `480p` / `720p` / `1080p` / `4k` | **最多 30 张** | **最多 10 段**（全档位含 1080P/4K） | **最多 10 段** (总计 ≤ 50) | **支持**（原生过人脸；首尾帧最高 `4k`；**独家 480P 样片 → 1080P/4K 升级 `draft_task_id`**） | **支持**（全档位含 1080P/4K，1 段源视频） |
 | `seedance2.6` | `4-30s` | `720p` / `1080p` / `4k` | **最多 30 张** | **最多 10 段**（全档位含 1080P/4K） | **最多 10 段** (总计 ≤ 50) | **支持**（首帧或首尾帧过渡；6 种固定画幅，不支持 `adaptive`） | **支持**（全档位 `edit` / `extend`，可搭参考图/音） |
 | `seedance2.6-flash` | `4-30s` | `480p` / `720p` / `1080p` | **最多 10 张** | **最多 5 段**（全档位含 1080P） | **最多 5 段** (总计 ≤ 20) | **支持**（首帧或首尾帧过渡；6 种固定画幅，不支持 `adaptive`） | **支持**（全档位 `edit` / `extend`，可搭参考图/音） |
 | `seedance2.5-flash` | `4-30s` | `480p` / `720p` | **最多 30 张** | **最多 10 段** | **最多 10 段** (总计 ≤ 50) | 不支持首尾帧（支持 `@图1/@视频1` 编排） | **支持**（`480p/720p`，1 段源视频） |
@@ -67,38 +67,38 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 | 模型名称 (`model`) | 时长范围 | 360P / 480P | 720P / 768P | 1080P / 1088P | 2K / 4K | 参考视频附加 | 详情文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `muse-video` | `4-30s` | - | **`$0.05/秒`** (原生 720P 全 6 画幅) | - | - | 无附加 | [Muse 2.0 详解](/docs/video/muse) |
-| `gemini-omni-1.2-flash` | `3-15s` | `$0.05/秒` (360P) | `$0.09/秒` (720P) | `$0.14/秒` (1080P) | `$0.29/秒` (4K) | 无附加 | [Gemini Omni 详解](/docs/video/gemini) |
-| `grok-imagine-video-1.5` | `1-15s` | `$0.06/秒` | `$0.08/秒` (720P) | `$0.12/秒` (1080P) | - | 无附加 | [Grok 详解](/docs/video/grok) |
-| `minimax-h3` | `2-30s` | `$0.05/秒` | `$0.07/秒` (768P) | `$0.15/秒` (1088P) | - | 无附加 | [MiniMax H3 详解](/docs/video/h3) |
-| `seedance2.0-mini` | `4-15s` | `$0.08/秒` | `$0.15/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
-| `pixverse-v7` | `4-60s` | `$0.14/秒` | `$0.20/秒` (720P) | `$0.33/秒` (1080P) | `$0.57/秒` (2K) | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [PixVerse V7 详解](/docs/video/pixverse) |
-| `happywan` | `4-45s` | `$0.11/秒` | `$0.20/秒` (720P) | `$0.40/秒` (1080P) | - | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [Wan & HappyWan 详解](/docs/video/wan) |
-| `happywan-官方满血` | `4-45s` / `-1` | `$0.16/秒` | `$0.30/秒` (720P) | `$0.60/秒` (1080P) | - | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收；支持 `edit`/`extend`） | [Wan & HappyWan 详解](/docs/video/wan) |
-| `seedance2.0-fast` | `4-15s` | `$0.15/秒` | `$0.20/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
-| `wan-3.0` | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 无附加 | [Wan & HappyWan 详解](/docs/video/wan) |
-| `seedance2.0` | `4-15s` | `$0.20/秒` | `$0.30/秒` (720P) | `$0.95/秒` (1080P) | `$2.21/秒` (4K) | 无附加 | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.5-flash` | `4-30s` | `$0.20/秒` | `$0.30/秒` (720P) | - | - | 无附加 | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.5` | `4-30s` | `$0.30/秒` (普通)<br />`$0.37/秒` (含参考视频) | `$0.47/秒` (普通)<br />`$0.66/秒` (含参考视频) | `$1.20/秒` (普通)<br />`$1.74/秒` (含参考视频) | `$2.87/秒` (4K 普通)<br />`$4.24/秒` (4K 含参考视频) | 仅按输出秒数 × 参考视频档单价（不加参考视频秒数） | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.6` | `4-30s` | - | `$0.44/秒` (普通)<br />`$0.77/秒` (含参考视频) | `$1.61/秒` (普通)<br />`$2.72/秒` (含参考视频) | `$2.54/秒` (4K 普通)<br />`$4.29/秒` (4K 含参考视频) | 仅按输出秒数 × 参考视频档单价（不加参考视频秒数） | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.6-flash` | `4-30s` | `$0.09/秒` (普通)<br />`$0.13/秒` (含参考视频) | `$0.18/秒` (普通)<br />`$0.27/秒` (含参考视频) | `$0.53/秒` (普通)<br />`$0.76/秒` (含参考视频) | - | 仅按输出秒数 × 参考视频档单价（不加参考视频秒数） | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.5-eco` | `10-30s` | **`$0.18/秒`** | **`$0.33/秒`** (720P) | **`$1.04/秒`** (1080P) | - | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [Seedance 详解](/docs/video/seedance) |
-| `seedance2.6-eco` | `10-30s` | - | **`$0.33/秒`** (720P) | **`$0.98/秒`** (1080P) | **`$1.43/秒`** (4K) | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [Seedance 详解](/docs/video/seedance) |
-| `kling-4.5` | `4-45s` | `$0.30/秒` (样片) | - | `$0.75/秒` (1080P 正片) | - | 无附加 | [Kling 4.5 详解](/docs/video/kling) |
-| `视频超分` | 按原片实测时长 | **`$0.05/秒`**（全分辨率统一 2× 超分） | 同左 | 同左 | 同左 | 无附加 | [视频超分详解](/docs/video/upscale) |
+| [`muse-video`](/docs/video/muse) | `4-30s` | - | **`$0.05/秒`** (原生 720P 全 6 画幅) | - | - | 无附加 | [查看详情](/docs/video/muse) |
+| [`gemini-omni-1.2-flash`](/docs/video/gemini) | `3-15s` | `$0.05/秒` (360P) | `$0.09/秒` (720P) | `$0.14/秒` (1080P) | `$0.29/秒` (4K) | 无附加 | [查看详情](/docs/video/gemini) |
+| [`grok-imagine-video-1.5`](/docs/video/grok) | `1-15s` | `$0.06/秒` | `$0.08/秒` (720P) | `$0.12/秒` (1080P) | - | 无附加 | [查看详情](/docs/video/grok) |
+| [`minimax-h3`](/docs/video/h3) | `2-30s` | `$0.05/秒` | `$0.07/秒` (768P) | `$0.15/秒` (1088P) | - | 无附加 | [查看详情](/docs/video/h3) |
+| [`seedance2.0-mini`](/docs/video/seedance/per-second/seedance2-0-mini) | `4-15s` | `$0.08/秒` | `$0.15/秒` (720P) | - | - | 无附加 | [查看详情](/docs/video/seedance/per-second/seedance2-0-mini) |
+| [`pixverse-v7`](/docs/video/pixverse) | `4-60s` | `$0.14/秒` | `$0.20/秒` (720P) | `$0.33/秒` (1080P) | `$0.57/秒` (2K) | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [查看详情](/docs/video/pixverse) |
+| [`happywan`](/docs/video/wan-series/happywan) | `4-45s` | `$0.11/秒` | `$0.20/秒` (720P) | `$0.40/秒` (1080P) | - | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [查看详情](/docs/video/wan-series/happywan) |
+| [`happywan-官方满血`](/docs/video/wan-series/happywan-full) | `4-45s` / `-1` | `$0.16/秒` | `$0.30/秒` (720P) | `$0.60/秒` (1080P) | - | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收；支持 `edit`/`extend`） | [查看详情](/docs/video/wan-series/happywan-full) |
+| [`seedance2.0-fast`](/docs/video/seedance/per-second/seedance2-0-fast) | `4-15s` | `$0.15/秒` | `$0.20/秒` (720P) | - | - | 无附加 | [查看详情](/docs/video/seedance/per-second/seedance2-0-fast) |
+| [`wan-3.0`](/docs/video/wan-series/wan-3-0) | `2-30s` | `$0.17/秒` | `$0.38/秒` (720P) | `$0.62/秒` (1080P) | - | 无附加 | [查看详情](/docs/video/wan-series/wan-3-0) |
+| [`seedance2.0`](/docs/video/seedance/per-second/seedance2-0) | `4-15s` | `$0.20/秒` | `$0.30/秒` (720P) | `$0.95/秒` (1080P) | `$2.21/秒` (4K) | 无附加 | [查看详情](/docs/video/seedance/per-second/seedance2-0) |
+| [`seedance2.5-flash`](/docs/video/seedance/per-second/seedance2-5-flash) | `4-30s` | `$0.20/秒` | `$0.30/秒` (720P) | - | - | 无附加 | [查看详情](/docs/video/seedance/per-second/seedance2-5-flash) |
+| [`seedance2.5`](/docs/video/seedance/per-second/seedance2-5) | `4-30s` | `$0.30/秒` (普通)<br />`$0.37/秒` (含参考视频) | `$0.47/秒` (普通)<br />`$0.66/秒` (含参考视频) | `$1.20/秒` (普通)<br />`$1.74/秒` (含参考视频) | `$2.87/秒` (4K 普通)<br />`$4.24/秒` (4K 含参考视频) | 仅按输出秒数 × 参考视频档单价（支持 480P 样片 → 1080P/4K 升级） | [查看详情](/docs/video/seedance/per-second/seedance2-5) |
+| [`seedance2.6`](/docs/video/seedance/per-second/seedance2-6) | `4-30s` | - | `$0.44/秒` (普通)<br />`$0.77/秒` (含参考视频) | `$1.61/秒` (普通)<br />`$2.72/秒` (含参考视频) | `$2.54/秒` (4K 普通)<br />`$4.29/秒` (4K 含参考视频) | 仅按输出秒数 × 参考视频档单价（不加参考视频秒数） | [查看详情](/docs/video/seedance/per-second/seedance2-6) |
+| [`seedance2.6-flash`](/docs/video/seedance/per-second/seedance2-6-flash) | `4-30s` | `$0.09/秒` (普通)<br />`$0.13/秒` (含参考视频) | `$0.18/秒` (普通)<br />`$0.27/秒` (含参考视频) | `$0.53/秒` (普通)<br />`$0.76/秒` (含参考视频) | - | 仅按输出秒数 × 参考视频档单价（不加参考视频秒数） | [查看详情](/docs/video/seedance/per-second/seedance2-6-flash) |
+| [`seedance2.5-eco`](/docs/video/seedance/eco/seedance2-5-eco) | `10-30s` | **`$0.18/秒`** | **`$0.33/秒`** (720P) | **`$1.04/秒`** (1080P) | - | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [查看详情](/docs/video/seedance/eco/seedance2-5-eco) |
+| [`seedance2.6-eco`](/docs/video/seedance/eco/seedance2-6-eco) | `10-30s` | - | **`$0.33/秒`** (720P) | **`$0.98/秒`** (1080P) | **`$1.43/秒`** (4K) | **额外叠加收费**：按参考视频实测秒数另计（与同档生成单价相同，未传不收） | [查看详情](/docs/video/seedance/eco/seedance2-6-eco) |
+| [`kling-4.5`](/docs/video/kling) | `4-45s` | `$0.30/秒` (样片) | - | `$0.75/秒` (1080P 正片) | - | 无附加 | [查看详情](/docs/video/kling) |
+| [`视频超分`](/docs/video/upscale) | 按原片实测时长 | **`$0.05/秒`**（全分辨率统一 2× 超分） | 同左 | 同左 | 同左 | 无附加 | [查看详情](/docs/video/upscale) |
 
 ### 2. 按条一口价系列（8 款，不限生成秒数同价）
 
 | 模型名称 (`model`) | 时长范围 | 输出分辨率 | 按条一口价 | 参考视频附加（未传不加收） | 亮点与适用场景 |
 | --- | --- | --- | --- | --- | --- |
-| `seedance2.0-fast-fixed` | `4-15s` 同价 | `480p` / `720p` | 480P **`$0.75 / 条`**<br />720P **`$1.05 / 条`** | 480P `+$0.05/秒`<br />720P `+$0.08/秒` | 15s 720P 折合仅 `$0.07/秒`，极速中长镜头多参考一口价（不含首尾帧，[详解](/docs/video/seedance)） |
-| `seedance2.0-fixed` | `4-15s` 同价 | `480p` / `720p` / `1080p` / `4k` | 480P **`$1.50 / 条`**<br />720P **`$2.85 / 条`**<br />1080P **`$5.70 / 条`**<br />4K **`$13.50 / 条`** | 480P `+$0.09/秒`<br />720P `+$0.18/秒`<br />1080P `+$0.38/秒`<br />4K `+$0.90/秒` | 最高 **4K** 15 秒一口价（15s 1080P 折合 `$0.38/s`、4K `$0.90/s`），全档位支持参考视频（不含首尾帧，[详解](/docs/video/seedance)） |
-| `seedance2.5-flash-fixed` | `4-30s` 同价 | `480p` / `720p` | 480P **`$2.70 / 条`**<br />720P **`$4.95 / 条`** | 480P `+$0.09/秒`<br />720P `+$0.18/秒` | 4–30s 2.5 Flash 长镜头一口价，支持 10 图/5 视/5 音及仅参考音频（不含首尾帧，[详解](/docs/video/seedance)） |
-| `seedance2.6-flash-fixed` | `4-30s` 同价 | 固定 `720p` | 720P **`$3.45 / 条`** | 720P `+$0.12/秒` | 30s 720P 折合仅 **`$0.115/秒`**，新一代 2.6-Flash 20–30s 长片与带参考视频高性价比一口价（不含首尾帧，[详解](/docs/video/seedance)） |
-| `seedance2.5-fixed` | `4-30s` 同价 | 固定 `720p` | **`$5.50 / 条`** | 无附加 | 30s 折合 `$0.18/秒`，720P 旗舰长镜头一口价，支持纯文生、全画幅（含 `21:9`）与 30 图 + 10 视频 + 10 音频（[详解](/docs/video/seedance)） |
-| `happywan-fixed` | `5-45s` 同价 | `480p` / `720p` | 480P **`$3.50 / 条`**<br />720P **`$6.50 / 条`** | 无附加（参考视频免费） | 45s 480P 折合仅 `$0.078/秒`、720P 仅 `$0.144/秒`，**携带参考视频不加收**，支持首尾帧 + 50 图/10 视频/10 音频（[详解](/docs/video/wan)） |
-| `magi2.5` | `4-30s` 同价 | 原生 `1080p` | **`$4.50 / 条`** | 无附加（参考视频免费） | 30s 1080P 折合仅 **`$0.15/秒`**，原生高码率立体声无水印，支持首尾帧、全 7 画幅（含 `auto` / `21:9`）与 50 图 / 10 视频 / 10 音频（[详解](/docs/video/magi)） |
-| `magi2` | `4-30s` 同价 | 固定 `1080p` | **`$4.50 / 条`** | 无附加 | 1080P 30s 长镜头一口价，支持 5 画幅 + 10 图 + 5 音频（[详解](/docs/video/magi)） |
+| [`seedance2.0-fast-fixed`](/docs/video/seedance/fixed/seedance2-0-fast-fixed) | `4-15s` 同价 | `480p` / `720p` | 480P **`$0.75 / 条`**<br />720P **`$1.05 / 条`** | 480P `+$0.05/秒`<br />720P `+$0.08/秒` | 15s 720P 折合仅 `$0.07/秒`，极速中长镜头多参考一口价（不含首尾帧，[详解](/docs/video/seedance/fixed/seedance2-0-fast-fixed)） |
+| [`seedance2.0-fixed`](/docs/video/seedance/fixed/seedance2-0-fixed) | `4-15s` 同价 | `480p` / `720p` / `1080p` / `4k` | 480P **`$1.50 / 条`**<br />720P **`$2.85 / 条`**<br />1080P **`$5.70 / 条`**<br />4K **`$13.50 / 条`** | 480P `+$0.09/秒`<br />720P `+$0.18/秒`<br />1080P `+$0.38/秒`<br />4K `+$0.90/秒` | 最高 **4K** 15 秒一口价（15s 1080P 折合 `$0.38/s`、4K `$0.90/s`），全档位支持参考视频（不含首尾帧，[详解](/docs/video/seedance/fixed/seedance2-0-fixed)） |
+| [`seedance2.5-flash-fixed`](/docs/video/seedance/fixed/seedance2-5-flash-fixed) | `4-30s` 同价 | `480p` / `720p` | 480P **`$2.70 / 条`**<br />720P **`$4.95 / 条`** | 480P `+$0.09/秒`<br />720P `+$0.18/秒` | 4–30s 2.5 Flash 长镜头一口价，支持 10 图/5 视/5 音及仅参考音频（不含首尾帧，[详解](/docs/video/seedance/fixed/seedance2-5-flash-fixed)） |
+| [`seedance2.6-flash-fixed`](/docs/video/seedance/fixed/seedance2-6-flash-fixed) | `4-30s` 同价 | 固定 `720p` | 720P **`$3.45 / 条`** | 720P `+$0.12/秒` | 30s 720P 折合仅 **`$0.115/秒`**，新一代 2.6-Flash 20–30s 长片与带参考视频高性价比一口价（不含首尾帧，[详解](/docs/video/seedance/fixed/seedance2-6-flash-fixed)） |
+| [`seedance2.5-fixed`](/docs/video/seedance/fixed/seedance2-5-fixed) | `4-30s` 同价 | 固定 `720p` | **`$5.50 / 条`** | 无附加 | 30s 折合 `$0.18/秒`，720P 旗舰长镜头一口价，支持纯文生、全画幅（含 `21:9`）与 30 图 + 10 视频 + 10 音频（[详解](/docs/video/seedance/fixed/seedance2-5-fixed)） |
+| [`happywan-fixed`](/docs/video/wan-series/happywan-fixed) | `5-45s` 同价 | `480p` / `720p` | 480P **`$3.50 / 条`**<br />720P **`$6.50 / 条`** | 无附加（参考视频免费） | 45s 480P 折合仅 `$0.078/秒`、720P 仅 `$0.144/秒`，**携带参考视频不加收**，支持首尾帧 + 50 图/10 视频/10 音频（[详解](/docs/video/wan-series/happywan-fixed)） |
+| [`magi2.5`](/docs/video/magi-series/magi2-5) | `4-30s` 同价 | 原生 `1080p` | **`$4.50 / 条`** | 无附加（参考视频免费） | 30s 1080P 折合仅 **`$0.15/秒`**，原生高码率立体声无水印，支持首尾帧、全 7 画幅（含 `auto` / `21:9`）与 50 图 / 10 视频 / 10 音频（[详解](/docs/video/magi-series/magi2-5)） |
+| [`magi2`](/docs/video/magi-series/magi2) | `4-30s` 同价 | 固定 `1080p` | **`$4.50 / 条`** | 无附加 | 1080P 30s 长镜头一口价，支持 5 画幅 + 10 图 + 5 音频（[详解](/docs/video/magi-series/magi2)） |
 
 ## 通用调用示例（文生视频 / 首尾帧 / 多模态参考）
 

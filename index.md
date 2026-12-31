@@ -9,6 +9,7 @@
 - [Grok Imagine 图像接口](/docs/image/grok)
 - [即梦 Seedream 图像接口](/docs/image/seedream)
 - [FLUX 全系图像接口（3 / 2 / 1.1 Pro & Ultra）](/docs/image/flux)
+- [Muse 2.0 图像接口](/docs/image/muse)
 - [异步生图任务接口（`/v1/images/tasks`）](/docs/image/async-tasks)
 - [图片尺寸、返回方式与文件编码](/docs/image/openai-parameters)
 - [Chat / Responses 生图](/docs/image/openai-chat-responses)
@@ -26,6 +27,10 @@
 - [Muse 视频接口](/docs/video/muse)
 - [视频超分接口（2 倍画质增强、最大 200 MB）](/docs/video/upscale)
 - [下游 New API 站长一键对接插件](/docs/video/new-api-plugin)
+
+## 音频接口
+
+- [Seed Audio 1.5 语音生成与多模态视频配音（`音频分组`，143 音色）](/docs/audio/seed-audio)
 
 ## 对话接口
 

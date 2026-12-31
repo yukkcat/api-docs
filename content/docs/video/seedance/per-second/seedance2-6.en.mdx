@@ -1,0 +1,193 @@
+---
+title: "seedance2.6"
+description: "Seedance 2.6 flagship per-second model: 4–30s, 720P/1080P/4K, full-tier reference videos, first/last frame control, and edit/extend."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seedance2.6` is the flagship per-second Seedance 2.6 model with native audio, supporting `720p` / `1080p` / `4k` across text-to-video, first/last frame control, multimodal references, and video edit/extend.
+
+- **4–30s HD flagship**: Supports `720p` (default), `1080p`, and `4k` with native audio.
+- **Up to 50 multimodal references**: Up to `30` images + `10` videos + `10` audios (total ≤ `50`) across all resolutions including 1080P/4K.
+- **Full-tier edit & extend**: Supports `edit` and `extend` on `720p` / `1080p` / `4k`, allowing ≥ 1 source video paired with reference images/audio.
+- **Flexible payloads**: Accepts flat fields, `content[]` multimodal arrays, and `multipart/form-data` local uploads.
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Seedance Series Guide](/en/docs/video/seedance) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `seedance2.6` |
+| Billing | Per output second (dedicated ref-video tier; ref-video duration is not added) |
+| Duration | `4–30` integer seconds (default `5s`; `-1` not supported) |
+| Resolutions | `720p` (default), `1080p`, `4k` (`480p` / `2k` not supported) |
+| Aspect Ratios | 6 fixed ratios: `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9` (no `Auto` / `adaptive`) |
+| Reference Limits | Up to `30` images + `10` videos + `10` audios (total ≤ `50`); ref videos recommended `MP4`/`MOV`, `2–30s` each, total ≤ `30s`, `24–60fps`, URL ≤ `200 MB` |
+| First / Last Frame | **Supported** (`first_frame` or `first_frame` + `last_frame`; cannot mix with references) |
+| Video Edit / Extend | **Supported** on all tiers (`720p`/`1080p`/`4k`), requires ≥ 1 ref video, may combine with images/audio |
+| Draft Mode (`draft`) | Not supported (available on `seedance2.5` only) |
+| Max Prompt Length | `10,000` characters (reference videos as `@video1`, `@video2`, etc.) |
+
+### Pricing
+
+| Resolution | Standard (No Ref Video) | With Ref Video / Edit / Extend | Best For |
+| --- | --- | --- | --- |
+| `720P` (default) | **`$0.44 / s`** | **`$0.77 / s`** | Everyday HD generation and multimodal iteration |
+| `1080P` | **`$1.61 / s`** | **`$2.72 / s`** | Full-HD production delivery and edit/extend |
+| `4K` | **`$2.54 / s`** | **`$4.29 / s`** | Ultra-HD cinematic clips and 4K keyframe transitions |
+
+- Reference images, keyframes, and reference audios incur **no surcharge** (billed at standard tier).
+- When reference videos or `edit` / `extend` are used, billing is **output seconds × ref-video rate** (input video length is not added).
+- For `extend`, `seconds` specifies newly extended duration and only the newly generated segment is returned and billed. Failed tasks 100% auto-refund. Live pricing is listed in the [Pricing Page](https://api.klong.lat/pricing).
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['Multimodal (content[])', 'First / Last Frame (4K)', 'Video Edit / Extend', 'multipart Upload']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.6",
+    "omni_reference_task_type": "reference",
+    "duration": 6,
+    "resolution": "1080p",
+    "ratio": "16:9",
+    "content": [
+      { "type": "text", "text": "Keep character consistent and follow @video1 camera motion running down a rainy neon street" },
+      { "type": "image_url", "role": "reference_image", "image_url": { "url": "https://example.com/character.png" } },
+      { "type": "video_url", "role": "reference_video", "video_url": { "url": "https://example.com/camera-motion.mp4" } },
+      { "type": "audio_url", "role": "reference_audio", "audio_url": { "url": "https://example.com/beat.mp3" } }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+Use one of the 6 fixed aspect ratios (no `Auto` / `adaptive`). Passing `last_frame` requires `first_frame` and cannot be mixed with references:
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.6",
+    "prompt": "Seamless one-shot push-through from indoor doorway out onto a sunny beach in 4K",
+    "seconds": 8,
+    "resolution": "4k",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/indoor.jpg",
+    "last_frame": "https://example.com/beach.jpg"
+  }'
+```
+
+</Tab>
+<Tab>
+
+Supported across `720p` / `1080p` / `4k` with at least 1 reference video and optional reference images/audios (`seconds` required):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.6",
+    "task_mode": "extend",
+    "prompt": "Continue naturally from the end of @video1 for 6 seconds with matching lighting and camera motion",
+    "seconds": 6,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_videos": [
+      "https://example.com/source.mp4"
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.6" \
+  -F "prompt=Keep the character consistent and follow @video1 push-in motion toward the window" \
+  -F "seconds=6" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./character.png" \
+  -F "reference_videos=@./motion.mp4"
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `seedance2.6` |
+| `prompt` | string | Conditional | Up to `10000` chars; optional if provided via `content[].text` (must match if both set) |
+| `seconds` / `duration` | integer | Conditional | `4–30` integer seconds (default `5`); required for `edit` / `extend` |
+| `resolution` | string | No | `720p` (default), `1080p`, `4k` (`2160p` alias accepted; no `480p`) |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `4:3`, `3:4`, `1:1`, `21:9` (no `Auto` / `adaptive`) |
+| `size` | string | No | Shortcut size (`720p`, `1080p`, `4k`, `1280x720`, `1920x1080`, `3840x2160`, etc.) |
+| `task_mode` / `omni_reference_task_type` | string | No | `generate` / `reference` (default), `edit`, or `extend` |
+| `first_frame` / `last_frame` | string / file | No | Start/end keyframes; `last_frame` requires `first_frame` and cannot mix with references |
+| `reference_images` / `images` / `input_reference` | array / file | No | Up to `30` reference images |
+| `reference_videos` / `videos` / `video` | array / file | No | Up to `10` reference videos (all tiers incl. 1080P/4K) |
+| `reference_audios` / `audios` / `audio` | array / file | No | Up to `10` reference audios (combined total ≤ `50`) |
+| `references` / `content` | array | No | Unified reference array or `content[]` multimodal messages (do not duplicate top-level assets) |
+| `n` | integer | No | Only `1` is supported |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 Unsupported resolution for seedance2.6: 480p`: `seedance2.6` supports `720p` / `1080p` / `4k` only; use `seedance2.6-flash` or `seedance2.5` for `480p`.
+- `400 Unsupported aspect_ratio for seedance2.6: Auto`: Only 6 fixed aspect ratios are supported (no `Auto` / `adaptive`).
+- `400 seedance2.6 does not support draft mode`: Draft mode (`draft` / `draft_task_id`) is only available on `seedance2.5`.
+- `401` / `403`: Verify your Bearer key and `视频分组` token permission.

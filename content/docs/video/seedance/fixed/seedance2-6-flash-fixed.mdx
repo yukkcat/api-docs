@@ -1,0 +1,129 @@
+---
+title: "seedance2.6-flash-fixed"
+description: "Seedance 2.6-Flash 按条一口价模型：4–30s 固定 720P $3.45/条（30s 折合 $0.115/s），支持 10 图/5 视/5 音及仅参考音频"
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seedance2.6-flash-fixed` 是新一代 2.6-Flash **按条一口价**模型，在 `4–30` 秒范围内不限时长统一 **`$3.45 / 条`**（30 秒 720P 折合仅 `$0.115/秒`），非常适合 20–30 秒中长镜头批量出片。
+
+- **4–30 秒同价 `$3.45/条`**：固定 `720p`，30 秒长片折合仅 `$0.115/秒`。
+- **支持仅传参考音频**：最多 `10` 图 + `5` 视频 + `5` 音频（合计 ≤ `20`），支持全 7 种画幅含 `adaptive`。
+- **仅限 `generate` 生成**：不支持首尾帧与 `edit` / `extend`（单图 `input_reference` 自动转参考图）。
+
+> **统一接口与系列导航**：本模型归属 `视频分组`，使用标准 OpenAI `/v1/videos` 三步异步接口。全站 27 款对比见 [视频接口总览](/docs/video/overview)，同系列选型见 [Seedance 全系选型导览](/docs/video/seedance)。
+
+## 一、模型规格与计费标准
+
+### 规格一览
+
+| 项目 | 规格 |
+| --- | --- |
+| 模型 ID (`model`) | `seedance2.6-flash-fixed` |
+| 计费方式 | 按条一口价 + 参考视频按实测秒数另计（未传不收） |
+| 时长范围 | `4–30` 整数秒同价（默认 `5` 秒） |
+| 输出分辨率 | 固定 `720p` |
+| 画幅比例 | 7 种：`16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`adaptive`（有视觉参考默认 `adaptive`，纯文生默认 `16:9`） |
+| 参考素材上限 | 最多 `10` 图 + `5` 视频（`1.8–30s`）+ `5` 音频（`2–30s`，支持仅传音频），合计 ≤ `20` |
+| 首尾帧 / 编辑续写 | 不支持（仅 `generate`） |
+| 提示词上限 | 最长 `5,000` 字符 |
+
+### 计费标准
+
+| 分辨率 | 按条一口价（4–30s 同价） | 参考视频附加（未传不收） | 30 秒折合单价 |
+| --- | --- | --- | --- |
+| `720P` | **`$3.45 / 条`** | `+$0.12 / 秒`（实测补差） | `$0.115 / 秒` |
+
+- 提交时仅预扣 `$3.45/条`，未传参考视频不加收；携带参考视频时完成后按实测参考视频秒数补扣 `$0.12/秒`，失败自动 100% 退费。
+
+## 二、认证与接口端点
+
+| 步骤 | 方法与路径 | 说明 |
+| --- | --- | --- |
+| 1. 提交任务 | `POST https://api.klong.lat/v1/videos` | 支持 `application/json` 与 `multipart/form-data` 本地直传 |
+| 2. 轮询状态 | `GET https://api.klong.lat/v1/videos/{task_id}` | 建议每 `5-10` 秒轮询一次，直到 `completed` 或 `failed` |
+| 3. 下载成品 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | 支持 `GET` / `HEAD` 与 HTTP `Range` 分段下载，有效期约 24 小时 |
+
+请求头统一携带：`Authorization: Bearer <API_KEY>`（需在控制台为令牌勾选 `视频分组`）。
+
+## 三、调用示例
+
+<Tabs items={['30 秒长片一口价', 'multipart 本地直传']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.6-flash-fixed",
+    "prompt": "保持 @图1 的角色外观一致，沿着林间小径奔跑至悬崖观景台，配乐契合 @音频1",
+    "seconds": 30,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_images": ["https://example.com/character.png"],
+    "reference_audios": ["https://example.com/bgm.mp3"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.6-flash-fixed" \
+  -F "prompt=保持主体外观，25 秒自然跟拍长镜头" \
+  -F "seconds=25" \
+  -F "resolution=720p" \
+  -F "reference_images=@./character.png"
+```
+
+</Tab>
+</Tabs>
+
+## 四、请求参数参考
+
+| 参数名 | 类型 | 必填 | 说明与约束 |
+| --- | --- | --- | --- |
+| `model` | string | **是** | 固定填 `seedance2.6-flash-fixed` |
+| `prompt` | string | 是 | 最长 `5000` 字符 |
+| `seconds` / `duration` | integer | 否 | `4–30` 整数秒同价（默认 `5`） |
+| `resolution` | string | 否 | 固定 `720p` |
+| `aspect_ratio` / `ratio` | string | 否 | 7 种含 `adaptive` |
+| `reference_images` / `images` / `input_reference` | array / file | 否 | 最多 `10` 张参考图 |
+| `reference_videos` / `videos` / `video` | array / file | 否 | 最多 `5` 段参考视频（`1.8–30s`，实测 `+$0.12/秒`） |
+| `reference_audios` / `audios` / `audio` | array / file | 否 | 最多 `5` 段参考音频（`2–30s`，支持仅传音频；合计 ≤ `20`） |
+
+> **媒体输入方式**：图片、视频、音频字段均支持公网 HTTP(S) URL、Data URL / 原始 Base64（≥ 32 字符）及 `multipart/form-data` 本地文件上传（单张图 ≤ 30 MB、单段视频 ≤ 100 MB、单段音频 ≤ 20 MB，单次表单总上传 ≤ 100 MB）。
+
+## 五、轮询查询、下载与常见错误
+
+### 轮询与下载
+
+```bash
+# 1. 查询任务状态
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. 下载成品 MP4（重定向时切勿使用 --location-trusted 转发 Key）
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| 状态 (`status`) | 说明与处理建议 |
+| --- | --- |
+| `queued` | 已排队，按间隔继续查询同一任务 `id` |
+| `in_progress` | 生成中，可参考 `progress` 字段展示进度 |
+| `completed` | 生成完成，通过 `url` / `/content` 下载 MP4 |
+| `failed` | 生成失败，停止轮询并检查 `error`，预扣费用自动 100% 退回 |
+
+### 常见错误排查
+
+- `400 不支持首尾帧` / `only supports generate mode`：按条一口价模型不支持首尾帧及 `edit`/`extend`。
+- `400 prompt must be at most 5000 characters`：提示词最长 5000 字符。

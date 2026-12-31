@@ -1,0 +1,161 @@
+---
+title: "happywan-官方满血"
+description: "HappyWan full-feature edition: 4–45s (-1 auto duration), 480P/720P/1080P, keyframes, up to 70 multimodal refs, and full edit/extend."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`happywan-官方满血` is the full-feature 45s HappyWan flagship supporting **first/last frame**, **up to 70 multimodal refs**, **`edit` / `extend`**, **`duration: -1` auto-matching**, and native `content[]` payloads.
+
+- **4–45s + `-1` auto duration**: Pass `seconds: -1` with a ref video to auto-match source duration.
+- **Full `edit` & `extend`**: All tiers support editing and extending, `content[]` arrays, and `20,000`-char prompts.
+- **Up to 70 refs + keyframes**: `50` images + `10` videos + `10` audios (total ≤ `70`; no audio-only).
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Wan / HappyWan Series Guide](/en/docs/video/wan) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `happywan-官方满血` |
+| Billing | Per output second + additive measured ref-video seconds at same rate (`$0` if omitted) |
+| Duration | `4–45` integer seconds (default `5s`; `-1` auto-duration when ref video provided) |
+| Resolutions | `480p`, `720p` (default), `1080p` |
+| Aspect Ratios | 7 ratios incl. `adaptive` / `auto` |
+| Reference Limits | Up to `50` images + `10` videos (`2–45s`) + `10` audios (no audio-only), total ≤ `70` |
+| First / Last Frame | **Supported** (cannot mix with references) |
+| Video Edit / Extend | **Supported** on all tiers (requires ≥ 1 ref video; no keyframe mix) |
+| Max Prompt Length | `20,000` characters |
+
+### Pricing
+
+| Resolution | Generation Rate | Ref Video Surcharge (`$0` if omitted) |
+| --- | --- | --- |
+| `480P` | **`$0.16 / s`** | `+$0.16 / s` (additive measured seconds) |
+| `720P` (default) | **`$0.30 / s`** | `+$0.30 / s` (additive measured seconds) |
+| `1080P` | **`$0.60 / s`** | `+$0.60 / s` (additive measured seconds) |
+
+- **Formula**: `(output_seconds + round(ref_video_seconds)) × tier_rate`. Ref images, keyframes, and audios are free.
+- **Auto duration (`-1`)**: Pre-authorizes `45s` on submit and reconciles to measured seconds on completion.
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['Video Edit (duration -1)', 'Video Extend', 'First / Last Frame']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-官方满血",
+    "omni_reference_task_type": "edit",
+    "content": [
+      { "type": "text", "text": "Replace the jacket in @视频1 with the coat in @图1 and shift the scene to a rainy neon street at dusk" },
+      { "type": "video_url", "role": "reference_video", "video_url": { "url": "https://example.com/source_clip.mp4" } },
+      { "type": "image_url", "role": "reference_image", "image_url": { "url": "https://example.com/red_coat.png" } }
+    ],
+    "resolution": "720p",
+    "ratio": "adaptive",
+    "duration": -1
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-官方满血",
+    "omni_reference_task_type": "extend",
+    "prompt": "Continue naturally from @视频1 as the character steps onto the terrace overlooking city lights",
+    "seconds": 6,
+    "resolution": "720p",
+    "aspect_ratio": "adaptive",
+    "reference_videos": ["https://example.com/source_clip.mp4"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-官方满血",
+    "prompt": "Smooth timelapse transition from morning cobblestone street to glowing evening lanterns",
+    "seconds": 10,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/morning.jpg",
+    "last_frame": "https://example.com/night.jpg"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `happywan-官方满血` |
+| `prompt` | string | Conditional | Up to `20000` chars (or pass via `content[]`) |
+| `seconds` / `duration` | integer | No | `4–45` integer seconds (default `5`); `-1` supported with ref video |
+| `resolution` | string | No | `480p`, `720p` (default), `1080p` |
+| `aspect_ratio` / `ratio` | string | No | 7 ratios incl. `adaptive` / `auto` |
+| `omni_reference_task_type` / `task_mode` | string | No | `auto`/`generate` (default), `reference`, `edit`, or `extend` |
+| `first_frame` / `last_frame` | string / file | No | Keyframes (cannot mix with references or `edit`/`extend`) |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `50` images + `10` videos + `10` audios (total ≤ `70`; no audio-only) |
+| `content` / `references` | array | No | Multimodal `content[]` or unified `references` array |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 audio-only not supported`: Audio refs must be paired with at least 1 image or video.
+- `402` insufficient balance with `duration: -1`: Pass an explicit integer duration instead of `-1`.

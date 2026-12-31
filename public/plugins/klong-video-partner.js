@@ -482,7 +482,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 27 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, MAGI 2.5 1080P full-multimodal flat-rate, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, Seedance 2.5/2.6 Eco 10–30s up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
     zh: "小恐龙 API 官方全系 27 款视频下游插件（含 MAGI 2.5 1080P 全模态按条一口价、Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、Seedance 2.5/2.6 经济版 10–30s 最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.19.2",
+  version: "1.19.3",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -910,7 +910,7 @@ function computeUsageFacts(rawBody, modelValue) {
 
   const draftToken = extractDraftToken(rawBody);
   if (rawSec === undefined && draftToken) {
-    const m = /^kd_(\d{1,2})_/.exec(draftToken);
+    const m = /^(?:kd|sd25d)_(\d{1,2})_/.exec(draftToken);
     if (m) {
       const parsedSec = Number(m[1]);
       if (Number.isSafeInteger(parsedSec) && parsedSec >= spec.minSeconds && parsedSec <= spec.maxSeconds) {
@@ -933,6 +933,9 @@ function computeUsageFacts(rawBody, modelValue) {
   }
   if (!resolution && rawBody && rawBody.draft === true && spec.resolutions.includes("480p")) {
     resolution = "480p";
+  }
+  if (!resolution && draftToken && model === "seedance2.5" && spec.resolutions.includes("1080p")) {
+    resolution = "1080p";
   }
   if (!resolution || !spec.resolutions.includes(resolution)) {
     resolution = spec.defaultResolution;

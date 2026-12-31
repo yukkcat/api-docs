@@ -1,0 +1,9 @@
+{
+  "title": "Audio API",
+  "root": true,
+  "defaultOpen": true,
+  "pages": [
+    "---Audio Models---",
+    "seed-audio"
+  ]
+}

@@ -1,9 +1,9 @@
 ---
-title: 下游 New API 站长一键对接插件
+title: New API 站长插件
 description: 面向下游 New API 站点管理员的官方任务插件，2 分钟一键接入小恐龙全系 27 款视频模型
 ---
 
-如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.19.2`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 27 款视频模型**，完整继承：
+如果你自己运营着基于 **最新版 New API（`v1.0.0-rc.52` 及以上支持任务插件的版本）** 的 API 站点，无需自行开发任何适配代码——只需安装我们提供的官方下游任务插件 **`klong-video-partner.js`（`v1.19.3`）**，新建 **1 个渠道** 即可一次性接入小恐龙全站 **全部 27 款视频模型**，完整继承：
 
 - **全系 27 款模型开箱即用**：预置模型列表、默认请求地址与各模型专属计费规格（`usageProfiles`）。
 - **免对象存储支持本地文件直传**：插件利用 New API 原生文件占位符自动完成转换，下游无需额外部署 R2 / S3 存储桶，下游客户即可直接使用 `multipart/form-data` 上传本地图片、视频与音频。
@@ -17,7 +17,7 @@ description: 面向下游 New API 站点管理员的官方任务插件，2 分�
 
 点击下方链接直接下载插件文件（或通过命令行拉取）：
 
-- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.19.2）</a>
+- **直接下载**：<a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">点击下载 klong-video-partner.js（v1.19.3）</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. 登录你自己的 New API 管理后台，进入左侧菜单 **「系统设置 -> 任务插件」**（或 `/task-plugins`）。
 2. 点击右上角 **「上传插件」**，选择刚刚下载的 `klong-video-partner.js` 上传。
-3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.19.2`），确认状态为 **已启用**。`v1.19.2` 支持对免鉴权 Cloudflare R2 `.mp4` 直链（如 `muse-video`）无痕原样透传与免凭证回源，同时完整继承 `magi2.5` 等全系 27 款在售视频模型。
+3. 上传后在列表中找到 **「小恐龙视频官方插件」**（标识 `klong-video-partner`，版本 `1.19.3`），确认状态为 **已启用**。`v1.19.3` 新增 `seedance2.5` 样片模式（`draft` / `draft_task_id` `sd25d_...`）透传与升级分辨率用量识别，同时完整支持免鉴权 R2 直链透传及全系 27 款在售视频模型。
 
 ---
 
@@ -92,10 +92,10 @@ u("resolution") == "4k" ? (u("video_ref") == "with_video" ? tier("4K-参考视�
 // 12. seedance2.6-flash（4-30s 拿货价：普通 480p $0.09 | 720p $0.18 | 1080p $0.53 /秒；含参考视频 480p $0.13 | 720p $0.27 | 1080p $0.76 /秒）
 u("resolution") == "1080p" ? (u("video_ref") == "with_video" ? tier("1080P-参考视频", u("seconds") * 0.76) : tier("1080P", u("seconds") * 0.53)) : u("resolution") == "480p" ? (u("video_ref") == "with_video" ? tier("480P-参考视频", u("seconds") * 0.13) : tier("480P", u("seconds") * 0.09)) : (u("video_ref") == "with_video" ? tier("720P-参考视频", u("seconds") * 0.27) : tier("720P", u("seconds") * 0.18))
 
-// 13. seedance2.5-eco（10-30s 经济长片 拿货价：480p $0.18 | 720p $0.33 | 1080p $1.04 /秒；参考视频按实测秒数同单价额外叠加，未传不收）
+// 13. seedance2.5-eco（10-30s 特惠 拿货价：480p $0.18 | 720p $0.33 | 1080p $1.04 /秒；参考视频按实测秒数同单价额外叠加，未传不收）
 u("resolution") == "480p" ? tier("480P", u("seconds") * 0.18 + u("video_ref_seconds") * 0.18) : u("resolution") == "720p" ? tier("720P", u("seconds") * 0.33 + u("video_ref_seconds") * 0.33) : tier("1080P", u("seconds") * 1.04 + u("video_ref_seconds") * 1.04)
 
-// 14. seedance2.6-eco（10-30s 经济长片 拿货价：720p $0.33 | 1080p $0.98 | 4k $1.43 /秒；参考视频按实测秒数同单价额外叠加，未传不收）
+// 14. seedance2.6-eco（10-30s 特惠 拿货价：720p $0.33 | 1080p $0.98 | 4k $1.43 /秒；参考视频按实测秒数同单价额外叠加，未传不收）
 u("resolution") == "720p" ? tier("720P", u("seconds") * 0.33 + u("video_ref_seconds") * 0.33) : u("resolution") == "1080p" ? tier("1080P", u("seconds") * 0.98 + u("video_ref_seconds") * 0.98) : tier("4K", u("seconds") * 1.43 + u("video_ref_seconds") * 1.43)
 
 // 15. kling-4.5（4-45s 拿货价：480p 样片 $0.30 | 1080p 正片 $0.75 /秒）
@@ -145,5 +145,5 @@ tier("request", u("requests") * 4.50)
 
 ## 顺带接入小恐龙全系画图模型（支持异步插件 + 同步直连）
 
-小恐龙全系画图模型（含满血 **`nano-banana-3` 8K / 真透明 / 无损直超分 / 多图层 / PDF 与视频生图**、`seedream-5.5`、`grok-imagine-image-2.0`、`gpt-image-2.6` 等）现同时提供**官方异步画图任务插件 `klong-image-partner.js`（`v1.2.0`，`/v1/images/tasks`）**与**免插件同步透传渠道**：
+小恐龙全系画图模型（含满血 **`nano-banana-3` 8K / 真透明 / 无损直超分 / 多图层 / PDF 与视频生图**、`seedream-5.5`、`grok-imagine-image-2.0`、`gpt-image-2.6` 等）现同时提供 **官方异步画图任务插件 `klong-image-partner.js`**（`v1.2.0`，`/v1/images/tasks`）与 **免插件同步透传渠道**：
 - 详见 [图像接口 -> 下游 New API 站长一键对接插件](/docs/image/new-api-plugin)。

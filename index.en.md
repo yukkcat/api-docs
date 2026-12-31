@@ -9,6 +9,7 @@
 - [Grok Imagine image API](/en/docs/image/grok)
 - [Seedream image API](/en/docs/image/seedream)
 - [FLUX series image API (3 / 2 / 1.1 Pro & Ultra)](/en/docs/image/flux)
+- [Muse 2.0 image API](/en/docs/image/muse)
 - [Async image tasks (`/v1/images/tasks`)](/en/docs/image/async-tasks)
 - [Image dimensions, delivery, and file encoding](/en/docs/image/openai-parameters)
 - [Chat / Responses image generation](/en/docs/image/openai-chat-responses)
@@ -26,6 +27,10 @@
 - [Muse video API](/en/docs/video/muse)
 - [Video Super-Resolution API (2x upscale, up to 200 MB)](/en/docs/video/upscale)
 - [Official downstream New API partner plugin](/en/docs/video/new-api-plugin)
+
+## Audio API
+
+- [Seed Audio 1.5 Speech & Multimodal Video Dubbing (`音频分组`, 143 voices)](/en/docs/audio/seed-audio)
 
 ## Chat API
 

@@ -63,7 +63,7 @@ function resolveLastModified(filePath: string): Date | null {
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    files: ['models/**/*.mdx', 'image/**/*.mdx', 'video/**/*.mdx', 'chat/**/*.mdx', 'admin/**/*.mdx'],
+    files: ['models/**/*.mdx', 'image/**/*.mdx', 'video/**/*.mdx', 'audio/**/*.mdx', 'chat/**/*.mdx', 'admin/**/*.mdx'],
     schema: pageSchema,
     postprocess: {
       includeProcessedMarkdown: true,
@@ -72,11 +72,12 @@ export const docs = defineDocs({
   meta: {
     files: [
       'meta*.json',
-      'models/meta*.json',
-      'image/meta*.json',
-      'video/meta*.json',
-      'chat/meta*.json',
-      'admin/meta*.json',
+      'models/**/meta*.json',
+      'image/**/meta*.json',
+      'video/**/meta*.json',
+      'audio/**/meta*.json',
+      'chat/**/meta*.json',
+      'admin/**/meta*.json',
     ],
     schema: metaSchema,
   },

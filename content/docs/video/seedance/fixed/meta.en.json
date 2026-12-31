@@ -1,0 +1,11 @@
+{
+  "title": "Flat-Rate",
+  "defaultOpen": false,
+  "pages": [
+    "seedance2-6-flash-fixed",
+    "seedance2-5-fixed",
+    "seedance2-5-flash-fixed",
+    "seedance2-0-fixed",
+    "seedance2-0-fast-fixed"
+  ]
+}

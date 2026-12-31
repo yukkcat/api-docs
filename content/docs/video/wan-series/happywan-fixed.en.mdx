@@ -1,0 +1,113 @@
+---
+title: "happywan-fixed"
+description: "HappyWan 45s pure flat-rate model: 5–45s at $3.50/clip (480P) or $6.50/clip (720P), ref videos FREE, with keyframes and up to 70 multimodal refs."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`happywan-fixed` is a **5–45s pure flat-rate** model (`$3.50/clip` at 480P, `$6.50/clip` at 720P) with **zero reference-video surcharge**, supporting first/last frame and up to 70 multimodal references.
+
+- **45s flat rate + FREE ref videos**: Ideal for 20–45s long shots or video-reference-heavy workflows.
+- **Keyframes + up to 70 refs**: `50` images + `10` videos (≤ 45s) + `10` audios (total ≤ `70`).
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [Wan / HappyWan Series Guide](/en/docs/video/wan) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `happywan-fixed` |
+| Billing | **Pure flat rate per clip (ref videos FREE)** |
+| Duration | `5–45` integer seconds flat rate (default `5s`; `4` clamps to `5`) |
+| Resolutions | `480p`, `720p` (default; use `happywan` for `1080p`) |
+| Aspect Ratios | 6 fixed ratios (`adaptive` falls back to `16:9`) |
+| Reference Limits | Up to `50` images + `10` videos (≤ 45s, free) + `10` audios (no audio-only), total ≤ `70` |
+| First / Last Frame | **Supported** (cannot mix with references) |
+| Max Prompt Length | `15,000` chars (`5,000` chars for keyframes) |
+
+### Pricing
+
+| Resolution | Flat Price (5–45s) | Ref Video Surcharge | Effective 45s Rate |
+| --- | --- | --- | --- |
+| `480P` | **`$3.50 / clip`** | **None (Free)** | `$0.078 / s` |
+| `720P` (default) | **`$6.50 / clip`** | **None (Free)** | `$0.144 / s` |
+
+- Flat per-clip billing with zero ref-video surcharge; 100% auto-refund on failure.
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['45s Multimodal Flat-Rate Clip']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "happywan-fixed",
+    "prompt": "Keep @图1 character and @视频1 camera motion style in a 45-second continuous cinematic sequence",
+    "seconds": 45,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "reference_images": ["https://example.com/hero.png"],
+    "reference_videos": ["https://example.com/camera_style.mp4"]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `happywan-fixed` |
+| `prompt` | string | Yes | Up to `15000` chars (`5000` for keyframes) |
+| `seconds` / `duration` | integer | No | `5–45` integer seconds flat rate (default `5`, `4` clamps to `5`) |
+| `resolution` | string | No | `480p` or `720p` (default) |
+| `aspect_ratio` / `ratio` | string | No | 6 fixed ratios (`16:9` default) |
+| `first_frame` / `last_frame` | string / file | No | Keyframes (cannot mix with references) |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `50` images + `10` videos (free) + `10` audios (no audio-only; total ≤ `70`) |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 Unsupported resolution: 1080p`: Flat-rate supports `480p` / `720p` only; use `happywan` for `1080p`.

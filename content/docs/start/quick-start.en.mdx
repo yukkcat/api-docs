@@ -36,7 +36,7 @@ curl https://api.klong.lat/v1/images/generations \
   }'
 ```
 
-See [GPT Image 2](/en/docs/image/gpt-image-2), [Nano Banana 3](/en/docs/image/nano-banana-3), [Seedream](/en/docs/image/seedream), [Grok Imagine](/en/docs/image/grok), and [Nano Banana](/en/docs/image/nano-banana) for complete parameters and image editing examples.
+See [GPT Image 2](/en/docs/image/gpt-image-2), [Nano Banana 3](/en/docs/image/nano-banana-3), [FLUX Series](/en/docs/image/flux), [Muse 2.0 Image](/en/docs/image/muse), [Seedream](/en/docs/image/seedream), [Grok Imagine](/en/docs/image/grok), and [Nano Banana](/en/docs/image/nano-banana) for complete parameters and image editing examples.
 
 ## Call the Video API
 
@@ -55,6 +55,24 @@ curl https://api.klong.lat/v1/videos \
 ```
 
 See the [Unified Video API Overview](/en/docs/video/overview) for all 27 models, or grab the [Downstream New API Plugin](/en/docs/video/new-api-plugin) if you operate a downstream gateway.
+
+## Call the Audio API
+
+Models in `音频分组` use the async `/v1/audio/generations` workflow with support for text reading, multimodal video/audio/image dubbing, and direct local uploads, billed per actual output second:
+
+```bash
+curl https://api.klong.lat/v1/audio/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seed-audio-1.5",
+    "scenario": "text-reading",
+    "voice_id": "6954271730848240136",
+    "prompt": "大家好，欢迎体验 Seed Audio 1.5 语音合成服务。"
+  }'
+```
+
+See [Seed Audio 1.5 Speech & Multimodal Dubbing](/en/docs/audio/seed-audio) for full parameters, multimodal examples, and all 143 voices.
 
 ## Call the Chat API
 

@@ -1,0 +1,286 @@
+---
+title: "seedance2.5"
+description: "即梦 Seedance 2.5 全能旗舰按秒模型：4–30s、480P–4K 全档位参考视频与 edit/extend、原生过人脸、首尾帧及专属 480P 样片预演一键升级 1080P/4K 正片"
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`seedance2.5` 是 Seedance 2.5 全能旗舰按秒模型，覆盖 `480p` / `720p` / `1080p` / `4k` 全四档清晰度与原生过人脸能力，同时是 Seedance 全系中 **唯一支持 480P 样片预演 → 7 天内一键升级 1080P / 4K 正片**（`draft` / `draft_task_id`）的模型。
+
+- **480P–4K 全档位满血开放**：`4–30` 秒，支持 `Auto` / `adaptive` 共 7 种画幅，全档位（含 1080P/4K）支持参考视频、首尾帧与单源视频 `edit` / `extend`。
+- **专属样片模式（Draft Mode）**：先以 `draft: true` 按 `480P` 低价预演画面与运镜，满意后 7 天内凭返回的 `draft_task_id`（`sd25d_...`）一键升级同画面 `1080p` 或 `4k` 正片。
+- **原生过人脸 + 50 项多模态参考**：最多 `30` 图 + `10` 视频 + `10` 音频（合计 ≤ `50`），支持公网 URL、Base64 与本地直传。
+
+> **统一接口与系列导航**：本模型归属 `视频分组`，使用标准 OpenAI `/v1/videos` 三步异步接口。全站 27 款对比见 [视频接口总览](/docs/video/overview)，同系列选型见 [Seedance 全系选型导览](/docs/video/seedance)。
+
+## 一、模型规格与计费标准
+
+### 规格一览
+
+| 项目 | 规格 |
+| --- | --- |
+| 模型 ID (`model`) | `seedance2.5` |
+| 计费方式 | 按输出秒数计费（含参考视频走独立单价档，不叠加参考视频时长） |
+| 时长范围 | `4–30` 整数秒（默认 `4` 秒，不支持 `-1`） |
+| 支持分辨率 | `480p`（默认 / 样片）、`720p`、`1080p`、`4k` |
+| 画幅比例 | 7 种：`16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` / `adaptive` |
+| 参考素材上限 | 最多 `30` 图 + `10` 视频 + `10` 音频（合计 ≤ `50`），全档位含 `1080p`/`4k` 支持参考视频 |
+| 首尾帧控制 | **支持**（原生过人脸，最高 `4k`，全比例含 `Auto`/`adaptive`；不可与参考素材混用） |
+| 视频编辑 / 延长 | **支持**全档位（含 `1080p`/`4k`）`edit` / `extend`，限 **1 段源视频**（不可混传图/音/首尾帧） |
+| 样片模式 (`draft`) | **专属支持**：`draft: true`（480P 样片）→ `draft_task_id` 升级 `1080p` / `4k` 正片（约 7 天有效，每条限升级 1 次） |
+| 提示词上限 | 最长 `10,000` 字符（多模态参考推荐 `@图1`、`@视频1`、`@音频1`） |
+
+### 计费标准
+
+| 分辨率档位 | 普通单价（无参考视频） | 含参考视频 / edit / extend | 说明 |
+| --- | --- | --- | --- |
+| `480P`（默认 / 样片） | **`$0.30 / 秒`** | **`$0.37 / 秒`** | 常规 480P 生成与 `draft: true` 样片预演 |
+| `720P` | **`$0.47 / 秒`** | **`$0.66 / 秒`** | 标准高清出片 |
+| `1080P` | **`$1.20 / 秒`** | **`$1.74 / 秒`** | 全高清成片与样片升级 1080P 正片 |
+| `4K` | **`$2.87 / 秒`** | **`$4.24 / 秒`** | 超清 4K 成片与样片升级 4K 正片 |
+
+- 无参考视频（含纯文生、首尾帧、参考图、参考音频）按普通档计费；携带参考视频或使用 `edit` / `extend` 时仅按输出秒数 × 含参考视频档单价结算（不叠加参考视频秒数）。
+- 样片与升级正片为两次独立任务、分别按实际输出秒数结算；任务失败 100% 自动退费。实时价格以 [模型广场](https://api.klong.lat/pricing) 为准。
+
+## 二、认证与接口端点
+
+| 步骤 | 方法与路径 | 说明 |
+| --- | --- | --- |
+| 1. 提交任务 | `POST https://api.klong.lat/v1/videos` | 支持 `application/json` 与 `multipart/form-data` 本地直传 |
+| 2. 轮询状态 | `GET https://api.klong.lat/v1/videos/{task_id}` | 建议每 `5-10` 秒轮询一次，直到 `completed` 或 `failed` |
+| 3. 下载成品 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | 支持 `GET` / `HEAD` 与 HTTP `Range` 分段下载，有效期约 24 小时 |
+
+请求头统一携带：`Authorization: Bearer <API_KEY>`（需在控制台为令牌勾选 `视频分组`）。
+
+## 三、调用示例
+
+<Tabs items={['多模态参考 (图+视频+音频)', '首尾帧过渡 (原生过人脸 · 4K)', '视频编辑 / 延长 (全档位)', 'multipart 本地直传']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "让 @图1 中的主角在 @图2 的古风庭院里，按照 @视频1 的运镜节奏行走，动作卡准 @音频1 的鼓点",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "references": [
+      { "type": "image", "role": "reference", "source": "https://example.com/character.png" },
+      { "type": "image", "role": "reference", "source": "https://example.com/courtyard.png" },
+      { "type": "video", "role": "reference", "source": "https://example.com/camera-motion.mp4" },
+      { "type": "audio", "role": "reference", "source": "https://example.com/beat.mp3" }
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "镜头缓缓推进，角色从凝望窗外转为转身微笑，自然柔光",
+    "seconds": 6,
+    "resolution": "4k",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start.png",
+    "last_frame": "https://example.com/end.png"
+  }'
+```
+
+</Tab>
+<Tab>
+
+`seedance2.5` 的 `edit` / `extend` 支持 `480p` / `720p` / `1080p` / `4k` 全档位，要求恰好传入 **1 段源视频**（不可混传图/音/首尾帧），`seconds` 必填：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "task_mode": "extend",
+    "prompt": "沿用原片光线和镜头运动，自然续拍 6 秒",
+    "seconds": 6,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "reference_videos": [
+      "https://example.com/source.mp4"
+    ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -F "model=seedance2.5" \
+  -F "prompt=保持 @图1 的人物外观，沿着雨后街巷缓推拍摄" \
+  -F "seconds=6" \
+  -F "resolution=720p" \
+  -F "aspect_ratio=16:9" \
+  -F "reference_images=@./character.png"
+```
+
+</Tab>
+</Tabs>
+
+## 四、样片模式（Draft Mode，仅 `seedance2.5` 支持）
+
+先用较低单价生成 **480P 样片**验证画面、构图、人物动作与运镜，满意后再基于样片 ID **一键升级为同画面、同时长、同画幅的 1080P 或 4K 正片**，大幅节省抽卡试错成本。
+
+### 第一步：生成 480P 样片（`draft: true`）
+
+提交请求时增加 `"draft": true`（可省略 `resolution` 或显式填 `"480p"`；支持纯文生、首尾帧及多模态参考，不支持 `edit` / `extend`）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "prompt": "清晨薄雾中的竹林小径，侠客缓步前行，镜头平稳跟拍，电影级光影与微风竹叶声",
+    "seconds": 8,
+    "resolution": "480p",
+    "aspect_ratio": "16:9",
+    "draft": true
+  }'
+```
+
+轮询 `GET /v1/videos/{task_id}` 完成后，响应中会返回可用于升级正片的签名 `draft_task_id`（以 `sd25d_` 开头）及有效期信息：
+
+```json
+{
+  "id": "task_01JExampleDraftId",
+  "object": "video",
+  "model": "seedance2.5",
+  "status": "completed",
+  "progress": 100,
+  "seconds": "8",
+  "resolution": "480p",
+  "draft_task_id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c",
+  "draft": {
+    "upgradable": true,
+    "draft_task_id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c",
+    "upgrade_expires_at": "2027-01-07T12:00:00Z"
+  },
+  "url": "https://api.klong.lat/v1/videos/task_01JExampleDraftId/content",
+  "video_url": "https://api.klong.lat/v1/videos/task_01JExampleDraftId/content"
+}
+```
+
+### 第二步：使用 `draft_task_id` 升级 1080P 或 4K 正片
+
+拿到上一步返回的 `draft_task_id`（`sd25d_...`）后，仅需传入 `model`、`draft_task_id` 与目标 `resolution`（`"1080p"` 或 `"4k"`，默认 `"1080p"`）即可发起升级：
+
+<Tabs items={['顶层 draft_task_id 写法（推荐）', 'content[] draft_task 写法']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "draft_task_id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c",
+    "resolution": "4k"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seedance2.5",
+    "content": [
+      {
+        "type": "draft_task",
+        "draft_task": {
+          "id": "sd25d_8_task_01JExampleDraftId.a1b2c3d4e5f60718293a4b5c"
+        }
+      }
+    ],
+    "resolution": "1080p"
+  }'
+```
+
+</Tab>
+</Tabs>
+
+### 样片升级限制与计费说明
+
+- **有效期与次数**：每条 480P 样片仅可升级 **1 次**，有效期约 **7 天**（以响应中的 `draft.upgrade_expires_at` 为准）。
+- **权限一致性**：升级必须使用同一账号、同一 `视频分组` 令牌，且 `model` 仍填 `seedance2.5`；请传入响应中的 `draft_task_id`（以 `sd25d_` 开头），不要直接传外层 `id`。
+- **自动继承原参数**：升级请求会自动沿用原样片的提示词、参考素材、首尾帧、时长与画幅，**请勿重复传入 `prompt` / `seconds` / `aspect_ratio` / `references` / `first_frame` / `task_mode`**（混传将返回 `400` 且零扣费）。
+- **独立按秒结算**：第一步样片按 `480p` 档位结算；第二步正片按目标 `1080p` 或 `4k` 档位 × 实际输出秒数结算（若原样片携带了参考视频，对应步骤按含参考视频档单价结算），失败 100% 自动退费。
+
+## 五、请求参数参考
+
+| 参数名 | 类型 | 必填 | 说明与约束 |
+| --- | --- | --- | --- |
+| `model` | string | **是** | 固定填 `seedance2.5` |
+| `prompt` | string | 条件必填 | 最长 `10000` 字符；样片升级时**禁止传入** |
+| `seconds` / `duration` | integer | 条件必填 | `4–30` 整数秒（默认 `4`）；`edit` / `extend` 必填；样片升级禁止传入 |
+| `resolution` | string | 否 | `480p`（默认 / 样片）、`720p`、`1080p`、`4k`；样片升级仅支持 `1080p`（默认）或 `4k` |
+| `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`Auto` / `adaptive` |
+| `draft` | boolean | 否 | 设为 `true` 开启 480P 样片预演（仅允许 `480p`，不可与 `edit`/`extend`/`draft_task_id` 混用） |
+| `draft_task_id` | string | 否 | 已完成 480P 样片返回的 `sd25d_...` 签名 ID，用于升级 `1080p` / `4k` 正片（亦支持 `content[].draft_task`） |
+| `task_mode` / `omni_reference_task_type` | string | 否 | `generate` / `reference`（默认）、`edit`、`extend`（`edit`/`extend` 限 1 段源视频） |
+| `first_frame` / `last_frame` | string / file | 否 | 首尾帧图片（原生过人脸，最高 `4k`，不可与参考素材混用） |
+| `reference_images` / `images` / `input_reference` | array / file | 否 | 最多 `30` 张参考图 |
+| `reference_videos` / `videos` / `video` | array / file | 否 | 最多 `10` 段参考视频（全档位含 1080P/4K 支持） |
+| `reference_audios` / `audios` / `audio` | array / file | 否 | 最多 `10` 段参考音频（合计 ≤ `50`） |
+| `references` / `content` | array | 否 | 统一参考数组或 `content[]` 多模态消息数组（支持 `draft_task`） |
+
+> **媒体输入方式**：图片、视频、音频字段均支持公网 HTTP(S) URL、Data URL / 原始 Base64（≥ 32 字符）及 `multipart/form-data` 本地文件上传（单张图 ≤ 30 MB、单段视频 ≤ 100 MB、单段音频 ≤ 20 MB，单次表单总上传 ≤ 100 MB）。
+
+## 六、轮询查询、下载与常见错误
+
+### 轮询与下载
+
+```bash
+# 1. 查询任务状态
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. 下载成品 MP4（重定向时切勿使用 --location-trusted 转发 Key）
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| 状态 (`status`) | 说明与处理建议 |
+| --- | --- |
+| `queued` | 已排队，按间隔继续查询同一任务 `id` |
+| `in_progress` | 生成中，可参考 `progress` 字段展示进度 |
+| `completed` | 生成完成，通过 `url` / `/content` 下载 MP4 |
+| `failed` | 生成失败，停止轮询并检查 `error`，预扣费用自动 100% 退回 |
+
+### 常见错误排查
+
+- `400 样片模式（draft=true）仅支持 480p 分辨率`：开启 `draft: true` 时请省略 `resolution` 或填 `"480p"`。
+- `400 seedance2.5 样片升级仅支持 1080p 或 4k 分辨率`：传入 `draft_task_id` 时请指定 `"1080p"` 或 `"4k"`。
+- `400 draft_task_id 无效`：请传入已完成样片查询响应中以 `sd25d_` 开头的 `draft_task_id`，而非外层 `id`。
+- `400 样片升级自动继承原样片的...`：升级请求请仅传 `model`、`draft_task_id` 和 `resolution`，不要重复传 `prompt`/`seconds`/`references`。
+- `400 Video edit/extend requires exactly one video reference`：`seedance2.5` 的编辑/延长仅可传 1 段源视频，不可混传图片或音频。

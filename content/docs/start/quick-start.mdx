@@ -36,7 +36,7 @@ curl https://api.klong.lat/v1/images/generations \
   }'
 ```
 
-完整参数与图像编辑示例见 [GPT Image 2](/docs/image/gpt-image-2)、[香蕉 3（Nano Banana 3）](/docs/image/nano-banana-3)、[即梦 Seedream](/docs/image/seedream)、[Grok Imagine](/docs/image/grok) 和 [Nano Banana 全系](/docs/image/nano-banana)。
+完整参数与图像编辑示例见 [GPT Image 2](/docs/image/gpt-image-2)、[香蕉 3（Nano Banana 3）](/docs/image/nano-banana-3)、[FLUX 全系](/docs/image/flux)、[Muse 2.0 图像](/docs/image/muse)、[即梦 Seedream](/docs/image/seedream)、[Grok Imagine](/docs/image/grok) 和 [Nano Banana 全系](/docs/image/nano-banana)。
 
 ## 调用视频接口
 
@@ -55,6 +55,24 @@ curl https://api.klong.lat/v1/videos \
 ```
 
 一文通调全系模型见 [统一视频接口总览](/docs/video/overview)；下游 New API 站长分销对接见 [下游站长一键对接插件](/docs/video/new-api-plugin)。
+
+## 调用音频接口
+
+`音频分组` 模型通过 `/v1/audio/generations` 异步接口调用，支持文本朗读、视频/音频/图像多模态配音与本地文件直传，按实际输出时长向上取整整秒结算：
+
+```bash
+curl https://api.klong.lat/v1/audio/generations \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "seed-audio-1.5",
+    "scenario": "text-reading",
+    "voice_id": "6954271730848240136",
+    "prompt": "大家好，欢迎体验 Seed Audio 1.5 语音合成服务。"
+  }'
+```
+
+完整参数、多模态配音示例与 143 个可用音色表见 [Seed Audio 1.5 音频接口](/docs/audio/seed-audio)。
 
 ## 调用对话接口
 

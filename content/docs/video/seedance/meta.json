@@ -1,0 +1,9 @@
+{
+  "title": "Seedance",
+  "defaultOpen": true,
+  "pages": [
+    "per-second",
+    "fixed",
+    "eco"
+  ]
+}
