@@ -56,6 +56,14 @@ html {
   scrollbar-gutter: stable;
 }
 
+#nd-docs-layout {
+  --fd-layout-width: 118rem;
+}
+
+#nd-page {
+  max-width: 1280px;
+}
+
 @media (min-width: 60rem) and (max-width: 79.999rem) {
   #nd-docs-layout:has(#nd-toc) {
     --fd-toc-width: 220px;
@@ -67,6 +75,12 @@ html {
 
   [data-toc-popover] {
     display: none;
+  }
+}
+
+@media (min-width: 80rem) {
+  #nd-docs-layout:has(#nd-toc) {
+    --fd-toc-width: 224px;
   }
 }
 
@@ -104,7 +118,7 @@ html > body[data-scroll-locked] {
 }
 
 .fd-table-scroll > table {
-  width: max-content !important;
+  width: 100% !important;
   min-width: 100% !important;
   margin: 0 !important;
   border: 0 !important;
@@ -113,26 +127,31 @@ html > body[data-scroll-locked] {
   background: transparent !important;
   border-collapse: separate !important;
   border-spacing: 0 !important;
+  table-layout: auto !important;
 }
 
 .fd-table-scroll > table th {
   white-space: nowrap;
   word-break: keep-all;
-  padding: 0.625rem 0.875rem !important;
-  font-size: 0.8125rem;
+  padding: 0.75rem 1rem !important;
+  font-size: 0.875rem;
   line-height: 1.45;
   vertical-align: middle;
 }
 
 .fd-table-scroll > table td {
-  padding: 0.625rem 0.875rem !important;
-  font-size: 0.8125rem;
-  line-height: 1.55;
+  padding: 0.75rem 1rem !important;
+  font-size: 0.875rem;
+  line-height: 1.65;
   vertical-align: top;
-  max-width: 26rem;
   overflow-wrap: break-word;
 }
 
-.fd-table-scroll > table code {
-  white-space: nowrap;
+.fd-table-scroll > table td:first-child {
+  min-width: 7.5rem;
+}
+
+.fd-table-scroll > table td code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

@@ -33,7 +33,7 @@ export function DocPageContent({ page }: { page: DocPageData }) {
       full={page.data.full}
       lastUpdate={lastModified}
       tableOfContent={{ style: 'clerk' }}
-      className="md:pt-20 xl:pt-24"
+      className="md:pt-20 xl:pt-24 max-w-[1280px]"
     >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
