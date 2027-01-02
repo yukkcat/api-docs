@@ -1,6 +1,6 @@
 ---
 title: gemini-omni-1.2-flash
-description: Call gemini-omni-1.2-flash via OpenAI /v1/videos, official Google /v1beta/interactions, and Gemini :predictLongRunning — native synced audio, 3–15s duration, and 360p/720p/1080p/4K tiers
+description: Full-feature gemini-omni-1.2-flash via OpenAI /v1/videos, official Google /v1beta/interactions, and Gemini :predictLongRunning — first/last frame, up to 10 images + 3 ref videos, edit/extend, native synced audio, 3–15s, and 360p/720p/1080p/4K
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
@@ -12,9 +12,9 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 - **Tri-protocol compatibility**: Use the platform-wide OpenAI Video workflow (`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`), the official Google Interactions API (`POST /v1beta/interactions` / `client.interactions.create`), or native Gemini `:predictLongRunning` (`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`). All three auth styles (`x-goog-api-key`, `?key=...`, and `Authorization: Bearer`) are natively accepted.
 - **Native synchronized audio**: Generates matching sound effects and ambient audio alongside video at no extra charge.
 - **Flexible duration up to 4K**: Supports any integer duration from `3` to `15` seconds (default `5s`), four resolution tiers (`360p`, `720p` default, `1080p`, `4k`), and `16:9` / `9:16` aspect ratios.
-- **Start frame, multi-image reference & direct uploads**: Pass a single start image (`image` / `input_reference` / `first_frame`) or **up to `7` reference images** (`reference_images` / `instances[0].referenceImages`) via public HTTP(S) URLs, Data URLs / raw Base64, or direct `multipart/form-data` uploads.
+- **Full official multimodal & video edit/extend capabilities**: Supports **first & last frame control** (`first_frame` + `last_frame` / `image` + `lastFrame`), **up to `10` reference images**, **up to `3` reference videos** (`reference_videos` / `referenceVideos`, `≤ 50 MB` each, **no ref-video surcharge**), and all `5` official video tasks (`text_to_video`, `image_to_video`, `reference_to_video`, **`edit`**, and **`extend`**), via public HTTP(S) URLs, Data URLs / raw Base64, or direct `multipart/form-data` image/video uploads.
 
-> **Note**: `gemini-omni-1.2-flash` **does not support a separate tail frame (`last_frame` / `lastFrame`)** or video/audio reference inputs; passing `last_frame` returns `HTTP 400` upfront at **zero charge**. Generated video streams remain valid for **`48` hours** — download and archive finished MP4s promptly.
+> **Note**: `gemini-omni-1.2-flash` accepts text, image, and video inputs (standalone audio-only input files are not supported; audio tracks inside reference videos are natively referenced). Direct `multipart/form-data` uploads support up to `70 MB` total per request (for larger clips, pass public HTTPS URLs up to `50 MB` per video). Generated video streams remain valid for **`48` hours** — download and archive finished MP4s promptly.
 
 ## Specifications & Pricing
 
@@ -26,7 +26,8 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | Supported duration | `3-15` seconds (integer seconds; defaults to `5s`) |
 | Supported resolutions | `360p`, `720p` (default), `1080p`, `4k` |
 | Supported aspect ratios | `16:9` (default), `9:16` |
-| Image reference limits | Single start image (`image` / `input_reference`) or **up to `7` reference images** (`reference_images`, `≤ 30 MB` each); no `last_frame` |
+| Video task modes (`task`) | Auto-inferred, or explicit `text_to_video`, `image_to_video`, `reference_to_video`, `edit` (video editing), and `extend` (video continuation) |
+| Multimodal input limits | First & last frame (`first_frame` / `last_frame`) and **up to `10` images** (`≤ 30 MB` each) + **up to `3` videos** (`video` / `reference_videos`, `≤ 50 MB` each, **free / no surcharge**); `multipart` uploads up to `70 MB` total |
 | Audio output | Native synchronized audio track (`24fps` MP4) |
 
 | Resolution Tier | Per-Second Rate | Example 5s Clip Cost |
@@ -40,7 +41,7 @@ Failed or safety-filtered tasks automatically refund 100% of pre-authorized quot
 
 ## Option 1: OpenAI `/v1/videos` Protocol (Recommended)
 
-<Tabs items={['Text-to-Video (JSON)', 'Direct File Upload (multipart)', 'Multi-Image Reference (Up to 7)']}>
+<Tabs items={['Text-to-Video (JSON)', 'First & Last Frame (multipart)', 'Ref Video + Multi-Image', 'Video Edit / Extend']}>
 <Tab>
 
 ```bash
@@ -61,20 +62,25 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
+Pass both `first_frame` (or `input_reference`) and `last_frame` via JSON URLs/Base64 or `multipart/form-data`:
+
 ```bash
 curl --fail-with-body \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer <API_KEY>" \
   -F "model=gemini-omni-1.2-flash" \
-  -F "prompt=Slow camera push-in as the character turns toward the lens with a warm smile, gentle breeze in hair" \
-  -F "seconds=6" \
+  -F "prompt=Smooth time-lapse transition from daytime ramen bar diorama to warm lantern-lit night street with natural ambient sound" \
+  -F "seconds=8" \
   -F "resolution=1080p" \
   -F "aspect_ratio=16:9" \
-  -F "input_reference=@./start_frame.png"
+  -F "first_frame=@./start_frame.png" \
+  -F "last_frame=@./end_frame.png"
 ```
 
 </Tab>
 <Tab>
+
+Combine up to `10` reference images and up to `3` reference videos (`reference_videos`, **no extra surcharge**):
 
 ```bash
 curl --fail-with-body \
@@ -83,14 +89,39 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "gemini-omni-1.2-flash",
-    "prompt": "Keep the character appearance and neon rain-soaked street style consistent as the character walks across the crosswalk under an umbrella",
-    "seconds": 8,
+    "prompt": "Keep the character appearance from the reference images while matching the orbiting camera motion and pacing of the reference video",
+    "task": "reference_to_video",
+    "seconds": 10,
     "resolution": "1080p",
     "aspect_ratio": "16:9",
     "reference_images": [
       "https://example.com/character_sheet.png",
       "https://example.com/street_style.png"
+    ],
+    "reference_videos": [
+      "https://example.com/camera_motion.mp4"
     ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+Pass a source `video` (HTTPS URL, Base64, or `multipart` `.mp4`) with `"task": "edit"` (video editing) or `"task": "extend"` (video continuation):
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "prompt": "Transform the sunny street into a snowy twilight scene while preserving subject movement and camera motion, with soft winter wind sound",
+    "task": "edit",
+    "video": "https://example.com/source_clip.mp4",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9"
   }'
 ```
 
@@ -107,7 +138,7 @@ Fully compatible with the [official Google Interactions API specification](https
 
 ### 1. Create Background Video Interaction (`POST /v1beta/interactions`)
 
-<Tabs items={['Text-to-Video (REST)', 'Image-to-Video / Multi-Ref (REST)', 'Google GenAI Python SDK']}>
+<Tabs items={['Text-to-Video (REST)', 'Ref Video / Multi-Image / Edit-Extend (REST)', 'Google GenAI Python SDK']}>
 <Tab>
 
 ```bash
@@ -134,7 +165,7 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
-Pass `1` start image or up to `7` reference images inside `input` (`data` accepts raw Base64 or Data URLs; `uri` accepts public HTTP(S) image URLs):
+Mix text, up to `10` images (`type: "image"`), and up to `3` videos (`type: "video"`) inside `input`. `generation_config.video_config.task` supports `text_to_video`, `image_to_video` (pass `2` images for first+last frame), `reference_to_video`, `edit`, and `extend`:
 
 ```bash
 curl --fail-with-body \
@@ -147,11 +178,16 @@ curl --fail-with-body \
       {
         "type": "image",
         "mime_type": "image/png",
-        "uri": "https://example.com/start_frame.png"
+        "uri": "https://example.com/character.png"
+      },
+      {
+        "type": "video",
+        "mime_type": "video/mp4",
+        "uri": "https://example.com/reference_motion.mp4"
       },
       {
         "type": "text",
-        "text": "Smooth camera pull-back as the character smiles and waves, natural breeze ambience"
+        "text": "The character walks through a sunlit greenhouse following the camera motion of the reference video with natural footsteps"
       }
     ],
     "response_format": [
@@ -159,12 +195,12 @@ curl --fail-with-body \
         "type": "video",
         "aspect_ratio": "16:9",
         "resolution": "1080p",
-        "duration": "5s"
+        "duration": "10s"
       }
     ],
     "generation_config": {
       "video_config": {
-        "task": "image_to_video"
+        "task": "reference_to_video"
       }
     },
     "background": true,
@@ -266,13 +302,24 @@ curl --fail-with-body \
   }'
 ```
 
-To supply a start image or up to 7 reference images in native Gemini format, include `image` or `referenceImages` in `instances[0]` (accepts `inlineData`, `bytesBase64Encoded`, or public `fileData.fileUri`):
+To pass start/end frames, multi-image references, reference videos, or video edit/extend tasks in native Gemini format, set `image`, `lastFrame`, `referenceImages`, `video`, `referenceVideos`, and `task` inside `instances[0]` (accepts `inlineData`, `bytesBase64Encoded`, or public `fileData.fileUri`):
 
 ```json
 {
   "instances": [
     {
-      "prompt": "The character walks into a sunlit bookstore, natural footsteps and ambient sound",
+      "prompt": "The character walks into a sunlit bookstore following the camera motion of the reference video",
+      "task": "reference_to_video",
+      "image": {
+        "fileData": {
+          "fileUri": "https://example.com/start_frame.png"
+        }
+      },
+      "lastFrame": {
+        "fileData": {
+          "fileUri": "https://example.com/end_frame.png"
+        }
+      },
       "referenceImages": [
         {
           "image": {
@@ -282,11 +329,21 @@ To supply a start image or up to 7 reference images in native Gemini format, inc
             }
           }
         }
+      ],
+      "referenceVideos": [
+        {
+          "video": {
+            "fileData": {
+              "mimeType": "video/mp4",
+              "fileUri": "https://example.com/camera_motion.mp4"
+            }
+          }
+        }
       ]
     }
   ],
   "parameters": {
-    "durationSeconds": 6,
+    "durationSeconds": 10,
     "resolution": "1080p",
     "aspectRatio": "16:9"
   }

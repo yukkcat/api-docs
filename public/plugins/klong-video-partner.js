@@ -1,5 +1,5 @@
 // Klong AI Official Downstream Video Plugin for New API (API v1)
-// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.19.5
+// 小恐龙 API（https://api.klong.lat）官方全系视频下游对接插件 v1.19.6
 //
 // 快速安装（下游 New API 站长仅需 3 步）：
 // 1. 在 New API 管理后台「任务插件」上传本文件并点击「启用」。
@@ -250,7 +250,7 @@ const ALLOWED_FIELDS = new Set([
   "mute_voice", "mute_speech", "mute_character", "silent_speech", "no_speech", "mute",
   "camera_motion", "motion", "style_preset", "custom_style", "skill_preset", "skills", "transition_skill", "custom_skill", "prompt_policy",
   "draft", "draft_task_id", "return_last_frame", "omni_reference_task_type",
-  "task_mode", "mode", "video_url", "previous_video", "previousVideo",
+  "task", "task_mode", "mode", "video_url", "previous_video", "previousVideo",
   "input_reference", "image", "image_url", "reference_image",
   "first_frame", "firstFrame", "start_image_url", "first_image", "first_frame_url", "first_image_url", "start_frame",
   "last_frame", "lastFrame", "end_image_url", "last_image", "last_frame_url", "last_image_url", "end_frame", "end_image",
@@ -482,7 +482,7 @@ export const meta = {
     en: "Official Klong API downstream video plugin for all 27 live models (OpenAI /v1/videos, Gemini :predictLongRunning & /v1beta/interactions, MAGI 2.5 1080P full-multimodal flat-rate, Seedance 2.0/2.5-Flash/2.6-Flash flat-rate up to 4K, Seedance 2.5/2.6 Eco 10–30s up to 4K, HappyWan 45s flat-rate & full-feature edit/extend, MiniMax H3 30s multimodal, Seedance 2.6 & 2.6-Flash, 2x video upscale) with direct uploads, ref-video billing, anonymized gateway delivery & artifact preview.",
     zh: "小恐龙 API 官方全系 27 款视频下游插件（含 MAGI 2.5 1080P 全模态按条一口价、Seedance 2.0/2.0-Fast/2.5-Flash/2.6-Flash 按条一口价最高 4K、Seedance 2.5/2.6 经济版 10–30s 最高 4K、HappyWan 按条与满血编辑延长版、MiniMax H3 30s 全模态、Seedance 2.6 / 2.6-Flash、2 倍视频超分，兼容 OpenAI /v1/videos、Gemini :predictLongRunning 与 /v1beta/interactions），支持本地直传、参考视频计费、全链路脱敏网关下载与制品预览。",
   },
-  version: "1.19.5",
+  version: "1.19.6",
   website: "https://docs.klong.lat/docs/video/new-api-plugin",
   author: {name: "Klong AI", url: "https://docs.klong.lat"},
   baseUrl: DEFAULT_BASE_URL,
@@ -619,12 +619,16 @@ function resolvePartnerVideoURL(ctx, task) {
   return origin + "/v1/videos/" + encodeURIComponent(task.task_id) + "/content";
 }
 
-function extractInlineOrUriString(node, label) {
+function extractInlineOrUriString(node, label, defaultMime) {
+  const fallbackMime = defaultMime || "image/jpeg";
   if (node === undefined || node === null || node === "") return null;
   if (typeof node === "string") return node.trim() || null;
-  if (!isObject(node)) throw new Error(label + " must be a string or image object");
+  if (!isObject(node)) throw new Error(label + " must be a string or media object");
   if (node.image !== undefined && !node.inlineData && !node.inline_data && !node.fileData && !node.file_data && !node.url && !node.uri && !node.data) {
-    return extractInlineOrUriString(node.image, label);
+    return extractInlineOrUriString(node.image, label, "image/jpeg");
+  }
+  if (node.video !== undefined && !node.inlineData && !node.inline_data && !node.fileData && !node.file_data && !node.url && !node.uri && !node.data) {
+    return extractInlineOrUriString(node.video, label, "video/mp4");
   }
   const inl = isObject(node.inlineData) ? node.inlineData : (isObject(node.inline_data) ? node.inline_data : null);
   if (inl && typeof inl.data === "string" && inl.data.trim()) {
@@ -632,20 +636,30 @@ function extractInlineOrUriString(node, label) {
     if (d.startsWith("data:")) return d;
     const m = typeof (inl.mimeType || inl.mime_type) === "string" && (inl.mimeType || inl.mime_type).trim()
       ? (inl.mimeType || inl.mime_type).trim()
-      : "image/jpeg";
+      : fallbackMime;
     return "data:" + m + ";base64," + d;
+  }
+  const bytesB64 = typeof (node.bytesBase64Encoded || node.bytes_base64_encoded) === "string"
+    ? String(node.bytesBase64Encoded || node.bytes_base64_encoded).trim()
+    : "";
+  if (bytesB64) {
+    if (bytesB64.startsWith("data:")) return bytesB64;
+    const m = typeof (node.mime_type || node.mimeType) === "string" && (node.mime_type || node.mimeType).trim()
+      ? (node.mime_type || node.mimeType).trim()
+      : fallbackMime;
+    return "data:" + m + ";base64," + bytesB64;
   }
   if (typeof node.data === "string" && node.data.trim()) {
     const d = node.data.trim();
     if (d.startsWith("data:")) return d;
     const m = typeof (node.mime_type || node.mimeType) === "string" && (node.mime_type || node.mimeType).trim()
       ? (node.mime_type || node.mimeType).trim()
-      : "image/jpeg";
+      : fallbackMime;
     return "data:" + m + ";base64," + d;
   }
   const fd = isObject(node.fileData) ? node.fileData : (isObject(node.file_data) ? node.file_data : null);
   if (fd && typeof (fd.fileUri || fd.file_uri) === "string") return (fd.fileUri || fd.file_uri).trim();
-  const u = node.uri !== undefined ? node.uri : (node.url !== undefined ? node.url : (isObject(node.image_url) ? node.image_url.url : node.image_url));
+  const u = node.uri !== undefined ? node.uri : (node.url !== undefined ? node.url : (node.image_url !== undefined ? (isObject(node.image_url) ? node.image_url.url : node.image_url) : (isObject(node.video_url) ? node.video_url.url : node.video_url)));
   if (typeof u === "string" && u.trim()) return u.trim();
   throw new Error(label + " must contain inlineData, data, fileData, or uri/url");
 }
@@ -1101,9 +1115,9 @@ function failureMessage(body) {
 }
 
 function inferAction(payload) {
-  const modeVal = String(payload.omni_reference_task_type || payload.task_mode || payload.mode || "").trim().toLowerCase();
-  if (modeVal === "edit") return "video_edit";
-  if (modeVal === "extend" || payload.previous_video || payload.previousVideo) return "video_extend";
+  const modeVal = String(payload.task || payload.omni_reference_task_type || payload.task_mode || payload.mode || "").trim().toLowerCase();
+  if (modeVal === "edit" || modeVal === "edit_video" || modeVal === "video_edit") return "video_edit";
+  if (modeVal === "extend" || modeVal === "extend_video" || modeVal === "video_extend" || payload.previous_video || payload.previousVideo) return "video_extend";
   if (payload.reference_videos || payload.referenceVideos || payload.videos || payload.video_urls || payload.reference_audios || payload.referenceAudios || payload.audios || payload.audio_urls || payload.driving_audio || payload.drivingAudio || payload.driving_audio_url || payload.reference_images || payload.referenceImages || payload.images || payload.image_urls || payload.references) {
     return "reference_to_video";
   }
@@ -1470,17 +1484,31 @@ export const native = {
     if (ar !== undefined) req.aspect_ratio = String(ar).trim();
     const neg = params.negativePrompt !== undefined ? params.negativePrompt : params.negative_prompt;
     if (typeof neg === "string" && neg.trim()) req.negative_prompt = neg.trim();
-    if (inst.image !== undefined && inst.image !== null) {
-      const img = extractInlineOrUriString(inst.image, "instances[0].image");
+    const instStart = inst.image !== undefined ? inst.image : (inst.firstFrame !== undefined ? inst.firstFrame : inst.first_frame);
+    if (instStart !== undefined && instStart !== null) {
+      const img = extractInlineOrUriString(instStart, "instances[0].image", "image/jpeg");
       if (img) req.image = img;
     }
-    if (inst.lastFrame !== undefined && inst.lastFrame !== null) {
-      const lf = extractInlineOrUriString(inst.lastFrame, "instances[0].lastFrame");
+    const instLast = inst.lastFrame !== undefined ? inst.lastFrame : inst.last_frame;
+    if (instLast !== undefined && instLast !== null) {
+      const lf = extractInlineOrUriString(instLast, "instances[0].lastFrame", "image/jpeg");
       if (lf) req.last_frame = lf;
     }
     const rawRefs = Array.isArray(inst.referenceImages) ? inst.referenceImages : (Array.isArray(inst.reference_images) ? inst.reference_images : []);
     if (rawRefs.length > 0) {
-      req.reference_images = rawRefs.map((r, i) => extractInlineOrUriString(r, "instances[0].referenceImages[" + i + "]")).filter(Boolean);
+      req.reference_images = rawRefs.map((r, i) => extractInlineOrUriString(r, "instances[0].referenceImages[" + i + "]", "image/jpeg")).filter(Boolean);
+    }
+    if (inst.video !== undefined && inst.video !== null) {
+      const vid = extractInlineOrUriString(inst.video, "instances[0].video", "video/mp4");
+      if (vid) req.video = vid;
+    }
+    const rawRefVids = Array.isArray(inst.referenceVideos) ? inst.referenceVideos : (Array.isArray(inst.reference_videos) ? inst.reference_videos : []);
+    if (rawRefVids.length > 0) {
+      req.reference_videos = rawRefVids.map((r, i) => extractInlineOrUriString(r, "instances[0].referenceVideos[" + i + "]", "video/mp4")).filter(Boolean);
+    }
+    const taskVal = inst.task !== undefined ? inst.task : params.task;
+    if (typeof taskVal === "string" && taskVal.trim()) {
+      req.task = taskVal.trim();
     }
     const normalized = sanitizeAndNormalizeRequest(req, model);
     return {
@@ -1536,6 +1564,7 @@ export const native = {
 
     const texts = [];
     const images = [];
+    const videos = [];
     function readPart(p, lbl) {
       if (p === undefined || p === null) return;
       if (typeof p === "string") {
@@ -1548,8 +1577,14 @@ export const native = {
         if (typeof p.text === "string" && p.text.trim()) texts.push(p.text.trim());
         return;
       }
+      const pMime = typeof (p.mime_type || p.mimeType) === "string" ? String(p.mime_type || p.mimeType).trim().toLowerCase() : "";
+      if (t === "video" || t === "input_video" || t === "video_url" || p.video_url || pMime.startsWith("video/")) {
+        const vid = extractInlineOrUriString(p, lbl, "video/mp4");
+        if (vid) videos.push(vid);
+        return;
+      }
       if (t === "image" || t === "input_image" || t === "image_url" || p.inlineData || p.inline_data || p.fileData || p.file_data || p.data || p.uri || p.image_url) {
-        const img = extractInlineOrUriString(p, lbl);
+        const img = extractInlineOrUriString(p, lbl, "image/jpeg");
         if (img) images.push(img);
       }
     }
@@ -1570,11 +1605,28 @@ export const native = {
       readPart(body.input, "input");
     }
 
+    const genCfg = isObject(body.generation_config) ? body.generation_config : (isObject(body.generationConfig) ? body.generationConfig : {});
+    const vidCfg = isObject(genCfg.video_config) ? genCfg.video_config : (isObject(genCfg.videoConfig) ? genCfg.videoConfig : {});
+    const taskVal = typeof vidCfg.task === "string" && vidCfg.task.trim() ? vidCfg.task.trim() : "";
+
     const req = {model};
     const prompt = texts.join("\n") || (typeof body.prompt === "string" ? body.prompt.trim() : "");
     if (prompt) req.prompt = prompt;
     if (images.length === 1) req.image = images[0];
-    else if (images.length > 1) req.reference_images = images;
+    else if (images.length === 2 && taskVal.toLowerCase() === "image_to_video") {
+      req.image = images[0];
+      req.last_frame = images[1];
+    } else if (images.length > 1) req.reference_images = images;
+    if (videos.length > 0) {
+      const lowTask = taskVal.toLowerCase();
+      if (lowTask === "edit" || lowTask === "extend") {
+        req.video = videos[0];
+        if (videos.length > 1) req.reference_videos = videos.slice(1);
+      } else {
+        req.reference_videos = videos;
+      }
+    }
+    if (taskVal) req.task = taskVal;
 
     const formats = Array.isArray(body.response_format)
       ? body.response_format
@@ -1587,8 +1639,6 @@ export const native = {
       if (typeof ar === "string" && ar.trim()) req.aspect_ratio = ar.trim();
     }
 
-    const genCfg = isObject(body.generation_config) ? body.generation_config : (isObject(body.generationConfig) ? body.generationConfig : {});
-    const vidCfg = isObject(genCfg.video_config) ? genCfg.video_config : (isObject(genCfg.videoConfig) ? genCfg.videoConfig : {});
     if (req.seconds === undefined) {
       const ds = vidCfg.duration_seconds !== undefined ? vidCfg.duration_seconds : (vidCfg.durationSeconds !== undefined ? vidCfg.durationSeconds : (body.seconds !== undefined ? body.seconds : body.duration));
       if (ds !== undefined) req.seconds = ds;

@@ -1,6 +1,6 @@
 ---
 title: gemini-omni-1.2-flash
-description: 同时支持 OpenAI /v1/videos、Google Gemini 官方 /v1beta/interactions 与 :predictLongRunning 三协议调用 gemini-omni-1.2-flash（自带原生音画同步音轨、3–15 秒、360p/720p/1080p/4K）
+description: 同时支持 OpenAI /v1/videos、Google Gemini 官方 /v1beta/interactions 与 :predictLongRunning 三协议调用满血 gemini-omni-1.2-flash（首尾帧、最多 10 图 + 3 段参考视频、视频编辑 edit / 延长 extend、原生音画同步、3–15 秒、360p/720p/1080p/4K）
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
@@ -12,9 +12,9 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 - **三协议原生兼容**：既可使用全站统一的 OpenAI 视频三步接口（`POST /v1/videos` -> `GET /v1/videos/{id}` -> `GET /v1/videos/{id}/content`），也可直接使用 Google 官方 GenAI SDK 或 REST 调用 **`POST /v1beta/interactions`**（`client.interactions.create`）与 **`POST /v1beta/models/gemini-omni-1.2-flash:predictLongRunning`**，三种认证方式（`x-goog-api-key`、`?key=...`、`Authorization: Bearer`）全部原生支持。
 - **自带原生音画同步音轨**：默认同步生成与画面动作、环境氛围相匹配的音效与背景音轨，无需额外加价。
 - **灵活时长与最高 4K 超清**：支持 `3-15` 秒任意整数时长（默认 `5` 秒），提供 `360p`、`720p`（默认）、`1080p`、`4k` 四档清晰度及 `16:9`（横屏）、`9:16`（竖屏）画幅。
-- **多图参考与本地直传**：支持传入单张起始帧（`image` / `input_reference` / `first_frame`）或**最多 `7` 张参考图**（`reference_images` / `instances[0].referenceImages`），兼容公网 HTTP(S) URL、Data URL / 原始 Base64 以及 `multipart/form-data` 本地文件直传。
+- **官方满血多模态与编辑延长**：完整支持 **首尾帧控制**（`first_frame` + `last_frame` / `image` + `lastFrame`）、**最多 `10` 张参考图**、**最多 `3` 段参考视频**（`reference_videos` / `referenceVideos`，单段 `≤ 50 MB`，**参考视频免费不加收**），以及全部 `5` 种官方任务模式（`text_to_video`、`image_to_video`、`reference_to_video`、视频编辑 **`edit`**、视频延长 **`extend`**），全面兼容公网 HTTP(S) URL、Data URL / Base64 与 `multipart/form-data` 本地图片/视频直传。
 
-> **注意**：`gemini-omni-1.2-flash` **不支持独立尾帧（`last_frame` / `lastFrame`）**，也不支持参考视频/参考音频输入；传入 `last_frame` 会在提交阶段直接返回 `HTTP 400` 参数提示且**不扣费**。生成视频链接有效期为 **`48` 小时**，请在生成完成后及时下载归档。
+> **注意**：`gemini-omni-1.2-flash` 支持文本、图片与视频多模态输入（不支持独立纯音频文件作为输入，参考视频自带音轨可直接参考）；`multipart/form-data` 单次上传总体积上限为 `70 MB`（更大素材推荐使用公网 HTTPS 链接，单段视频支持至 `50 MB`）。生成视频链接有效期为 **`48` 小时**，请在生成完成后及时下载归档。
 
 ## 规格与计费
 
@@ -26,7 +26,8 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 支持时长 | `3-15` 秒（整数秒，未传默认 `5` 秒） |
 | 支持分辨率 | `360p`、`720p`（未传默认）、`1080p`、`4k` |
 | 支持画幅比例 | `16:9`（默认）、`9:16` |
-| 图片输入上限 | 单张起始帧（`image` / `input_reference`）或**最多 `7` 张参考图**（`reference_images`，单张 `≤ 30 MB`）；不支持尾帧 `last_frame` |
+| 任务模式 (`task`) | 自动推断，或显式指定 `text_to_video`、`image_to_video`、`reference_to_video`、`edit`（视频编辑）、`extend`（视频延长） |
+| 多模态输入上限 | 首尾帧（`first_frame` / `last_frame`）与**最多 `10` 张图片**（单张 `≤ 30 MB`） + **最多 `3` 段视频**（`video` / `reference_videos`，单段 `≤ 50 MB`，**参考视频不加收费用**）；支持 `multipart` 直传（单次总计 `≤ 70 MB`） |
 | 原生音轨 | 默认自带音画同步音轨（`24fps` MP4） |
 
 | 分辨率档位 | 单价（按秒计费） | 5 秒视频总价示例 |
@@ -40,7 +41,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 ## 方式一：使用统一 OpenAI `/v1/videos` 协议（推荐）
 
-<Tabs items={['文生视频 (JSON)', '本地图片直传 (multipart)', '多参考图一致性 (最多 7 张)']}>
+<Tabs items={['文生视频 (JSON)', '首尾帧过渡 (JSON / multipart)', '参考视频 + 多参考图', '视频编辑 / 延长 (edit / extend)']}>
 <Tab>
 
 ```bash
@@ -61,20 +62,25 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
+支持通过 JSON URL/Base64 或 `multipart/form-data` 同时传入首帧（`first_frame` / `input_reference`）与尾帧（`last_frame`）：
+
 ```bash
 curl --fail-with-body \
   https://api.klong.lat/v1/videos \
   -H "Authorization: Bearer <API_KEY>" \
   -F "model=gemini-omni-1.2-flash" \
-  -F "prompt=镜头缓慢推近，画面中的主角微笑着转头看向镜头，微风吹动发丝" \
-  -F "seconds=6" \
+  -F "prompt=镜头从白昼拉面店平滑延时过渡到暖黄灯光亮起的深夜街景，环境声自然渐变" \
+  -F "seconds=8" \
   -F "resolution=1080p" \
   -F "aspect_ratio=16:9" \
-  -F "input_reference=@./start_frame.png"
+  -F "first_frame=@./start_frame.png" \
+  -F "last_frame=@./end_frame.png"
 ```
 
 </Tab>
 <Tab>
+
+同时支持最多 `10` 张参考图与最多 `3` 段参考视频（复刻镜头运镜、节奏与光影风格，且**参考视频不额外收费**）：
 
 ```bash
 curl --fail-with-body \
@@ -83,14 +89,39 @@ curl --fail-with-body \
   -H "Content-Type: application/json" \
   -d '{
     "model": "gemini-omni-1.2-flash",
-    "prompt": "保持参考图中的角色形象与赛博朋克街道风格一致，角色撑伞走过雨夜霓虹路口",
-    "seconds": 8,
+    "prompt": "保持参考图中的角色形象与服装细节，复刻参考视频的环绕推镜与光影节奏",
+    "task": "reference_to_video",
+    "seconds": 10,
     "resolution": "1080p",
     "aspect_ratio": "16:9",
     "reference_images": [
       "https://example.com/character_sheet.png",
       "https://example.com/street_style.png"
+    ],
+    "reference_videos": [
+      "https://example.com/camera_motion.mp4"
     ]
+  }'
+```
+
+</Tab>
+<Tab>
+
+传入源视频 `video`（URL、Base64 或 `multipart` 本地 `.mp4`）并指定 `"task": "edit"`（画面/风格/元素编辑）或 `"task": "extend"`（向后续写镜头）：
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemini-omni-1.2-flash",
+    "prompt": "将原视频中的晴天场景替换为下雪的黄昏街景，保留人物动作与镜头运动，增加细微风雪声",
+    "task": "edit",
+    "video": "https://example.com/source_clip.mp4",
+    "seconds": 8,
+    "resolution": "1080p",
+    "aspect_ratio": "16:9"
   }'
 ```
 
@@ -107,7 +138,7 @@ curl --fail-with-body \
 
 ### 1. 创建后台视频交互（`POST /v1beta/interactions`）
 
-<Tabs items={['文生视频 (REST)', '图生视频 / 多图参考 (REST)', 'Google GenAI Python SDK']}>
+<Tabs items={['文生视频 (REST)', '参考视频 / 多图 / 编辑延长 (REST)', 'Google GenAI Python SDK']}>
 <Tab>
 
 ```bash
@@ -134,7 +165,7 @@ curl --fail-with-body \
 </Tab>
 <Tab>
 
-`input` 数组支持传入 `1` 张起始帧或最多 `7` 张参考图（`data` 支持原始 Base64 / Data URL，`uri` 支持公网 HTTP(S) 图片链接）：
+`input` 数组支持混合传入文本、最多 `10` 张图片（`type: "image"`）与最多 `3` 段视频（`type: "video"`）；`generation_config.video_config.task` 完整支持 `text_to_video`、`image_to_video`（传 `2` 张图即首尾帧）、`reference_to_video`、`edit` 与 `extend`：
 
 ```bash
 curl --fail-with-body \
@@ -147,11 +178,16 @@ curl --fail-with-body \
       {
         "type": "image",
         "mime_type": "image/png",
-        "uri": "https://example.com/start_frame.png"
+        "uri": "https://example.com/character.png"
+      },
+      {
+        "type": "video",
+        "mime_type": "video/mp4",
+        "uri": "https://example.com/reference_motion.mp4"
       },
       {
         "type": "text",
-        "text": "镜头平稳向外拉远，角色微笑挥手，环境风声自然清晰"
+        "text": "让参考图中的角色按照参考视频的运镜与步伐穿过日光温室，伴随自然脚步声"
       }
     ],
     "response_format": [
@@ -159,12 +195,12 @@ curl --fail-with-body \
         "type": "video",
         "aspect_ratio": "16:9",
         "resolution": "1080p",
-        "duration": "5s"
+        "duration": "10s"
       }
     ],
     "generation_config": {
       "video_config": {
-        "task": "image_to_video"
+        "task": "reference_to_video"
       }
     },
     "background": true,
@@ -279,13 +315,24 @@ curl --fail-with-body \
   }'
 ```
 
-如需在 Gemini 原生协议中传入起始帧或多参考图，可在 `instances[0]` 中传入 `image` 或 `referenceImages`（同时支持 `inlineData`、`bytesBase64Encoded` 或公网 `fileData.fileUri`）：
+如需在 Gemini 原生协议中传入首尾帧、多参考图、参考视频或执行视频编辑/延长，可在 `instances[0]` 中按需传入 `image`、`lastFrame`、`referenceImages`、`video`、`referenceVideos` 与 `task`（同时支持 `inlineData`、`bytesBase64Encoded` 或公网 `fileData.fileUri`）：
 
 ```json
 {
   "instances": [
     {
-      "prompt": "The character walks into a sunlit bookstore, natural footsteps and ambient sound",
+      "prompt": "The character walks into a sunlit bookstore following the camera motion of the reference video",
+      "task": "reference_to_video",
+      "image": {
+        "fileData": {
+          "fileUri": "https://example.com/start_frame.png"
+        }
+      },
+      "lastFrame": {
+        "fileData": {
+          "fileUri": "https://example.com/end_frame.png"
+        }
+      },
       "referenceImages": [
         {
           "image": {
@@ -295,11 +342,21 @@ curl --fail-with-body \
             }
           }
         }
+      ],
+      "referenceVideos": [
+        {
+          "video": {
+            "fileData": {
+              "mimeType": "video/mp4",
+              "fileUri": "https://example.com/camera_motion.mp4"
+            }
+          }
+        }
       ]
     }
   ],
   "parameters": {
-    "durationSeconds": 6,
+    "durationSeconds": 10,
     "resolution": "1080p",
     "aspectRatio": "16:9"
   }

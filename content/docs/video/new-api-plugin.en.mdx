@@ -3,7 +3,7 @@ title: New API Plugin
 description: Official turnkey task plugin for downstream New API administrators to onboard all 27 Klong video models in 2 minutes
 ---
 
-If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **27 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.19.3`)**:
+If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with Task Plugin support)**, you can onboard all **27 Klong video models** through **one channel** using our official downstream task plugin **`klong-video-partner.js` (`v1.19.6`)**:
 
 - **All 27 video models ready out of the box** with built-in resolution & billing profiles (`usageProfiles`).
 - **Zero object-storage setup for local file uploads**: Uses New API's native file placeholder mechanism so your downstream users can upload local images, videos, and audio via `multipart/form-data` without you deploying R2 or S3.
@@ -17,7 +17,7 @@ If you operate your own **latest New API gateway (`v1.0.0-rc.52` or newer with T
 
 Download the plugin file directly:
 
-- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.19.3)</a>
+- **Direct download**: <a href="/plugins/klong-video-partner.js" download="klong-video-partner.js">Download klong-video-partner.js (v1.19.6)</a>
 
 ```bash
 curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
@@ -25,7 +25,7 @@ curl -fsSLO https://docs.klong.lat/plugins/klong-video-partner.js
 
 1. Open your New API admin console and go to **System Settings -> Task Plugins** (`/task-plugins`).
 2. Click **Upload Plugin** and upload `klong-video-partner.js`.
-3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.19.3`) is **Enabled**. Version `1.19.3` adds `seedance2.5` Draft Mode (`draft` / `draft_task_id` `sd25d_...`) passthrough and upgrade usage billing, while retaining zero-brand R2 direct passthrough across all 27 live video models.
+3. Confirm **Klong Video Official** (`klong-video-partner`, version `1.19.6`) is **Enabled**. Version `1.19.6` enables full-feature `gemini-omni-1.2-flash` tri-protocol passthrough (first/last frame, reference videos, `edit`/`extend`, and `task` fields), while retaining zero-brand R2 direct CDN passthrough, `seedance2.5` Draft Mode, and all 27 live video models.
 
 ---
 
