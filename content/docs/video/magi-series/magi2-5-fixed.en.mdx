@@ -1,15 +1,15 @@
 ---
-title: "magi2.5"
-description: "MAGI 2.5 flagship native 1080P flat-rate model: 4–30s at $4.50/clip ($0.15/s at 30s), free ref videos, keyframes, all 7 ratios, and up to 70 refs."
+title: "magi2.5-fixed"
+description: "MAGI 2.5 flagship native 1080P flat-rate model: 4–30s at $4.50/clip ($0.15/s at 30s), free ref videos, keyframes, 6 ratios incl. 21:9, and up to 70 refs."
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`magi2.5` is the flagship **native 1080P high-bitrate stereo** flat-rate model at **`$4.50 / clip`** for `4–30s` (`$0.15/s` at 30s) with **zero ref-video surcharge**, keyframes, all 7 ratios (incl. `auto` / `21:9`), and up to 70 multimodal references.
+`magi2.5-fixed` is the flagship **native 1080P** flat-rate model at **`$4.50 / clip`** for `4–30s` (`$0.15/s` at 30s) with **zero ref-video surcharge**, keyframes, 6 aspect ratios (incl. `21:9`), and up to 70 multimodal references (reference videos/audios require at least 1 reference image).
 
-- **30s native 1080P for `$4.50 / clip`**: High-bitrate (~13.8Mbps) stereo, watermark-free, zero ref-video surcharge.
-- **Up to 70 refs + keyframes**: `50` images + `10` videos + `10` audios (total ≤ `70`), or `first_frame` + `last_frame` (mutually exclusive).
-- **All 7 ratios + 20,000-char prompts**: Includes `auto` (default with visual refs) and `21:9` widescreen.
+- **30s native 1080P for `$4.50 / clip`**: Native audio included with zero surcharge for reference videos or audios.
+- **Up to 70 refs + keyframes**: `50` images + `10` videos + `10` audios (total ≤ `70`; ref videos/audios must be paired with ≥ 1 ref image), or `first_frame` + `last_frame` (mutually exclusive with references).
+- **6 ratios incl. `21:9` + 20,000-char prompts**: Covers vertical, standard `16:9`, and cinema widescreen.
 
 > **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [MAGI Series Guide](/en/docs/video/magi) to compare models.
 
@@ -19,13 +19,13 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 | Item | Specification |
 | --- | --- |
-| Model ID (`model`) | `magi2.5` |
-| Billing | **Pure flat rate `$4.50 / clip` (ref videos FREE)** |
+| Model ID (`model`) | `magi2.5-fixed` |
+| Billing | **Pure flat rate `$4.50 / clip` (ref assets FREE)** |
 | Duration | `4–30` integer seconds flat rate (default `5s`) |
-| Quality & Audio | Native `1080p` (~13.8Mbps) · Native stereo, watermark-free |
-| Aspect Ratios | All 7: `auto` (default w/ visual refs), `16:9` (default T2V), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
-| First / Last Frame | **Supported** (cannot mix with multimodal references) |
-| Reference Limits | Up to `50` images + `10` videos (`2–30s`, ≤ `30s` total) + `10` audios (`2–30s`, ≤ `30s` total), combined ≤ `70` |
+| Quality & Audio | Native `1080p` · Native audio |
+| Aspect Ratios | 6 ratios: `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| First / Last Frame | **Supported** (requires `first_frame` when passing `last_frame`; cannot mix with multimodal references) |
+| Reference Limits | Up to `50` images + `10` videos + `10` audios, combined ≤ `70` (**ref videos/audios require ≥ 1 ref image**) |
 | Max Prompt Length | `20,000` characters |
 
 ### Pricing
@@ -57,7 +57,7 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "magi2.5",
+    "model": "magi2.5-fixed",
     "prompt": "Outside a futuristic space station window, blue Earth rotates slowly as golden sunrise sweeps the horizon",
     "seconds": 30,
     "aspect_ratio": "21:9"
@@ -73,10 +73,10 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "magi2.5",
+    "model": "magi2.5-fixed",
     "prompt": "Smooth push-in transitioning a snowy mountain camp from daylight to an aurora-filled night sky",
     "seconds": 15,
-    "aspect_ratio": "auto",
+    "aspect_ratio": "16:9",
     "first_frame": "https://example.com/camp_day.png",
     "last_frame": "https://example.com/camp_aurora.png"
   }'
@@ -91,7 +91,7 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "magi2.5",
+    "model": "magi2.5-fixed",
     "prompt": "Keep character and concept art consistent, match the orbital camera motion and epic soundtrack",
     "seconds": 20,
     "aspect_ratio": "16:9",
@@ -108,13 +108,13 @@ curl --fail-with-body \
 
 | Parameter | Type | Required | Description & Constraints |
 | --- | --- | --- | --- |
-| `model` | string | **Yes** | Must be `magi2.5` |
-| `prompt` | string | Yes | Up to `20000` chars |
+| `model` | string | **Yes** | Must be `magi2.5-fixed` |
+| `prompt` | string | Yes | Up to `20,000` chars |
 | `seconds` / `duration` | integer | No | `4–30` integer seconds flat rate (default `5`) |
 | `resolution` | string | No | Native `1080p` |
-| `aspect_ratio` / `ratio` | string | No | All 7: `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| `aspect_ratio` / `ratio` | string | No | 6 ratios: `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
 | `first_frame` / `last_frame` | string / file | No | Keyframes (cannot mix with references) |
-| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `50` images + `10` videos + `10` audios (total ≤ `70`, ref videos free) |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `50` images + `10` videos + `10` audios (total ≤ `70`; ref video/audio require ≥ 1 ref image; free) |
 
 > **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
 
@@ -144,4 +144,5 @@ curl --fail-with-body -L \
 
 ### Troubleshooting
 
-- `400 cannot mix keyframes with references`: Do not pass `reference_*` arrays alongside `first_frame` / `last_frame`.
+- `400 cannot mix keyframes with references`: Do not pass `reference_*` arrays alongside `first_frame` / `last_frame` (use per-second `magi2` if you need hybrid keyframes + refs).
+- `400 ref videos/audios require at least 1 ref image`: Include at least one image via `reference_images` / `input_reference`.

@@ -1,16 +1,16 @@
 ---
 title: "magi2"
-description: "MAGI-2 经典 1080P 按条一口价模型：4–30s $4.50/条，支持 5 种画幅与最多 10 图 + 5 音频参考"
+description: "MAGI-2 全参按秒视频模型：2–30s，480P $0.06/s / 768P $0.15/s / 1088P $0.23/s，支持首尾帧与参考混用、仅尾帧及对口型驱动音频"
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`magi2` 是经典兼容版 1080P 按条一口价模型（`4–30` 秒同价 `$4.50/条`），支持 5 种常规画幅与最多 `10 图 + 5 音频`。新接入业务建议优先选用同价全面升级的旗舰 [`magi2.5`](/docs/video/magi-series/magi2-5)。
+`magi2` 是 MAGI-2 **全参按秒计费**视频模型（`2–30` 秒，自带原生音轨），提供 `480p`（`$0.06/秒`）、`768p`（`$0.15/秒`）、`1088p`（`$0.23/秒`）三档分辨率，支持**首尾帧与参考素材同时混用**、**仅传尾帧**、最多 `9 图 + 3 视频 + 3 音频` 以及 `1` 段 `driving_audio` 驱动音频对口型（最长 15 秒），且参考素材不另收费。
 
-- **1080P 4–30 秒一口价 `$4.50/条`**，保持与既有 MAGI-2 工作流的完全兼容。
-- **支持多图与音频参考**：最多 `10` 张参考图 + `5` 段参考音频（合计 ≤ `15`），不支持参考视频与尾帧。
+- **按秒精准计费，短片极具性价比**：2–19 秒按秒生成成本低于一口价，5 秒 480P 仅 `$0.30`、5 秒 1088P 仅 `$1.15`；20–30 秒长片可按需选用一口价 [`magi2.5-fixed`](/docs/video/magi-series/magi2-5-fixed)（`$4.50/条`）。
+- **首尾帧自由混用 + 仅尾帧 + 对口型**：支持 `first_frame`、`last_frame`（可单传尾帧）并与 `reference_images` / `reference_videos` / `reference_audios` 同请求混用；支持 `driving_audio` 锁定成片音轨并驱动人物口型（最长 15 秒）与 `seed` 随机种子。
 
-> **统一接口与系列导航**：本模型归属 `视频分组`，使用标准 OpenAI `/v1/videos` 三步异步接口。全站 27 款对比见 [视频接口总览](/docs/video/overview)，同系列选型见 [MAGI 系列选型](/docs/video/magi)。
+> **统一接口与系列导航**：本模型归属 `视频分组`，使用标准 OpenAI `/v1/videos` 三步异步接口。全站 28 款对比见 [视频接口总览](/docs/video/overview)，同系列选型见 [MAGI 系列选型](/docs/video/magi)。
 
 ## 一、模型规格与计费标准
 
@@ -19,20 +19,24 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | 项目 | 规格 |
 | --- | --- |
 | 模型 ID (`model`) | `magi2` |
-| 计费方式 | 纯按条一口价 `$4.50 / 条`（4–30 秒同价） |
-| 时长范围 | `4–30` 整数秒（默认 `5` 秒） |
-| 输出分辨率 | 固定 `1080p` · 原生音轨 |
+| 计费方式 | 按秒阶梯计费（参考视频 / 图片 / 音频 / 驱动音频**均不另加收**） |
+| 时长范围 | `2–30` 整数秒（默认 `5` 秒） |
+| 输出分辨率 | 3 档：`480p`（默认）、`768p`、`1088p` · 原生音轨 |
 | 画幅比例 | 5 种：`16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`（不含 `21:9`） |
-| 参考素材上限 | 最多 `10` 图 + `5` 音频（合计 ≤ `15`；不支持参考视频与独立 `last_frame`） |
-| 提示词上限 | 最长 `20,000` 字符 |
+| 首尾帧与混用 | **支持** `first_frame`、`last_frame`、**仅传 `last_frame`**，且**可与参考素材混用** |
+| 参考素材上限 | 最多 `9` 图 + `3` 视频 + `3` 音频 + `1` 段 `driving_audio`（对口型驱动音频最长 15 秒，合计 ≤ `16`） |
+| 提示词上限 | 最长 `20,000` 字符（不支持负面提示词 `negative_prompt`） |
+| 扩展参数 | 支持 `seed`（整数，`-1` 表示随机） |
 
 ### 计费标准
 
-| 分辨率 | 按条一口价（4–30s 同价） | 30 秒折合单价 |
-| --- | --- | --- |
-| 固定 `1080P` | **`$4.50 / 条`** | `$0.15 / 秒` |
+| 分辨率 | 按秒单价 | 参考素材附加 | 5 秒示例 | 10 秒示例 |
+| --- | --- | --- | --- | --- |
+| `480P` | **`$0.06 / 秒`** | 免费无附加 | `$0.30` | `$0.60` |
+| `768P` | **`$0.15 / 秒`** | 免费无附加 | `$0.75` | `$1.50` |
+| `1088P` | **`$0.23 / 秒`** | 免费无附加 | `$1.15` | `$2.30` |
 
-- 固定按条计费，失败自动 100% 退费。同价位推荐优先选用支持首尾帧、参考视频与 `21:9` 的 `magi2.5`。
+- 按输出整秒数 × 分辨率单价结算，携带参考视频、参考音频或驱动音频均不另收费，失败自动 100% 退费。
 
 ## 二、认证与接口端点
 
@@ -46,7 +50,7 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 ## 三、调用示例
 
-<Tabs items={['1080P 长镜头生成']}>
+<Tabs items={['按秒多档生成', '首尾帧 + 参考素材混用', '驱动音频对口型']}>
 <Tab>
 
 ```bash
@@ -57,8 +61,50 @@ curl --fail-with-body \
   -d '{
     "model": "magi2",
     "prompt": "雨后初晴的日式庭院，锦鲤在清澈池水中缓缓游动，镜头平稳推近，自然水流与鸟鸣声",
-    "seconds": 20,
-    "aspect_ratio": "16:9"
+    "seconds": 8,
+    "resolution": "1088p",
+    "aspect_ratio": "16:9",
+    "seed": 42
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "保持参考图角色服装一致，镜头从室内走廊平滑推进至阳台夜景尾帧",
+    "seconds": 6,
+    "resolution": "768p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start.png",
+    "last_frame": "https://example.com/end.png",
+    "reference_images": ["https://example.com/character_sheet.png"],
+    "reference_videos": ["https://example.com/camera_ref.mp4"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "主播面对镜头自然微笑讲解，口型与情绪紧贴驱动音轨，暖光演播室景深",
+    "seconds": 10,
+    "resolution": "768p",
+    "aspect_ratio": "9:16",
+    "reference_images": ["https://example.com/host.png"],
+    "driving_audio": "https://example.com/speech_10s.mp3"
   }'
 ```
 
@@ -70,11 +116,14 @@ curl --fail-with-body \
 | 参数名 | 类型 | 必填 | 说明与约束 |
 | --- | --- | --- | --- |
 | `model` | string | **是** | 固定填 `magi2` |
-| `prompt` | string | 是 | 最长 `20000` 字符 |
-| `seconds` / `duration` | integer | 否 | `4–30` 整数秒同价（默认 `5`） |
-| `resolution` | string | 否 | 固定 `1080p` |
+| `prompt` | string | 是 | 最长 `20,000` 字符（不支持 `negative_prompt`） |
+| `seconds` / `duration` | integer | 否 | `2–30` 整数秒（默认 `5`） |
+| `resolution` | string | 否 | `480p`（默认）、`768p`、`1088p`（不支持 `720p` / `1080p`） |
 | `aspect_ratio` / `ratio` | string | 否 | `16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4` |
-| `reference_images` / `reference_audios` | array / file | 否 | 最多 `10` 图 + `5` 音频（合计 ≤ `15`） |
+| `first_frame` / `last_frame` | string / file | 否 | 支持首帧、首尾帧或仅传尾帧，且可与参考素材混用 |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | 否 | 最多 `9` 图 + `3` 视频 + `3` 音频（参考素材不加收） |
+| `driving_audio` | string / file | 否 | 最多 `1` 段驱动音频（最长 15 秒，锁定成片音轨并对口型） |
+| `seed` | integer | 否 | 随机种子（`-1` 为随机） |
 
 > **媒体输入方式**：图片、视频、音频字段均支持公网 HTTP(S) URL、Data URL / 原始 Base64（≥ 32 字符）及 `multipart/form-data` 本地文件上传（单张图 ≤ 30 MB、单段视频 ≤ 100 MB、单段音频 ≤ 20 MB，单次表单总上传 ≤ 100 MB）。
 
@@ -104,4 +153,5 @@ curl --fail-with-body -L \
 
 ### 常见错误排查
 
-- `400 不支持参考视频 / 21:9 / 首尾帧`：请改用同价升级版 `magi2.5`。
+- `400 不支持的分辨率 (720p / 1080p)`：`magi2` 按秒版开放 `480p` / `768p` / `1088p` 三档；如需固定 `1080p` 按条一口价，请改用 `magi2-fixed` 或 `magi2.5-fixed`。
+- `400 Unsupported field: negative_prompt`：本模型不支持负面提示词，请移除该字段。

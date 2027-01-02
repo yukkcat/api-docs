@@ -1,17 +1,17 @@
 ---
-title: "magi2.5"
-description: "MAGI 2.5 旗舰原生 1080P 按条一口价模型：4–30s $4.50/条（30s 折合 $0.15/s），参考视频免费、支持首尾帧与 70 项全模态参考"
+title: "magi2.5-fixed"
+description: "MAGI 2.5 旗舰原生 1080P 按条一口价视频模型：4–30s $4.50/条（30s 折合 $0.15/s），参考视频免费、支持首尾帧与 70 项全模态参考"
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`magi2.5` 是 MAGI 旗舰 **原生 1080P 高码率立体声**按条一口价模型：4–30 秒任意时长统一 **`$4.50 / 条`**（30 秒 1080P 折合仅 `$0.15/秒`），**参考视频免费不加收**，支持首尾帧控制、`auto`/`21:9` 全 7 种画幅与 70 项满参多模态参考。
+`magi2.5-fixed` 是 MAGI 2.5 旗舰 **原生 1080P** 按条一口价视频模型：4–30 秒任意时长统一 **`$4.50 / 条`**（30 秒 1080P 折合仅 `$0.15/秒`），**参考素材免费不加收**，支持首尾帧控制、`21:9` 宽银幕等 6 种画幅与最多 70 项多模态参考（传入参考视频或参考音频时须至少搭配 1 张参考图）。
 
-- **30 秒原生 1080P 仅 `$4.50/条`**：约 `13.8Mbps` 高码率原生立体声无水印，携带参考视频零附加费。
-- **满参 70 项全模态参考 + 首尾帧**：最多 `50` 图 + `10` 视频 + `10` 音频（合计 ≤ `70`），或使用 `first_frame` + `last_frame`（与多模态参考互斥）。
-- **全 7 种画幅 + 20,000 字长提示词**：含 `auto`（有参考素材默认）与 `21:9` 电影宽银幕。
+- **30 秒原生 1080P 仅 `$4.50 / 条`**：自带原生音轨，携带参考视频与参考音频零附加费。
+- **满参 70 项全模态参考 + 首尾帧**：最多 `50` 图 + `10` 视频 + `10` 音频（合计 ≤ `70`，参考视频/音频须搭配至少 1 张参考图），或使用 `first_frame` + `last_frame`（与多模态参考互斥）。
+- **6 种画幅含 `21:9` + 20,000 字长提示词**：兼顾竖屏短视频、标准 16:9 与电影宽银幕。
 
-> **统一接口与系列导航**：本模型归属 `视频分组`，使用标准 OpenAI `/v1/videos` 三步异步接口。全站 27 款对比见 [视频接口总览](/docs/video/overview)，同系列选型见 [MAGI 系列选型](/docs/video/magi)。
+> **统一接口与系列导航**：本模型归属 `视频分组`，使用标准 OpenAI `/v1/videos` 三步异步接口。全站 28 款对比见 [视频接口总览](/docs/video/overview)，同系列选型见 [MAGI 系列选型](/docs/video/magi)。
 
 ## 一、模型规格与计费标准
 
@@ -19,13 +19,13 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
 | 项目 | 规格 |
 | --- | --- |
-| 模型 ID (`model`) | `magi2.5` |
-| 计费方式 | **纯按条一口价 `$4.50 / 条`（参考视频免费不加收）** |
+| 模型 ID (`model`) | `magi2.5-fixed` |
+| 计费方式 | **纯按条一口价 `$4.50 / 条`（参考素材免费不加收）** |
 | 时长范围 | `4–30` 整数秒同价（默认 `5` 秒） |
-| 输出画质与音轨 | 原生 `1080p`（`~13.8Mbps` 高码率）· 原生立体声无水印 |
-| 画幅比例 | 全 7 种：`auto`（有参考素材默认）、`16:9`（纯文生默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
-| 首尾帧控制 | **支持** `first_frame` + `last_frame`（不可与多模态参考混用） |
-| 参考素材上限 | 最多 `50` 图 + `10` 视频（`2–30s`，累计 ≤ `30s`）+ `10` 音频（`2–30s`，累计 ≤ `30s`），合计 ≤ `70` |
+| 输出画质与音轨 | 原生 `1080p` · 自带原生音轨 |
+| 画幅比例 | 6 种：`16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
+| 首尾帧控制 | **支持** `first_frame` + `last_frame`（须同时提供首帧，不可与多模态参考混用） |
+| 参考素材上限 | 最多 `50` 图 + `10` 视频 + `10` 音频（合计 ≤ `70`；**参考视频、音频须搭配至少 1 张参考图**） |
 | 提示词上限 | 最长 `20,000` 字符 |
 
 ### 计费标准
@@ -57,7 +57,7 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "magi2.5",
+    "model": "magi2.5-fixed",
     "prompt": "未来科技感太空站舷窗外，蓝色地球缓慢自转，日出金光掠过大气层，低沉恢弘的空间立体音效，电影级超清长镜头",
     "seconds": 30,
     "aspect_ratio": "21:9"
@@ -73,10 +73,10 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "magi2.5",
+    "model": "magi2.5-fixed",
     "prompt": "镜头从白昼雪山营地平滑推镜过渡到极光漫天的夜晚星空，篝火微光摇曳",
     "seconds": 15,
-    "aspect_ratio": "auto",
+    "aspect_ratio": "16:9",
     "first_frame": "https://example.com/camp_day.png",
     "last_frame": "https://example.com/camp_aurora.png"
   }'
@@ -91,7 +91,7 @@ curl --fail-with-body \
   -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "magi2.5",
+    "model": "magi2.5-fixed",
     "prompt": "保持参考图角色形象与场景美术一致，复刻参考视频中的环绕推镜节奏，配合参考音频的史诗配乐完成高燃开场镜头",
     "seconds": 20,
     "aspect_ratio": "16:9",
@@ -108,13 +108,13 @@ curl --fail-with-body \
 
 | 参数名 | 类型 | 必填 | 说明与约束 |
 | --- | --- | --- | --- |
-| `model` | string | **是** | 固定填 `magi2.5` |
-| `prompt` | string | 是 | 最长 `20000` 字符 |
+| `model` | string | **是** | 固定填 `magi2.5-fixed` |
+| `prompt` | string | 是 | 最长 `20,000` 字符 |
 | `seconds` / `duration` | integer | 否 | `4–30` 整数秒同价（默认 `5`） |
 | `resolution` | string | 否 | 原生固定 `1080p` |
-| `aspect_ratio` / `ratio` | string | 否 | 全 7 种：`auto`、`16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
+| `aspect_ratio` / `ratio` | string | 否 | 6 种：`16:9`（默认）、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` |
 | `first_frame` / `last_frame` | string / file | 否 | 首尾帧过渡（不可与多模态参考混用） |
-| `reference_images` / `reference_videos` / `reference_audios` | array / file | 否 | 最多 `50` 图 + `10` 视频 + `10` 音频（合计 ≤ `70`，参考视频免费） |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | 否 | 最多 `50` 图 + `10` 视频 + `10` 音频（合计 ≤ `70`，参考视频/音频须搭配至少 1 张参考图，参考免费） |
 
 > **媒体输入方式**：图片、视频、音频字段均支持公网 HTTP(S) URL、Data URL / 原始 Base64（≥ 32 字符）及 `multipart/form-data` 本地文件上传（单张图 ≤ 30 MB、单段视频 ≤ 100 MB、单段音频 ≤ 20 MB，单次表单总上传 ≤ 100 MB）。
 
@@ -144,4 +144,5 @@ curl --fail-with-body -L \
 
 ### 常见错误排查
 
-- `400 首尾帧不可与多模态参考混用`：使用 `first_frame` / `last_frame` 时请勿同时传 `reference_*` 数组。
+- `400 首尾帧不可与多模态参考混用`：使用 `first_frame` / `last_frame` 时请勿同时传 `reference_*` 数组（如需混用可改用按秒版 `magi2`）。
+- `400 传入参考视频或参考音频时，必须同时提供至少 1 张参考图片`：请补充至少 1 张 `reference_images` / `input_reference`。

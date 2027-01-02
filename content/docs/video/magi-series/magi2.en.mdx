@@ -1,14 +1,14 @@
 ---
 title: "magi2"
-description: "MAGI-2 classic 1080P flat-rate model: 4–30s at $4.50/clip, 5 ratios, up to 10 images + 5 audios."
+description: "MAGI-2 per-second full-multimodal model: 2–30s, 480P $0.06/s / 768P $0.15/s / 1088P $0.23/s, hybrid keyframes + refs, last-frame-only, and driving_audio lip-sync."
 ---
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-`magi2` is the classic 1080P flat-rate model (`4–30s` at `$4.50/clip`) supporting 5 standard ratios and up to `10` images + `5` audios. For new integrations, consider the same-price upgraded flagship [`magi2.5`](/en/docs/video/magi-series/magi2-5).
+`magi2` is the **per-second full-multimodal** MAGI-2 model (`2–30s`, native audio) across three resolution tiers — `480p` (`$0.06/s`), `768p` (`$0.15/s`), and `1088p` (`$0.23/s`) — supporting **keyframes mixed with references**, **last-frame-only**, up to `9` images + `3` videos + `3` audios, and `1` `driving_audio` lip-sync track (up to 15s), with zero surcharge for reference assets.
 
-- **Flat `$4.50 / clip` at 1080P for `4–30s`** with full compatibility for existing MAGI-2 workflows.
-- **Image & audio refs**: Up to `10` images + `5` audios (total ≤ `15`); no ref videos or `last_frame`.
+- **Per-second precision for short & mid clips**: 5s at 480P costs just `$0.30` and 5s at 1088P costs `$1.15`; for 20–30s 1080P long clips, switch to flat-rate [`magi2.5-fixed`](/en/docs/video/magi-series/magi2-5-fixed) (`$4.50 / clip`).
+- **Hybrid keyframes + last-frame-only + lip-sync**: Combine `first_frame` / `last_frame` (including `last_frame` alone) with `reference_*` assets in the same request, plus `driving_audio` (≤ 15s) and `seed`.
 
 > **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [MAGI Series Guide](/en/docs/video/magi) to compare models.
 
@@ -19,20 +19,24 @@ import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 | Item | Specification |
 | --- | --- |
 | Model ID (`model`) | `magi2` |
-| Billing | Pure flat rate `$4.50 / clip` (`4–30s`) |
-| Duration | `4–30` integer seconds (default `5s`) |
-| Resolution | Fixed `1080p` · Native audio |
+| Billing | Per-second tiered (zero surcharge for reference assets or `driving_audio`) |
+| Duration | `2–30` integer seconds (default `5s`) |
+| Resolutions | 3 tiers: `480p` (default), `768p`, `1088p` · Native audio |
 | Aspect Ratios | 5 ratios: `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4` (no `21:9`) |
-| Reference Limits | Up to `10` images + `5` audios (total ≤ `15`; no ref videos or `last_frame`) |
-| Max Prompt Length | `20,000` characters |
+| Keyframes & Hybrid | **Supported**: `first_frame`, `last_frame`, **last-frame-only**, and **hybrid with refs** |
+| Reference Limits | Up to `9` images + `3` videos + `3` audios + `1` `driving_audio` (≤ 15s lip-sync, combined ≤ `16`) |
+| Max Prompt Length | `20,000` characters (`negative_prompt` is not supported) |
+| Advanced Options | `seed` (integer; `-1` for random) |
 
 ### Pricing
 
-| Resolution | Flat Price (4–30s) | Effective 30s Rate |
-| --- | --- | --- |
-| Fixed `1080P` | **`$4.50 / clip`** | `$0.15 / s` |
+| Resolution | Rate / sec | Ref Asset Surcharge | 5s Example | 10s Example |
+| --- | --- | --- | --- | --- |
+| `480P` | **`$0.06 / s`** | Free | `$0.30` | `$0.60` |
+| `768P` | **`$0.15 / s`** | Free | `$0.75` | `$1.50` |
+| `1088P` | **`$0.23 / s`** | Free | `$1.15` | `$2.30` |
 
-- Fixed per-clip billing with 100% auto-refund on failure. Same price as `magi2.5`, which adds keyframes, ref videos, and `21:9`.
+- Billed strictly by output integer seconds × tier rate with zero surcharge for reference videos/audios and 100% auto-refund on failure.
 
 ## 2. Authentication & Endpoints
 
@@ -46,7 +50,7 @@ Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all reques
 
 ## 3. Request Examples
 
-<Tabs items={['1080P Long Clip']}>
+<Tabs items={['Per-Second 1088P', 'Hybrid Keyframes + Refs', 'Driving Audio Lip-Sync']}>
 <Tab>
 
 ```bash
@@ -57,8 +61,50 @@ curl --fail-with-body \
   -d '{
     "model": "magi2",
     "prompt": "Japanese garden after rain with koi gliding through a clear pond, gentle push-in with ambient water sounds",
-    "seconds": 20,
-    "aspect_ratio": "16:9"
+    "seconds": 8,
+    "resolution": "1088p",
+    "aspect_ratio": "16:9",
+    "seed": 42
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "Keep the character outfit from the reference sheet while smoothly pushing from the hallway to the night balcony",
+    "seconds": 6,
+    "resolution": "768p",
+    "aspect_ratio": "16:9",
+    "first_frame": "https://example.com/start.png",
+    "last_frame": "https://example.com/end.png",
+    "reference_images": ["https://example.com/character_sheet.png"],
+    "reference_videos": ["https://example.com/camera_ref.mp4"]
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2",
+    "prompt": "Host speaking naturally to the camera with accurate lip-sync and warm studio lighting",
+    "seconds": 10,
+    "resolution": "768p",
+    "aspect_ratio": "9:16",
+    "reference_images": ["https://example.com/host.png"],
+    "driving_audio": "https://example.com/speech_10s.mp3"
   }'
 ```
 
@@ -70,11 +116,14 @@ curl --fail-with-body \
 | Parameter | Type | Required | Description & Constraints |
 | --- | --- | --- | --- |
 | `model` | string | **Yes** | Must be `magi2` |
-| `prompt` | string | Yes | Up to `20000` chars |
-| `seconds` / `duration` | integer | No | `4–30` integer seconds flat rate (default `5`) |
-| `resolution` | string | No | Fixed `1080p` |
+| `prompt` | string | Yes | Up to `20,000` chars (`negative_prompt` unsupported) |
+| `seconds` / `duration` | integer | No | `2–30` integer seconds (default `5`) |
+| `resolution` | string | No | `480p` (default), `768p`, `1088p` (`720p`/`1080p` unsupported) |
 | `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4` |
-| `reference_images` / `reference_audios` | array / file | No | Up to `10` images + `5` audios (total ≤ `15`) |
+| `first_frame` / `last_frame` | string / file | No | Supports first frame, both frames, or last-frame-only; can mix with references |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `9` images + `3` videos + `3` audios (free) |
+| `driving_audio` | string / file | No | Up to `1` driving audio track (≤ 15s) for locked audio & lip-sync |
+| `seed` | integer | No | Random seed (`-1` for random) |
 
 > **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
 
@@ -104,4 +153,5 @@ curl --fail-with-body -L \
 
 ### Troubleshooting
 
-- `400 ref videos / 21:9 / keyframes not supported`: Use same-price `magi2.5` instead.
+- `400 unsupported resolution (720p / 1080p)`: Per-second `magi2` supports `480p`, `768p`, and `1088p`. Use `magi2-fixed` or `magi2.5-fixed` for flat-rate `1080p`.
+- `400 Unsupported field: negative_prompt`: Remove `negative_prompt` from the request.

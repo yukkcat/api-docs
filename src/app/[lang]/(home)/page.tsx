@@ -20,7 +20,7 @@ const copy = {
     shop: '购买额度',
     sections: [
       ['图像接口', 'GPT Image、香蕉 3（8K / 透明 / 超分 / 分层）、即梦 Seedream 与 Grok Imagine'],
-      ['视频接口', '全系 27 款模型总览：Seedance、Wan / HappyWan、Grok、MiniMax H3、MAGI 2.5 与 Muse'],
+      ['视频接口', '全系 28 款模型总览：Seedance、Wan / HappyWan、Grok、MiniMax H3、MAGI 2.5 & MAGI-2 与 Muse'],
       ['音频接口', 'Seed Audio 1.5 文本朗读与视频/音频/图像全模态配音（音频分组，按实际输出整秒结算）'],
       ['对话接口', 'Chat Completions、Responses 与 Claude Messages'],
     ],
@@ -32,7 +32,7 @@ const copy = {
     shop: 'Buy Credits',
     sections: [
       ['Image API', 'GPT Image, Nano Banana 3 (8K / Alpha / Upscale / Layers), Seedream, and Grok Imagine'],
-      ['Video API', '27 video models: Seedance, Wan / HappyWan, Grok, MiniMax H3, MAGI 2.5, and Muse'],
+      ['Video API', '28 video models: Seedance, Wan / HappyWan, Grok, MiniMax H3, MAGI 2.5 & MAGI-2, and Muse'],
       ['Audio API', 'Seed Audio 1.5 text reading and multimodal video/audio/image dubbing (billed per output second)'],
       ['Chat API', 'Chat Completions, Responses, and Claude Messages'],
     ],

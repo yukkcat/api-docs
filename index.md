@@ -16,13 +16,13 @@
 
 ## 视频接口
 
-- [统一视频接口总览（全系 27 款规格、首尾帧、多参考与视频超分总表）](/docs/video/overview)
+- [统一视频接口总览（全系 28 款规格、首尾帧、多参考与视频超分总表）](/docs/video/overview)
 - [Seedance 视频接口（2.0 / 2.5 / 2.6 全系 14 款）](/docs/video/seedance)
 - [可灵 Kling 4.5 视频接口（45 秒、1–9 张多图参考 & 样片一键转正片）](/docs/video/kling)
 - [PixVerse V7 视频接口（60 秒超长 2K 全模态）](/docs/video/pixverse)
 - [Grok Imagine 1.5 视频接口](/docs/video/grok)
 - [Wan 3.0 & HappyWan 45s 视频接口](/docs/video/wan)
-- [MAGI 2.5 & MAGI-2 视频接口](/docs/video/magi)
+- [MAGI 2.5 & MAGI-2 视频接口（按秒 / 按条）](/docs/video/magi)
 - [MiniMax H3 视频接口](/docs/video/h3)
 - [Muse 视频接口](/docs/video/muse)
 - [视频超分接口（2 倍画质增强、最大 200 MB）](/docs/video/upscale)

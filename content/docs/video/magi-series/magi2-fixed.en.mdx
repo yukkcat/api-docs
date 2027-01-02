@@ -1,0 +1,128 @@
+---
+title: "magi2-fixed"
+description: "MAGI-2 full-multimodal 1080P flat-rate model: 5–30s at $5.50/clip, 6 ratios incl. 21:9, up to 10 images + 5 videos + 5 audios (total ≤ 20, free ref surcharge)."
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+`magi2-fixed` is the **1080P flat-rate multimodal** MAGI-2 model (`5–30s` at **`$5.50 / clip`**, native audio) with 6 aspect ratios (incl. `21:9`) and up to `10` images + `5` videos + `5` audios (total ≤ `20`) at **zero ref-video surcharge**. For keyframes, higher reference limits, or a lower flat rate, see [`magi2.5-fixed`](/en/docs/video/magi-series/magi2-5-fixed) (`$4.50 / clip`); for per-second short clips, see [`magi2`](/en/docs/video/magi-series/magi2).
+
+- **Flat `$5.50 / clip` at 1080P for `5–30s`** with free reference videos and audios.
+- **Full multimodal refs**: Up to `10` images + `5` videos + `5` audios (total ≤ `20`; ref videos/audios `2–30s` each, ≤ `30s` combined); no `first_frame` / `last_frame`.
+
+> **Unified Gateway & Series Guide**: Uses the `视频分组` token group and standard OpenAI `/v1/videos` async workflow. See the [Video API Overview](/en/docs/video/overview) or [MAGI Series Guide](/en/docs/video/magi) to compare models.
+
+## 1. Specifications & Pricing
+
+### Specifications
+
+| Item | Specification |
+| --- | --- |
+| Model ID (`model`) | `magi2-fixed` |
+| Billing | Pure flat rate **`$5.50 / clip`** (`5–30s`, ref assets FREE) |
+| Duration | `5–30` integer seconds (default `5s`) |
+| Resolution | Fixed `1080p` · Native audio |
+| Aspect Ratios | 6 ratios: `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| First / Last Frame | **Not supported** |
+| Reference Limits | Up to `10` images + `5` videos + `5` audios (total ≤ `20`; ref video/audio `2–30s` each, ≤ `30s` combined) |
+| Max Prompt Length | `15,000` characters |
+
+### Pricing
+
+| Resolution | Flat Price (5–30s) | Ref Video Surcharge | Effective 30s Rate |
+| --- | --- | --- | --- |
+| Fixed `1080P` | **`$5.50 / clip`** | **None (Free)** | `$0.183 / s` |
+
+- Fixed per-clip billing regardless of duration or reference assets, with 100% auto-refund on failure.
+
+## 2. Authentication & Endpoints
+
+| Step | Method & Endpoint | Description |
+| --- | --- | --- |
+| 1. Submit task | `POST https://api.klong.lat/v1/videos` | Supports `application/json` and `multipart/form-data` local uploads |
+| 2. Poll status | `GET https://api.klong.lat/v1/videos/{task_id}` | Poll every `5-10` seconds until `completed` or `failed` |
+| 3. Download MP4 | `GET https://api.klong.lat/v1/videos/{task_id}/content` | Supports `GET`, `HEAD`, and HTTP `Range`; valid for ~24 hours |
+
+Pass `Authorization: Bearer <API_KEY>` with a `视频分组` token on all requests.
+
+## 3. Request Examples
+
+<Tabs items={['1080P Long Clip', 'Multimodal Refs']}>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2-fixed",
+    "prompt": "Japanese garden after rain with koi gliding through a clear pond, gentle push-in with ambient water sounds",
+    "seconds": 25,
+    "aspect_ratio": "21:9"
+  }'
+```
+
+</Tab>
+<Tab>
+
+```bash
+curl --fail-with-body \
+  https://api.klong.lat/v1/videos \
+  -H "Authorization: Bearer <API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi2-fixed",
+    "prompt": "Keep character design from the reference image, match the sweeping camera motion and orchestral score",
+    "seconds": 20,
+    "aspect_ratio": "16:9",
+    "reference_images": ["https://example.com/hero.png"],
+    "reference_videos": ["https://example.com/camera_ref.mp4"],
+    "reference_audios": ["https://example.com/bgm.mp3"]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+## 4. Request Parameters
+
+| Parameter | Type | Required | Description & Constraints |
+| --- | --- | --- | --- |
+| `model` | string | **Yes** | Must be `magi2-fixed` |
+| `prompt` | string | Yes | Up to `15,000` chars |
+| `seconds` / `duration` | integer | No | `5–30` integer seconds flat rate (default `5`) |
+| `resolution` | string | No | Fixed `1080p` |
+| `aspect_ratio` / `ratio` | string | No | `16:9` (default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| `reference_images` / `reference_videos` / `reference_audios` | array / file | No | Up to `10` images + `5` videos + `5` audios (total ≤ `20`; ref video/audio `2–30s` each, ≤ `30s` total; free) |
+
+> **Media Input Formats**: Image, video, and audio inputs accept public HTTP(S) URLs, Data URLs / raw Base64 (≥ 32 chars), or `multipart/form-data` uploads (≤ 30 MB per image, ≤ 100 MB per video, ≤ 20 MB per audio, ≤ 100 MB total per multipart request).
+
+## 5. Polling, Download & Troubleshooting
+
+### Polling & Download
+
+```bash
+# 1. Poll task status
+curl --fail-with-body \
+  "https://api.klong.lat/v1/videos/<TASK_ID>" \
+  -H "Authorization: Bearer <API_KEY>"
+
+# 2. Download MP4 (never use --location-trusted on redirects)
+curl --fail-with-body -L \
+  "https://api.klong.lat/v1/videos/<TASK_ID>/content" \
+  -H "Authorization: Bearer <API_KEY>" \
+  -o output.mp4
+```
+
+| Status (`status`) | Action |
+| --- | --- |
+| `queued` | Queued; keep polling the same task `id` |
+| `in_progress` | Generating; inspect `progress` if present |
+| `completed` | Ready to download MP4 via `url` / `/content` |
+| `failed` | Stop polling and check `error`; pre-authorized quota is 100% refunded |
+
+### Troubleshooting
+
+- `400 keyframes not supported`: Use `reference_images` / `input_reference`, or switch to `magi2.5-fixed` / `magi2`.
+- `400 prompt too long`: `magi2-fixed` supports up to `15,000` characters (`magi2.5-fixed` and `magi2` support `20,000`).

@@ -45,7 +45,7 @@ const tabs: DocsSection[] = [
   },
   {
     title: { 'zh-CN': '视频接口', en: 'Video API' },
-    description: { 'zh-CN': '全系 27 款总览、Seedance、Wan、Grok、MAGI 2.5、H3 与 Muse', en: '27-model overview, Seedance, Wan, Grok, MAGI 2.5, H3, and Muse' },
+    description: { 'zh-CN': '全系 28 款总览、Seedance、Wan、Grok、MAGI 2.5 / MAGI-2、H3 与 Muse', en: '28-model overview, Seedance, Wan, Grok, MAGI 2.5 / MAGI-2, H3, and Muse' },
     href: '/docs/video/overview',
     prefix: '/docs/video',
     paths: [
@@ -72,7 +72,8 @@ const tabs: DocsSection[] = [
       '/docs/video/wan-series/happywan-fixed',
       '/docs/video/wan-series/wan-3-0',
       '/docs/video/magi',
-      '/docs/video/magi-series/magi2-5',
+      '/docs/video/magi-series/magi2-5-fixed',
+      '/docs/video/magi-series/magi2-fixed',
       '/docs/video/magi-series/magi2',
       '/docs/video/kling',
       '/docs/video/gemini',

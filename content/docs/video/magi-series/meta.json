@@ -2,7 +2,8 @@
   "title": "MAGI",
   "defaultOpen": false,
   "pages": [
-    "magi2-5",
+    "magi2-5-fixed",
+    "magi2-fixed",
     "magi2"
   ]
 }
